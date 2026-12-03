@@ -28,12 +28,22 @@ export async function readApiError(error: unknown, fallback: string): Promise<st
   return fallback;
 }
 
+/**
+ * En el navegador se usa el mismo origen de la página: así las llamadas
+ * llevan la cookie de sesión también en previews y dominios alternativos.
+ * En el servidor se usa la URL configurada (ya normalizada sin barra final).
+ */
+function apiOrigin(): string {
+  if (typeof window !== "undefined") return window.location.origin;
+  return env.NEXT_PUBLIC_APP_URL;
+}
+
 export const api = ky.create({
   /**
    * ky v2: usa `prefix` (antes `prefixUrl`).
    * Apunta a /api/* de la misma app Next.js.
    */
-  prefix: `${env.NEXT_PUBLIC_APP_URL}/api`,
+  prefix: `${apiOrigin()}/api`,
 
   /** Timeout razonable para desarrollo */
   timeout: 15_000,

@@ -21,7 +21,6 @@ export function SiteFooter() {
             <BrandLogo size={40} />
             <span className="flex flex-col leading-none">
               <span className="font-heading text-[17px] font-bold tracking-tight text-white">{settings.storeName}</span>
-              <span className="text-[9px] font-bold tracking-[0.22em] text-accent uppercase">Comercio andino</span>
             </span>
           </Link>
           <p className="mt-4 max-w-[260px] text-[13px] leading-relaxed text-white/60">{content.mission}</p>

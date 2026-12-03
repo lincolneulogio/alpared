@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, Check, CreditCard, Monitor, Moon, Save, Settings2, ShieldCheck, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { AdminCard, AdminSwitch, adminInput, type AdminBase } from "@/components/admin";
@@ -16,10 +16,16 @@ const THEME_OPTIONS = [
   { value: "system", label: "Sistema", icon: Monitor },
 ] as const;
 
+const noopSubscribe = () => () => {};
+
 export function ConfiguracionView({ base }: { base: AdminBase }) {
   void base;
   const { settings, saveSettings, isLoading } = useAdminSite();
   const { theme, setTheme } = useTheme();
+  // El tema guardado solo existe en el cliente (localStorage): hasta hidratar no
+  // se marca ninguna opción para que el HTML coincida con el del servidor.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const activeTheme = hydrated ? theme : undefined;
   const [form, setForm] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -172,11 +178,11 @@ export function ConfiguracionView({ base }: { base: AdminBase }) {
                 key={value}
                 type="button"
                 role="radio"
-                aria-checked={theme === value}
+                aria-checked={activeTheme === value}
                 onClick={() => setTheme(value)}
                 className={cn(
                   "flex flex-col items-center gap-2 rounded-xl border-2 px-3 py-3.5 text-[12px] font-bold transition-all duration-200",
-                  theme === value
+                  activeTheme === value
                     ? "border-primary bg-primary/5 text-primary dark:border-[#78c895] dark:bg-[#78c895]/10 dark:text-[#78c895]"
                     : "border-[#e5e8e3] text-[#66736a] dark:border-[#304036] dark:bg-[#17211a] dark:text-[#a4b0a7] hover:border-primary/40 hover:text-primary dark:hover:border-[#78c895] dark:hover:text-[#78c895]"
                 )}

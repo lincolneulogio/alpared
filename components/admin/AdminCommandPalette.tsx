@@ -58,7 +58,8 @@ export function AdminCommandPalette({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const { role } = useSession();
 
   // Atajo de teclado global: Cmd + K / Ctrl + K
@@ -177,15 +178,15 @@ export function AdminCommandPalette({
 
           <CommandItem
             onSelect={() =>
-              runCommand(() => setTheme(theme === "dark" ? "light" : "dark"))
+              runCommand(() => setTheme(isDark ? "light" : "dark"))
             }
           >
-            {theme === "dark" ? (
+            {isDark ? (
               <Sun className="mr-2 h-4 w-4 text-amber-500" />
             ) : (
               <Moon className="mr-2 h-4 w-4 text-indigo-500" />
             )}
-            <span>Cambiar a modo {theme === "dark" ? "claro" : "oscuro"}</span>
+            <span>Cambiar a modo {isDark ? "claro" : "oscuro"}</span>
           </CommandItem>
 
           <CommandItem

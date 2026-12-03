@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  FolderOpen,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   AdminCard,
   AdminModal,
@@ -72,12 +79,12 @@ export function CatalogCategoriesView() {
     }
   }, []);
 
-  async function save(input: CategoryInput) {
+  async function save(input: CategoryInput, isNew: boolean) {
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/admin/catalog/categories", {
-        method: input.id ? "PATCH" : "POST",
+        method: isNew ? "POST" : "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(input),
       });
@@ -161,20 +168,38 @@ export function CatalogCategoriesView() {
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
         >
           {error}
         </p>
       ) : null}
       {loading ? (
-        <p className="py-8 text-center text-sm text-[#66736a]">
+        <p className="py-8 text-center text-sm text-[#66736a] dark:text-muted-foreground">
           Cargando categorías…
         </p>
       ) : null}
-      {!loading && categories.length === 0 ? (
-        <p className="rounded-xl bg-white p-8 text-center text-sm text-[#66736a]">
-          Aún no hay categorías registradas.
-        </p>
+      {!loading && !error && categories.length === 0 ? (
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-[#d9dfd6] bg-white px-6 py-12 text-center dark:border-border dark:bg-card">
+          <span className="flex size-12 items-center justify-center rounded-full bg-[#eef3ec] text-[#164b2d] dark:bg-[#1b3427] dark:text-[#a6d7b2]">
+            <FolderOpen size={22} aria-hidden />
+          </span>
+          <h3 className="mt-4 font-heading text-[15px] font-bold text-[#17251c] dark:text-foreground">
+            Aún no hay categorías
+          </h3>
+          <p className="mt-1 max-w-sm text-[13px] text-[#66736a] dark:text-muted-foreground">
+            Crea la primera categoría para organizar los artículos del
+            catálogo.
+          </p>
+          <PrimaryButton
+            className="mt-5"
+            onClick={() => {
+              setError("");
+              setModal("new");
+            }}
+          >
+            <Plus size={15} /> Crear categoría
+          </PrimaryButton>
+        </div>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {categories.map((category) => (
@@ -232,7 +257,7 @@ export function CatalogCategoriesView() {
                     : "Eliminar categoría"
                 }
                 aria-label={`Eliminar categoría ${category.name}`}
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-red-200 disabled:hover:bg-white dark:border-red-500/30 dark:bg-transparent dark:text-red-400 dark:hover:border-red-500/50 dark:hover:bg-red-500/10 dark:hover:text-red-300 dark:disabled:hover:border-red-500/30 dark:disabled:hover:bg-transparent"
               >
                 <Trash2 size={15} />
               </button>
@@ -246,7 +271,7 @@ export function CatalogCategoriesView() {
           category={modal === "new" ? undefined : modal}
           busy={busy}
           onClose={() => setModal(null)}
-          onSave={save}
+          onSave={(input) => save(input, modal === "new")}
         />
       ) : null}
       {pendingDelete ? (
@@ -254,20 +279,29 @@ export function CatalogCategoriesView() {
           title="Eliminar categoría"
           onClose={() => setPendingDelete(null)}
         >
-          <p className="text-[13.5px] text-[#475467]">
-            ¿Eliminar la categoría <strong>{pendingDelete.name}</strong>? Esta
-            acción no se puede deshacer.
-          </p>
+          <div className="flex gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+              <AlertTriangle size={18} aria-hidden />
+            </span>
+            <p className="text-[13.5px] leading-relaxed text-[#475467] dark:text-muted-foreground">
+              ¿Eliminar la categoría{" "}
+              <strong className="text-[#17251c] dark:text-foreground">
+                {pendingDelete.name}
+              </strong>
+              ? Esta acción no se puede deshacer.
+            </p>
+          </div>
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <GhostButton onClick={() => setPendingDelete(null)}>
+            <GhostButton disabled={busy} onClick={() => setPendingDelete(null)}>
               Cancelar
             </GhostButton>
             <button
               type="button"
               disabled={busy}
               onClick={() => void remove(pendingDelete)}
-              className="rounded-lg bg-red-600 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-red-700 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-card"
             >
+              <Trash2 size={14} aria-hidden />
               {busy ? "Eliminando…" : "Eliminar"}
             </button>
           </div>

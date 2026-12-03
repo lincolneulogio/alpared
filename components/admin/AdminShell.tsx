@@ -251,7 +251,7 @@ function AdminTopbar({ base, onMenu }: { base: AdminBase; onMenu: () => void }) 
   const { unreadCount } = useAccountNotifications();
   const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Usuario";
   const displayEmail = user?.email ?? "";
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -264,7 +264,7 @@ function AdminTopbar({ base, onMenu }: { base: AdminBase; onMenu: () => void }) 
 
   useEffect(() => setMounted(true), []);
 
-  const isDark = mounted && theme === "dark";
+  const isDark = mounted && resolvedTheme === "dark";
   const openNotif = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     setNotifOpen(true);
@@ -505,10 +505,11 @@ export function AdminShell({ base, title, subtitle, children }: { base: AdminBas
   }, [role]);
 
   const permissionsLoading = role === "ADMIN" && modulePermissions === null;
+  // Rutas sin módulo asignado (auditoría, configuración, personal, roles) son
+  // exclusivas de SUPERADMIN: un ADMIN que llegue por URL directa ve el aviso.
   const moduleDenied = role === "ADMIN"
     && modulePermissions !== null
-    && currentModule !== null
-    && modulePermissions[currentModule] !== true;
+    && (currentModule === null || modulePermissions[currentModule] !== true);
 
   // Bloquea el scroll del fondo mientras el drawer móvil está abierto.
   useEffect(() => {

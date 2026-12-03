@@ -33,7 +33,12 @@ export const env = createEnv({
    * Variables públicas (deben comenzar con NEXT_PUBLIC_).
    */
   client: {
-    NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+    // Sin barra final: el código concatena rutas como `${NEXT_PUBLIC_APP_URL}/api`.
+    NEXT_PUBLIC_APP_URL: z
+      .string()
+      .url()
+      .default("http://localhost:3000")
+      .transform((url) => url.replace(/\/+$/, "")),
     NEXT_PUBLIC_CULQI_PUBLIC_KEY: z.string().min(1).optional(),
   },
 

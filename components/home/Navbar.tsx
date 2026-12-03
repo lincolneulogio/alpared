@@ -308,7 +308,7 @@ function PrimaryNav({
 
 export function Navbar({ activeHref }: { activeHref?: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [themeReady, setThemeReady] = useState(false);
   const { count } = useCart();
   const { settings } = useSiteSnapshot();
@@ -321,7 +321,7 @@ export function Navbar({ activeHref }: { activeHref?: string }) {
   ];
   const { role, isPending } = useSession();
   useEffect(() => setThemeReady(true), []);
-  const isDark = themeReady && theme === "dark";
+  const isDark = themeReady && resolvedTheme === "dark";
   const canShop = !isPending && role !== "ADMIN" && role !== "SUPERADMIN";
   const pathname = usePathname();
   const closeMobile = () => setMobileOpen(false);
