@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Artefactos locales de pruebas con Playwright MCP
+.playwright-mcp/
