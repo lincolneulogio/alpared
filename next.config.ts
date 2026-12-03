@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // AlpaRed solo vende ovinos y alpacas: la sección retirada lleva al catálogo.
+  // AlpaRed solo vende ovinos y camélidos: la sección retirada lleva al catálogo.
   async redirects() {
     return [{ source: "/lana-fibra", destination: "/catalogo", permanent: true }];
   },

@@ -108,7 +108,7 @@ export function ProductFormPages({ product, categories, suppliers, busy, onClose
               <label className="block text-[12.5px] font-bold">
                 Nombre *
                 <Hint>Cómo aparecerá el {noun} en la tienda. Usa un nombre claro que el cliente reconozca, por ejemplo la especie y la raza.</Hint>
-                <input required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Alpaca Huacaya" className={`${adminInput} mt-2`} />
+                <input required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Camélido Huacaya" className={`${adminInput} mt-2`} />
               </label>
               <label className="block text-[12.5px] font-bold">
                 Descripción *

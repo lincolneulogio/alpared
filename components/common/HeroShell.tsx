@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * capas de luz para que el texto siempre se lea, haya poco o mucho contenido.
  *
  * - `size="xl"`: páginas del menú (Catálogo, Comparar, Nosotros, Contacto).
- * - `size="lg"`: portadas de categoría (Ovinos, Alpacas).
+ * - `size="lg"`: portadas de categoría (Ovinos, Camélidos).
  * - `size="md"`: portadas internas (carrito, checkout, FAQ, legales, Mi cuenta).
  */
 export function HeroShell({

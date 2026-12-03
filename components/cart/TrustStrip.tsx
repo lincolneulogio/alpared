@@ -4,7 +4,7 @@ const ITEMS = [
   { icon: Truck, title: "Flete incluido", subtitle: "Envío a todo el Perú sin costo adicional." },
   { icon: ShieldCheck, title: "Pago seguro", subtitle: "Pagas cuando confirmamos la disponibilidad." },
   { icon: Leaf, title: "Asesoría personalizada", subtitle: "Te orientamos en tu compra." },
-  { icon: HeartHandshake, title: "Proveedores seleccionados", subtitle: "Ovinos y alpacas de los Andes peruanos." },
+  { icon: HeartHandshake, title: "Proveedores seleccionados", subtitle: "Ovinos y camélidos de los Andes peruanos." },
 ];
 
 /** Franja de garantías, reutilizable en carrito / checkout / confirmación. */

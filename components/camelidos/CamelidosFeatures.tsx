@@ -2,15 +2,15 @@ import Image from "next/image";
 import { CAMELIDO_FEATURES } from "./data";
 import { SectionEyebrow } from "@/components/home";
 
-/** Manejo de alpacas: imagen + lista de prácticas. */
+/** Manejo de camélidos: imagen + lista de prácticas. */
 export function CamelidosFeatures() {
   return (
-    <section className="bg-white py-14 lg:py-20 dark:bg-background" aria-label="Manejo de alpacas">
+    <section className="bg-white py-14 lg:py-20 dark:bg-background" aria-label="Manejo de camélidos">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lg">
           <Image
             src="/images/auth-hero.jpg"
-            alt="Alpacas AlpaRed de proveedores seleccionados"
+            alt="Camélidos AlpaRed de proveedores seleccionados"
             fill
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover"

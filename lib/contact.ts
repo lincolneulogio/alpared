@@ -1,6 +1,6 @@
 export const CONTACT_SUBJECTS = [
   "Compra de ovinos",
-  "Compra de alpacas",
+  "Compra de camélidos",
   "Cotización general",
   "Estado de mi pedido",
   "Otro asunto",

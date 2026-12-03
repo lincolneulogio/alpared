@@ -6,7 +6,7 @@ import { CoberturaNacional } from "@/components/mapa/CoberturaNacional";
 export const metadata: Metadata = {
   title: "Nosotros | AlpaRed",
   description:
-    "AlpaRed es una comercializadora en línea de ovinos y alpacas que trabaja con proveedores seleccionados de los Andes.",
+    "AlpaRed es una comercializadora en línea de ovinos y camélidos que trabaja con proveedores seleccionados de los Andes.",
 };
 
 export default function NosotrosPage() {

@@ -32,7 +32,7 @@ export function CamelidosCatalog({ products }: { products: CatalogProduct[] }) {
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-heading text-[28px] font-bold text-primary sm:text-[32px] dark:text-[#78c895]">
-              Alpacas disponibles
+              Camélidos disponibles
             </h2>
             <p className="mt-1 text-[13.5px] text-[#475467] dark:text-[#a4b0a7]" aria-live="polite">
               {visible.length} resultado{visible.length === 1 ? "" : "s"} · precios con IGV y flete incluido.

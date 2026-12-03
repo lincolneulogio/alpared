@@ -1,5 +1,5 @@
 /**
- * Vocabulario del catálogo. AlpaRed vende ovinos y alpacas; los tipos retirados
+ * Vocabulario del catálogo. AlpaRed vende ovinos y camélidos; los tipos retirados
  * solo quedan en pedidos antiguos. El sustantivo depende del tipo:
  * - animales vivos → "ejemplar"
  * - otros (y tipos retirados de pedidos antiguos) → "producto"

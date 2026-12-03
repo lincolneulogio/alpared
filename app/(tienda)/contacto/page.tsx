@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Contacto | AlpaRed",
   description:
-    "Contáctanos para consultas sobre ovinos, alpacas y todo nuestro catálogo.",
+    "Contáctanos para consultas sobre ovinos, camélidos y todo nuestro catálogo.",
 };
 
 export default function ContactoPage() {

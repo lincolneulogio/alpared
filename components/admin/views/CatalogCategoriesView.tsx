@@ -359,7 +359,7 @@ function CategoryModal({
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Ej. Derivados"
+            placeholder="Ej. Ovinos o Camélidos"
             className={`${adminInput} mt-1.5`}
           />
         </label>

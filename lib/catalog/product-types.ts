@@ -1,7 +1,7 @@
 /**
  * Tipos de artículo del catálogo.
  *
- * AlpaRed solo vende ovinos y alpacas. Los dos tipos retirados siguen en la
+ * AlpaRed solo vende ovinos y camélidos. Los dos tipos retirados siguen en la
  * base de datos porque los usan pedidos antiguos, pero ya no se pueden
  * asignar a artículos ni mostrar en la tienda.
  */

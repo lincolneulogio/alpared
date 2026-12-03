@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "AlpaRed",
       short_name: "AlpaRed",
-    description: "Comercializadora en línea de ovinos y alpacas de los Andes, con flete incluido a todo el Perú.",
+    description: "Comercializadora en línea de ovinos y camélidos de los Andes, con flete incluido a todo el Perú.",
     start_url: "/",
     display: "standalone",
     background_color: "#0a2a1b",

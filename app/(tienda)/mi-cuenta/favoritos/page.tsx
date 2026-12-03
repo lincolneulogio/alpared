@@ -63,7 +63,7 @@ export default function FavoritosPage() {
           icon={<Heart size={22} />}
           title="Mis favoritos"
           text="Aquí encontrarás los artículos que guardaste para comprarlos más tarde."
-          quote="Ovinos y alpacas de los Andes peruanos, en un solo lugar."
+          quote="Ovinos y camélidos de los Andes peruanos, en un solo lugar."
         />
 
         <div className="flex items-center justify-between gap-3">

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { CAMELIDOS_TRUST_ITEMS } from "./data";
 
-/** Cabecera de Alpacas: breadcrumb + título + badges de confianza. */
+/** Cabecera de Camélidos: breadcrumb + título + badges de confianza. */
 export function CamelidosHero() {
   return (
-    <section className="relative" aria-label="Alpacas AlpaRed">
+    <section className="relative" aria-label="Camélidos AlpaRed">
       <div className="absolute inset-0">
         <Image
           src="/images/auth-hero.jpg"
-          alt="Alpacas AlpaRed seleccionadas de proveedores verificados"
+          alt="Camélidos AlpaRed seleccionados de proveedores verificados"
           fill
           priority
           className="object-cover object-center"
@@ -26,7 +26,7 @@ export function CamelidosHero() {
           </Link>
           <ChevronRight size={13} className="text-white/60" />
           <span aria-current="page" className="text-white/85">
-            Alpacas
+            Camélidos
           </span>
         </nav>
 
@@ -35,10 +35,10 @@ export function CamelidosHero() {
           AlpaRed | Proveedores seleccionados de los Andes
         </p>
         <h1 className="max-w-[580px] font-heading text-[26px] leading-tight font-bold text-balance text-white sm:text-[40px]">
-          Alpacas Huacaya y Suri de calidad
+          Camélidos Huacaya y Suri de calidad
         </h1>
         <p className="mt-2 max-w-[500px] text-[14px] leading-relaxed text-white/85">
-          Alpacas Huacaya y Suri de proveedores seleccionados de los Andes, con ficha detallada y disponibilidad confirmada antes de tu pago.
+          Camélidos Huacaya y Suri de proveedores seleccionados de los Andes, con ficha detallada y disponibilidad confirmada antes de tu pago.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link

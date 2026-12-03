@@ -110,7 +110,9 @@ export interface AuditEntry {
 export type SalesPeriod = "Día" | "Semana" | "Mes" | "Año";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  camelidos: "Alpacas",
+  alpacas: "Camélidos",
+  camelidos: "Camélidos",
+  ovejas: "Ovinos",
   ovinos: "Ovinos",
 };
 

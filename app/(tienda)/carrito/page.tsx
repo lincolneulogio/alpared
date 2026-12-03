@@ -17,7 +17,7 @@ function EmptyCart() {
       </span>
       <h2 className="font-heading text-[22px] font-bold text-[#17251c] dark:text-[#e8efe9]">Tu carrito está vacío</h2>
       <p className="text-[13.5px] text-[#66736a] dark:text-[#a4b0a7]">
-        Explora el catálogo y agrega ovinos y alpacas de los Andes.
+        Explora el catálogo y agrega ovinos y camélidos de los Andes.
       </p>
       <Link
         href="/catalogo"

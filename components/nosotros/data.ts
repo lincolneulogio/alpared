@@ -34,7 +34,7 @@ export interface EssenceCard {
 export const ESSENCE_CARDS: EssenceCard[] = [
   { icon: Sprout, title: "Catálogo claro", subtitle: "Precios con IGV, fichas y fotos de cada artículo." },
   { icon: Dna, title: "Proveedores seleccionados", subtitle: "Elegimos con quién trabajar y verificamos cada pedido." },
-  { icon: Leaf, title: "Ovinos y alpacas", subtitle: "Ejemplares seleccionados para reproducción y crianza." },
+  { icon: Leaf, title: "Ovinos y camélidos", subtitle: "Ejemplares seleccionados para reproducción y crianza." },
   { icon: HandCoins, title: "Compra segura", subtitle: "Pagas solo cuando confirmamos la disponibilidad." },
 ];
 

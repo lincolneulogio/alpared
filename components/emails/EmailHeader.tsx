@@ -15,7 +15,7 @@ export function EmailHeader() {
         </Column>
         <Column style={{ verticalAlign: "middle" }}>
           <Text style={brand}>AlpaRed</Text>
-          <Text style={tagline}>Ovinos y alpacas de los Andes</Text>
+          <Text style={tagline}>Ovinos y camélidos de los Andes</Text>
         </Column>
       </Row>
     </Section>

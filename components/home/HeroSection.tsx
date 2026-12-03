@@ -52,7 +52,7 @@ export function HeroSection() {
                 <div key={banner.id || index} className="relative h-full w-full shrink-0 grow-0 basis-full">
                   <Image
                     src={banner.image}
-                    alt={banner.name || "Ovinos y alpacas de AlpaRed"}
+                    alt={banner.name || "Ovinos y camélidos de AlpaRed"}
                     unoptimized={banner.image.startsWith("https://")}
                     fill
                     priority={index === 0}
@@ -66,7 +66,7 @@ export function HeroSection() {
         ) : (
           <Image
             src={singleImage}
-            alt={heroBanners[0]?.name ?? "Ovinos y alpacas de AlpaRed"}
+            alt={heroBanners[0]?.name ?? "Ovinos y camélidos de AlpaRed"}
             unoptimized={singleImage.startsWith("https://")}
             fill
             priority

@@ -5,7 +5,7 @@ import { CatalogCategoriesView } from "@/components/admin/views/CatalogCategorie
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Categorías" subtitle="Organiza el catálogo por líneas: ovinos y alpacas.">
+    <AdminShell base="/panel" title="Categorías" subtitle="Organiza el catálogo por líneas: Ovinos y Camélidos.">
       <CatalogCategoriesView />
     </AdminShell>
   );

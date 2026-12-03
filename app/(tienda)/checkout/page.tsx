@@ -927,7 +927,7 @@ export default function CheckoutPage() {
               { icon: Package, title: "Disponibilidad confirmada", text: "Verificamos tu pedido con el proveedor antes de cobrarte." },
               { icon: Truck, title: "Flete incluido", text: "Envío a todo el Perú sin costo adicional." },
               { icon: Leaf, title: "Asesoría personalizada", text: "Te orientamos en tu compra." },
-              { icon: HeartHandshake, title: "Proveedores seleccionados", text: "Ovinos y alpacas de los Andes peruanos." },
+              { icon: HeartHandshake, title: "Proveedores seleccionados", text: "Ovinos y camélidos de los Andes peruanos." },
             ].map(({ icon: Icon, title, text }) => (
               <div key={title} className="flex gap-2.5 rounded-xl bg-white p-3.5 shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
                 <Icon size={20} className="shrink-0 text-primary" />
@@ -939,7 +939,7 @@ export default function CheckoutPage() {
             ))}
             <div className="overflow-hidden rounded-xl bg-white shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
               <div className="relative h-28">
-                <Image src="/images/auth-hero.jpg" alt="Alpacas en los Andes" fill sizes="250px" className="object-cover" />
+                <Image src="/images/auth-hero.jpg" alt="Camélidos en los Andes" fill sizes="250px" className="object-cover" />
               </div>
               <div className="p-4">
                 <p className="text-[13px] font-bold">¿Tienes alguna consulta?</p>

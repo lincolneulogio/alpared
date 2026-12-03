@@ -242,10 +242,10 @@ export function OrderInvoiceDocument({
           <View style={styles.companyBox}>
             <Text style={styles.companyTitle}>ALPARED</Text>
             {isInternal ? (
-              <Text style={styles.companySubtitle}>Comercialización de ovinos y alpacas</Text>
+              <Text style={styles.companySubtitle}>Comercialización de ovinos y camélidos</Text>
             ) : (
               <>
-                <Text style={styles.companySubtitle}>Comercializadora de ovinos y alpacas</Text>
+                <Text style={styles.companySubtitle}>Comercializadora de ovinos y camélidos</Text>
                 <Text style={styles.companyDetails}>Carretera Central Km 128, Junín, Perú{"\n"}Correo: contacto@alpared.pe · Tel: +51 964 123 456</Text>
               </>
             )}
@@ -395,7 +395,7 @@ export function OrderInvoiceDocument({
         <Text style={styles.footer}>
           {isInternal
             ? "AlpaRed · Resumen informativo; tratamiento tributario sujeto a validación."
-            : "AlpaRed · Comercializadora de ovinos y alpacas de los Andes. Flete incluido a todo el Perú."}
+            : "AlpaRed · Comercializadora de ovinos y camélidos de los Andes. Flete incluido a todo el Perú."}
         </Text>
       </Page>
     </Document>

@@ -39,23 +39,23 @@ const IMG = "/images/auth-hero.jpg";
 export const CAMELIDO_BREEDS: CamelidoBreed[] = [
   {
     id: "huacaya",
-    name: "Alpaca Huacaya",
+    name: "Huacaya",
     tagline: "La más difundida",
     description:
-      "La alpaca más difundida de los Andes: robusta, de gran adaptación a la puna y buena fertilidad.",
+      "El camélido más difundido de los Andes: robusta, de gran adaptación a la puna y buena fertilidad.",
     traits: ["Adaptada a la altura", "Buena fertilidad", "Colores enteros y manchados"],
     imageSrc: IMG,
-    href: "/catalogo?categoria=camelidos",
+    href: "/camelidos#catalogo-camelidos",
   },
   {
     id: "suri",
-    name: "Alpaca Suri",
+    name: "Suri",
     tagline: "Raza selecta",
     description:
       "Menos común y muy apreciada por los criadores, ideal para mejorar la genética de tu hato.",
     traits: ["Raza selecta", "Ideal para mejora genética", "Ficha por ejemplar"],
     imageSrc: IMG,
-    href: "/catalogo?categoria=camelidos",
+    href: "/camelidos#catalogo-camelidos",
   },
 ];
 

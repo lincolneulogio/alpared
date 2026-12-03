@@ -16,7 +16,7 @@ export default function Home() {
   const localBusinessSchema = {
     name: "AlpaRed",
     description:
-      "AlpaRed, comercializadora en línea de ovinos y alpacas de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
+      "AlpaRed, comercializadora en línea de ovinos y camélidos de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
     address: {
       addressCountry: "PE",
     },

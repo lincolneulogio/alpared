@@ -4,15 +4,15 @@ import { ArrowRight, Check } from "lucide-react";
 import { CAMELIDO_BREEDS } from "./data";
 import { SectionEyebrow } from "@/components/home";
 
-/** Razas de alpaca: tarjetas reutilizables por raza. */
+/** Razas de camélidos: tarjetas reutilizables por raza. */
 export function BreedSection() {
   return (
-    <section className="bg-white py-14 lg:py-20 dark:bg-background" aria-label="Razas de alpaca">
+    <section className="bg-white py-14 lg:py-20 dark:bg-background" aria-label="Razas de camélidos">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <SectionEyebrow>Nuestras líneas</SectionEyebrow>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <h2 className="font-heading text-[28px] font-bold text-primary sm:text-[32px] dark:text-[#78c895]">
-            Alpacas de puna alta
+            Camélidos de puna alta
           </h2>
           <Link
             href="/catalogo"

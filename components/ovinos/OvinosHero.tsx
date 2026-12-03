@@ -38,7 +38,7 @@ export function OvinosHero() {
           Ovinos de alta calidad genética
         </h1>
         <p className="mt-2 max-w-[500px] text-[14px] leading-relaxed text-white/85">
-          Corriedale, Hampshire Down y reproductores de proveedores seleccionados
+          Ovinos Corriedale, Hampshire Down y reproductores de proveedores seleccionados
           de los Andes, con ficha detallada y disponibilidad confirmada antes de tu pago.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

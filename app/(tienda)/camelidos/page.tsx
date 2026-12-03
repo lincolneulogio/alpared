@@ -3,18 +3,20 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { TopBar, Navbar, SiteFooter } from "@/components/home";
 import { CategoryLanding, NewsletterCTA } from "@/components/catalog";
+import { CATALOG_LINES, CAMELIDOS_SLUGS } from "@/lib/catalog/lines";
 import { getActiveCatalogCategoriesBySlugs, getActiveCatalogProductsByCategories } from "@/lib/catalog/queries";
 
-const categorySlugs = ["camelidos"];
+const categorySlugs = [...CAMELIDOS_SLUGS];
+const line = CATALOG_LINES.camelidos;
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const categories = await getActiveCatalogCategoriesBySlugs(categorySlugs);
-  const title = categories.map((category) => category.name).join(" y ") || "Alpacas";
-  const description = categories.map((category) => category.description).filter(Boolean).join(" ");
+  const title = categories.map((category) => category.name).join(" y ") || line.name;
+  const description = categories.map((category) => category.description).filter(Boolean).join(" ") || line.description;
   return {
     title: `${title} | AlpaRed`,
-    ...(description ? { description } : {}),
+    description,
   };
 }
 

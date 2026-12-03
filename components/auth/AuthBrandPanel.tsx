@@ -11,7 +11,7 @@ const features = [
   {
     icon: Mountain,
     title: "Proveedores seleccionados",
-    description: "Ovinos y alpacas de los Andes",
+    description: "Ovinos y camélidos de los Andes",
   },
   {
     icon: Truck,
@@ -37,7 +37,7 @@ export function AuthBrandPanel() {
       {/* Background photo */}
       <Image
         src="/images/auth-hero.jpg"
-        alt="Alpacas en los Andes peruanos"
+        alt="Camélidos en los Andes peruanos"
         fill
         className="object-cover object-[60%_40%] lg:object-[60%_center]"
         priority
@@ -70,7 +70,7 @@ export function AuthBrandPanel() {
               tierras
             </h2>
             <p className="max-w-[280px] text-[13px] leading-relaxed text-white/80 sm:text-[14px] lg:max-w-[320px] lg:text-[15px]">
-              Ovinos y alpacas de alta calidad, directamente
+              Ovinos y camélidos de alta calidad, directamente
               desde AlpaRed.
             </p>
           </div>

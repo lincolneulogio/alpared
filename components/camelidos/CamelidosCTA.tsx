@@ -5,16 +5,16 @@ import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { useSiteSnapshot } from "@/lib/site/use-site";
 
-/** CTA de cotización para alpacas. */
+/** CTA de cotización para camélidos. */
 export function CamelidosCTA() {
   const { settings } = useSiteSnapshot();
   return (
-    <section className="bg-white pb-14 lg:pb-20 dark:bg-card" aria-label="Cotiza tus alpacas">
+    <section className="bg-white pb-14 lg:pb-20 dark:bg-card" aria-label="Cotiza tus camélidos">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <div className="relative overflow-hidden rounded-2xl">
           <Image
             src="/images/auth-hero.jpg"
-            alt="Alpacas al atardecer en la puna"
+            alt="Camélidos al atardecer en la puna"
             fill
             sizes="(max-width: 1024px) 100vw, 1200px"
             className="object-cover"
@@ -25,7 +25,7 @@ export function CamelidosCTA() {
               Asesoría sin costo
             </p>
             <h2 className="max-w-[480px] font-heading text-[26px] leading-tight font-bold text-white sm:text-[32px]">
-              Lleva las mejores alpacas a tu hato
+              Lleva los mejores camélidos a tu hato
             </h2>
             <p className="max-w-[440px] text-[13.5px] leading-relaxed text-white/80">
               Cuéntanos qué buscas y te ayudamos a elegir. Si necesitas datos de

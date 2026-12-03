@@ -194,7 +194,7 @@ function TestimonioModal({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-[12.5px] font-bold">
             Cargo u ocupación
-            <input maxLength={160} value={item.role} onChange={(e) => set("role", e.target.value)} placeholder="Ej. Criador de alpacas" className={`${adminInput} mt-1.5`} />
+            <input maxLength={160} value={item.role} onChange={(e) => set("role", e.target.value)} placeholder="Ej. Criador de camélidos" className={`${adminInput} mt-1.5`} />
           </label>
           <label className="block text-[12.5px] font-bold">
             Empresa

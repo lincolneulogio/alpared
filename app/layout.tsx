@@ -22,9 +22,9 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
-  title: "AlpaRed | Ovinos y alpacas de los Andes",
+  title: "AlpaRed | Ovinos y camélidos de los Andes",
   description:
-    "AlpaRed, comercializadora en línea de ovinos y alpacas de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
+    "AlpaRed, comercializadora en línea de ovinos y camélidos de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
   applicationName: "AlpaRed",
   icons: {
     icon: [
@@ -34,9 +34,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" }],
   },
   openGraph: {
-    title: "AlpaRed | Ovinos y alpacas de los Andes",
+    title: "AlpaRed | Ovinos y camélidos de los Andes",
     description:
-      "AlpaRed, comercializadora en línea de ovinos y alpacas de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
+      "AlpaRed, comercializadora en línea de ovinos y camélidos de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
     images: [{ url: "/og-alpared.png", width: 1200, height: 630, alt: "AlpaRed" }],
   },
 };
@@ -51,7 +51,7 @@ export default function RootLayout({
     url: env.NEXT_PUBLIC_APP_URL,
     logo: `${env.NEXT_PUBLIC_APP_URL}/emblema-alpared.png`,
     description:
-      "AlpaRed, comercializadora en línea de ovinos y alpacas de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
+      "AlpaRed, comercializadora en línea de ovinos y camélidos de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
     address: {
       addressCountry: "PE",
     },

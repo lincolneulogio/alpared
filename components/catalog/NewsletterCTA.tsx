@@ -99,7 +99,7 @@ export function NewsletterCTA() {
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
               <Mountain size={16} className="text-accent" />
             </span>
-            Ovinos y alpacas con propósito
+            Ovinos y camélidos con propósito
           </p>
         </div>
       </div>

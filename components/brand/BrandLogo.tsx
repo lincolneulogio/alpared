@@ -13,7 +13,7 @@ type BrandLogoProps = {
 };
 
 /**
- * Emblema andino (oveja + alpaca) SIN fondo.
+ * Emblema andino (ovino + camélido) SIN fondo.
  * Transparente: sin bg, sin recorte circular, sin object-cover.
  */
 export function BrandLogo({ size = 40, className, priority = false }: BrandLogoProps) {

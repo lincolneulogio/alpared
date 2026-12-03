@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { ArrowRight, Beef, Rabbit, Shapes } from "lucide-react";
 import type { Category } from "./data";
+import { catalogLineOf } from "@/lib/catalog/lines";
 import { useSiteSnapshot } from "@/lib/site/use-site";
 import { CategoryCard } from "./cards/CategoryCard";
 import { SectionEyebrow } from "./shared/SectionHeading";
 
 export function CategoriesSection() {
   const { categories } = useSiteSnapshot();
-  const iconBySlug = { ovinos: Beef, camelidos: Rabbit } as const;
+  const iconBySlug = { ovinos: Beef, ovejas: Beef, alpacas: Rabbit, camelidos: Rabbit } as const;
   const cards: Category[] = categories.map((category) => ({
     id: category.id,
     label: category.name,
-    description: category.description ?? "Explora lo disponible en esta categoría.",
+    description:
+      category.description ?? catalogLineOf(category.slug)?.description ?? "Explora lo disponible en esta categoría.",
     href: `/catalogo?categoria=${encodeURIComponent(category.slug)}`,
     imageSrc: category.imageSrc,
     icon: iconBySlug[category.slug as keyof typeof iconBySlug] ?? Shapes,
