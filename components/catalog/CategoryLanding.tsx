@@ -1,6 +1,7 @@
 import { HeroCrumbs } from "@/components/cart/PageHero";
 import { HeroRule, HeroShell } from "@/components/common/HeroShell";
 import { DEFAULT_SITE_IMAGE } from "@/lib/site/banner-slots";
+import { catalogLineOf } from "@/lib/catalog/lines";
 import type { StorefrontCategory } from "@/lib/site/types";
 import { HeroCategoryPills } from "./CatalogHero";
 import type { CatalogProduct } from "./data";
@@ -15,7 +16,7 @@ export function CategoryLanding({
 }) {
   const title = categories.map((category) => category.name).join(" y ");
   const description = categories
-    .map((category) => category.description?.trim())
+    .map((category) => category.description?.trim() || catalogLineOf(category.slug)?.description)
     .filter((value): value is string => Boolean(value))
     .join(" ");
   const image = categories[0]?.imageSrc ?? DEFAULT_SITE_IMAGE;
@@ -29,7 +30,7 @@ export function CategoryLanding({
         {description ? <p className="mt-5 max-w-[560px] text-[14px] leading-relaxed text-white/85 sm:text-[15px]">{description}</p> : null}
         <HeroCategoryPills categories={categories} prefix="Ver " />
       </HeroShell>
-      <CatalogView products={products} />
+      <CatalogView products={products} categories={categories} />
     </>
   );
 }

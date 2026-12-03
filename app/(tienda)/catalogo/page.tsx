@@ -9,14 +9,15 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const snapshot = await getPublicSiteSnapshot();
   return {
-    title: "Catálogo de ovinos y alpacas | AlpaRed",
+    title: "Catálogo de ovinos y camélidos | AlpaRed",
     description: snapshot.content.heroSubtitle,
   };
 }
 
 export default async function CatalogoPage() {
   await connection();
-  const products = await getActiveCatalogProducts();
+  const [products, snapshot] = await Promise.all([getActiveCatalogProducts(), getPublicSiteSnapshot()]);
+  const categories = snapshot.categories.map(({ slug, name }) => ({ slug, name }));
 
   return (
     <div className="flex min-h-screen flex-col bg-[#faf8f1] font-sans dark:bg-background">
@@ -24,7 +25,7 @@ export default async function CatalogoPage() {
       <Navbar />
       <main className="flex-1">
         <CatalogHero />
-        <CatalogView products={products} />
+        <CatalogView products={products} categories={categories} />
         <NewsletterCTA />
       </main>
       <SiteFooter />
