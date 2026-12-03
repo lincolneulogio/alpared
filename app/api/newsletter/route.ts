@@ -1,0 +1,27 @@
+import { ulid } from "ulid";
+
+import { db } from "@/lib/db";
+import { newsletterSubscriptions } from "@/lib/db/schema/leads";
+import { newsletterSubscriptionInput } from "@/lib/validations/leads";
+import { logger } from "@/lib/logger";
+
+export async function POST(request: Request) {
+  const parsed = newsletterSubscriptionInput.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return Response.json({ error: "Ingresa un correo electrónico válido" }, { status: 400 });
+  }
+
+  try {
+    await db.insert(newsletterSubscriptions)
+      .values({ id: ulid(), email: parsed.data.email })
+      .onConflictDoUpdate({ target: newsletterSubscriptions.email, set: { active: true } });
+  } catch (error) {
+    logger.error("No se pudo guardar la suscripción al newsletter", {
+      email: parsed.data.email,
+      cause: error instanceof Error ? error.message : "error",
+    });
+    return Response.json({ error: "No pudimos completar la suscripción. Inténtalo de nuevo." }, { status: 500 });
+  }
+
+  return Response.json({ ok: true });
+}

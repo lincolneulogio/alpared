@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <rect width="200" height="200" fill="#1a472a"/>
+  <circle cx="100" cy="100" r="90" fill="#2d6a3e"/>
+  <text x="100" y="110" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">AlpaRed</text>
+</svg>

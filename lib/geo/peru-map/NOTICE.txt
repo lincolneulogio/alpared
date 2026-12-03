@@ -1,0 +1,9 @@
+Los archivos departments.json, pasco-provinces.json y pasco-districts.json son una
+modificación de los GeoJSON departamental, provincial y distrital publicados en
+https://github.com/juaneladio/peru-geojson
+bajo la Mozilla Public License 2.0 (https://www.mozilla.org/MPL/2.0/).
+
+Los nombres coinciden con los departamentos de la tienda y con lib/geo/ubigeo.json.
+Goyllarisquizga y Constitución figuran en el ubigeo, pero el GeoJSON no trae su polígono:
+no se dibuja un contorno estimado.
+No incluyen población, resultados ni otras cifras.

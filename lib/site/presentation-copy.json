@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "storeName": "AlpaRed",
+    "announcement": "Flete incluido a todo el Perú · Confirmamos disponibilidad antes de tu pago",
+    "freePickupNote": ""
+  },
+  "content": {
+    "heroTitle": "Ovinos y alpacas de los Andes, comprados con confianza",
+    "heroSubtitle": "Ovinos y alpacas de proveedores seleccionados de los Andes. Compras en línea, confirmamos la disponibilidad antes de tu pago y el flete está incluido.",
+    "announcement": "Flete incluido a todo el Perú · Confirmamos disponibilidad antes de tu pago",
+    "heroStats": [
+      { "title": "Proveedores", "subtitle": "seleccionados en los Andes" },
+      { "title": "Flete incluido", "subtitle": "a todo el Perú" },
+      { "title": "Pago seguro", "subtitle": "después de confirmar tu pedido" },
+      { "title": "Ejemplares", "subtitle": "con ficha detallada" }
+    ],
+    "aboutTitle": "Una tienda en línea para ovinos y alpacas de los Andes",
+    "aboutFeatures": [
+      { "title": "Proveedores", "subtitle": "seleccionados" },
+      { "title": "Disponibilidad", "subtitle": "confirmada antes del pago" },
+      { "title": "Flete", "subtitle": "incluido en el precio" },
+      { "title": "Atención", "subtitle": "personalizada" }
+    ],
+    "aboutMilestones": [
+      { "year": "01", "title": "Seleccionamos", "text": "Trabajamos con proveedores de los Andes peruanos y publicamos cada ejemplar con su ficha, fotos y precio con IGV." },
+      { "year": "02", "title": "Confirmamos", "text": "Al recibir tu pedido verificamos con el proveedor la disponibilidad, la variante y el total antes de pedirte el pago." },
+      { "year": "03", "title": "Entregamos", "text": "Con tu pago confirmado compramos al proveedor y coordinamos el envío, con flete incluido a todo el Perú." }
+    ],
+    "essenceTitle": "Cómo trabajamos",
+    "essenceDescription": "AlpaRed es una comercializadora en línea: compramos a proveedores seleccionados de los Andes y vendemos ovinos y alpacas a criadores y productores de todo el Perú, con precios claros y un proceso de compra transparente.",
+    "essenceCards": [
+      { "title": "Catálogo claro", "subtitle": "Precios con IGV, fichas y fotos de cada artículo." },
+      { "title": "Proveedores seleccionados", "subtitle": "Elegimos con quién trabajar y verificamos cada pedido." },
+      { "title": "Ovinos y alpacas", "subtitle": "Ejemplares seleccionados para reproducción y crianza." },
+      { "title": "Compra segura", "subtitle": "Pagas solo cuando confirmamos la disponibilidad." }
+    ],
+    "visitTitle": "¿Prefieres hablar con nosotros?",
+    "visitDescription": "Escríbenos por WhatsApp o correo. Te asesoramos para elegir ejemplares o hacer pedidos de varios animales.",
+    "impactTitle": "Comprar ovinos y alpacas en línea, sin complicaciones",
+    "impactSubtitle": "Nuestro compromiso",
+    "impactItems": [
+      { "title": "Transparencia", "subtitle": "Precios con IGV y total confirmado antes del pago." },
+      { "title": "Bienestar animal", "subtitle": "Pedimos manejo responsable a nuestros proveedores." },
+      { "title": "Cobertura nacional", "subtitle": "Envíos a todo el Perú con flete incluido." },
+      { "title": "Origen andino", "subtitle": "Ovinos y alpacas de los Andes peruanos." }
+    ],
+    "history": "AlpaRed es una comercializadora peruana que vende en línea ovinos y alpacas de los Andes. Trabajamos con una red de proveedores seleccionados y nos encargamos de todo el proceso: catálogo, confirmación de disponibilidad, cobro y entrega.",
+    "mission": "Hacer que comprar ovinos y alpacas sea tan simple y seguro como cualquier compra en línea, con información clara y atención cercana.",
+    "terms": "1. Quiénes somos\nAlpaRed es una comercializadora que vende en línea ovinos y alpacas adquiridos a proveedores seleccionados de los Andes.\n\n2. Cuenta\nPara comprar necesitas una cuenta con tu correo verificado. Eres responsable de que tus datos de contacto y de entrega sean correctos.\n\n3. Pedidos y confirmación\nAl enviar tu pedido no realizas ningún pago. Confirmamos con el proveedor la disponibilidad, la variante y el total, y te avisamos para que pagues desde Mi cuenta. Si un artículo no está disponible, te lo informamos y puedes cancelar sin costo.\n\n4. Precios\nLos precios están en soles e incluyen IGV. El flete está incluido en el precio. Algunos artículos tienen un pedido mínimo indicado en su ficha.\n\n5. Pagos\nAceptamos tarjeta (procesada por Culqi), Yape y transferencia bancaria. Los pagos por Yape o transferencia se validan con el número de operación. No compramos al proveedor hasta confirmar tu pago.\n\n6. Entrega\nCoordinamos el envío a la dirección que indiques, en todo el Perú. Los plazos dependen de la zona y de la disponibilidad del artículo; los artículos bajo pedido pueden tardar entre 2 y 4 semanas.\n\n7. Animales vivos\nLas características de cada ejemplar son las indicadas en su ficha. Cuando el ejemplar cuenta con certificados, puedes descargarlos desde su ficha.\n\n8. Cancelaciones y reembolsos\nPuedes cancelar sin costo antes de pagar. Si ya pagaste y no podemos entregar tu pedido, te devolvemos el importe por el mismo medio de pago.\n\n9. Contacto\nPara cualquier consulta, escríbenos por WhatsApp o correo electrónico.",
+    "privacy": "Usamos tus datos (nombre, correo, teléfono, documento y dirección) solo para gestionar tu cuenta, tus pedidos, pagos y entregas.\n\nCompartimos únicamente lo necesario con quienes intervienen en tu compra: la pasarela de pago (Culqi), el servicio de envío y, cuando hace falta para coordinar la entrega, el proveedor del artículo. No vendemos tu información.\n\nSolo te enviamos novedades y promociones si te suscribes, y puedes darte de baja en cualquier momento.\n\nPuedes pedir el acceso, la corrección o la eliminación de tus datos escribiéndonos.",
+    "shippingInfo": "Flete incluido en el precio a todo el Perú. Coordinamos la entrega en la dirección que indiques; los plazos dependen de la zona y de la disponibilidad del artículo."
+  },
+  "faqs": [
+    { "id": "faq-que-es", "sortOrder": 1, "question": "¿Qué es AlpaRed?", "answer": "Una comercializadora en línea de ovinos y alpacas de los Andes. Compramos a proveedores seleccionados y te vendemos con precios claros, disponibilidad confirmada y flete incluido." },
+    { "id": "faq-como-compro", "sortOrder": 2, "question": "¿Cómo compro?", "answer": "Crea tu cuenta, agrega artículos al carrito y envía tu pedido. En ese momento no pagas: primero confirmamos la disponibilidad y el total con el proveedor y te avisamos por correo y en Mi cuenta." },
+    { "id": "faq-por-que-no-pago", "sortOrder": 3, "question": "¿Por qué no pago al hacer el pedido?", "answer": "Muchos artículos se compran al proveedor bajo pedido. Confirmamos primero que podemos entregarlos y el total exacto; así nunca pagas por algo que no está disponible." },
+    { "id": "faq-cancelar", "sortOrder": 4, "question": "¿Puedo cancelar mi pedido?", "answer": "Sí, sin costo mientras no hayas pagado. Si ya pagaste, escríbenos y lo revisamos contigo." },
+    { "id": "faq-metodos-pago", "sortOrder": 5, "question": "¿Qué métodos de pago aceptan?", "answer": "Tarjeta (Visa, Mastercard y Amex, procesada por Culqi), Yape y transferencia bancaria. No aceptamos pago contra entrega." },
+    { "id": "faq-pago-yape", "sortOrder": 6, "question": "¿Cómo pago con Yape o transferencia?", "answer": "Cuando confirmemos tu pedido, entra en Mi cuenta → Pedidos, realiza el pago y registra el número de operación. Lo validamos y te avisamos." },
+    { "id": "faq-flete", "sortOrder": 9, "question": "¿Cuánto cuesta el envío?", "answer": "Nada adicional: el flete está incluido en el precio de cada artículo." },
+    { "id": "faq-envios", "sortOrder": 10, "question": "¿Hacen envíos a todo el Perú?", "answer": "Sí. Coordinamos la entrega en la dirección que indiques. El plazo depende de la zona y de la disponibilidad; los artículos bajo pedido pueden tardar entre 2 y 4 semanas." },
+    { "id": "faq-disponible-bajo-pedido", "sortOrder": 13, "question": "¿Qué diferencia hay entre «disponible» y «bajo pedido»?", "answer": "«Disponible» significa que tenemos unidades listas para despachar. «Bajo pedido» significa que lo compramos al proveedor cuando haces tu pedido; por eso confirmamos la disponibilidad antes de cobrarte." },
+    { "id": "faq-certificados", "sortOrder": 14, "question": "¿Los animales tienen certificados?", "answer": "Cuando un ejemplar cuenta con certificados, los publicamos en su ficha para que los descargues. Si necesitas uno en particular, consúltanos antes de comprar." },
+    { "id": "faq-por-mayor", "sortOrder": 15, "question": "¿Venden varios ejemplares en un solo pedido?", "answer": "Sí. Cada ejemplar indica su pedido mínimo; para lotes grandes, pídenos una cotización por WhatsApp o desde Contacto." }
+  ]
+}

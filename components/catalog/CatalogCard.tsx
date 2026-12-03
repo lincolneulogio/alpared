@@ -1,0 +1,86 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { Heart } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { useFavorites } from "@/components/cuenta/FavoritesContext";
+import type { CatalogProduct, ViewMode } from "./data";
+
+interface CatalogCardProps {
+  product: CatalogProduct;
+  layout?: ViewMode;
+  className?: string;
+}
+
+/** Tarjeta de catálogo reutilizable: categoría + disponibilidad + favorito + precio + carrito. */
+export function CatalogCard({ product, layout = "grid", className }: CatalogCardProps) {
+  const { isFavorite, toggle } = useFavorites();
+  const favorite = isFavorite(product.id);
+  const outOfStock = product.availability !== "bajo-pedido" && product.stock === 0;
+
+  return (
+    <article
+      className={cn(
+        "group flex overflow-hidden rounded-xl bg-white shadow-[0_1px_8px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)]",
+        layout === "grid" ? "flex-col" : "flex-row",
+        className
+      )}
+    >
+      <div className={cn("relative overflow-hidden", layout === "grid" ? "aspect-[16/10]" : "w-28 min-[400px]:w-40 sm:w-56")}>
+        <Image
+          src={product.imageSrc}
+          alt={product.name}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+          unoptimized={product.imageSrc.startsWith("https://")}
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <span className="absolute top-2 left-2 rounded-md bg-primary px-1.5 py-1 text-[10px] font-bold text-white shadow-sm min-[420px]:px-2 min-[420px]:text-[11px] sm:top-2.5 sm:left-2.5">
+          {product.categoryLabel}
+        </span>
+        <span
+          className={cn(
+            "absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full px-1.5 py-1 text-[10px] font-semibold whitespace-nowrap shadow-sm min-[420px]:px-2.5 min-[420px]:text-[11px] sm:bottom-2.5 sm:left-2.5",
+            outOfStock ? "bg-gray-500 text-white" : product.availability === "disponible" ? "bg-[#1a7f4b] text-white" : "bg-accent text-white"
+          )}
+        >
+          {outOfStock ? "Agotado" : product.availabilityLabel}
+        </span>
+        <button
+          type="button"
+          onClick={() => toggle(product.id)}
+          aria-label={favorite ? `Quitar ${product.name} de favoritos` : `Agregar ${product.name} a favoritos`}
+          aria-pressed={favorite}
+          className={cn(
+            "absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors sm:top-2.5 sm:right-2.5 sm:h-7 sm:w-7",
+            favorite ? "text-red-500" : "text-[#344054] hover:text-red-500"
+          )}
+        >
+          <Heart size={14} fill={favorite ? "currentColor" : "none"} />
+        </button>
+      </div>
+
+      <div className="flex flex-1 min-w-0 flex-col p-2.5 sm:p-4">
+        <h3 className="min-w-0 truncate text-[14px] font-bold text-[#17251c]">
+          <Link href={product.href} className="transition-colors hover:text-primary" title={product.name}>
+            {product.name}
+          </Link>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-[12px] leading-snug break-words text-[#66736a]">{product.description}</p>
+        <div className="mt-auto flex min-w-0 items-end justify-between gap-2 pt-3">
+          <p className="min-w-0 text-[13px] font-bold break-words text-[#17251c] sm:text-[14px]">
+            {product.price}
+            {product.unit ? <span className="font-medium text-[#66736a]"> {product.unit}</span> : null}
+          </p>
+          {product.variants?.length ? (
+            <Link href={product.href} className="rounded-lg bg-primary px-3 py-2 text-[12px] font-bold text-white" aria-label={`Elegir presentación de ${product.name}`}>
+              Ver opciones
+            </Link>
+          ) : <AddToCartButton productId={product.id} disabled={outOfStock} label={outOfStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`} />}
+        </div>
+      </div>
+    </article>
+  );
+}

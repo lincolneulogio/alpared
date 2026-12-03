@@ -1,0 +1,54 @@
+{
+  "pedigreeId": "PED-ALR-2024-001",
+  "date": "2024-01-20",
+  "animal": {
+    "name": "Alpaca Huacaya Negra",
+    "registrationNumber": "ALR-HUA-NEG-001",
+    "breed": "Huacaya",
+    "color": "Black",
+    "birthDate": "2021-03-15",
+    "sex": "Female"
+  },
+  "pedigree": {
+    "generation": 4,
+    "sire": {
+      "name": "Champion Suri Negro",
+      "registrationNumber": "ALR-SUR-NEG-1987",
+      "breed": "Suri",
+      "birthDate": "2018-06-10"
+    },
+    "dam": {
+      "name": "Huacaya Dorada",
+      "registrationNumber": "ALR-HUA-DOR-1992",
+      "breed": "Huacaya",
+      "birthDate": "2019-04-22"
+    },
+    "grandsires": [
+      {
+        "name": "Andino Campeón",
+        "breed": "Huacaya",
+        "achievements": ["Grand Champion 2016", "Best Color"]
+      },
+      {
+        "name": "Alpaca Imperial",
+        "breed": "Suri",
+        "achievements": ["International Show Winner"]
+      }
+    ]
+  },
+  "showRecords": [
+    {
+      "event": "Alpaca Perú 2023",
+      "date": "2023-09-15",
+      "class": "Female Huacaya Adult",
+      "award": "Reserve Grand Champion"
+    }
+  ],
+  "health": {
+    "vaccination": "Current",
+    "lastCheckup": "2024-01-10",
+    "geneticScreening": "Passed"
+  },
+  "registrar": "Alpaca Registry of Peru",
+  "certificationDate": "2024-01-20"
+}

@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { TopBar, Navbar, SiteFooter } from "@/components/home";
+import { CategoryLanding, NewsletterCTA } from "@/components/catalog";
+import { getActiveCatalogCategoriesBySlugs, getActiveCatalogProductsByCategories } from "@/lib/catalog/queries";
+
+const categorySlugs = ["camelidos"];
+
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const categories = await getActiveCatalogCategoriesBySlugs(categorySlugs);
+  const title = categories.map((category) => category.name).join(" y ") || "Alpacas";
+  const description = categories.map((category) => category.description).filter(Boolean).join(" ");
+  return {
+    title: `${title} | AlpaRed`,
+    ...(description ? { description } : {}),
+  };
+}
+
+export default async function CamelidosPage() {
+  await connection();
+  const categories = await getActiveCatalogCategoriesBySlugs(categorySlugs);
+  if (categories.length === 0) notFound();
+  const products = await getActiveCatalogProductsByCategories(categorySlugs);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white font-sans dark:bg-background">
+      <TopBar />
+      <Navbar />
+      <main className="flex-1">
+        <CategoryLanding categories={categories} products={products} />
+        <NewsletterCTA />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

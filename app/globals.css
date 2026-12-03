@@ -1,0 +1,529 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "react-medium-image-zoom/dist/styles.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─── Design tokens (CSS custom properties) ──────────────────────────── */
+:root {
+  /* Brand palette */
+  --color-primary: #164b2d;
+  --color-primary-hover: #103b23;
+  --color-primary-light: #e8f0ea;
+  --color-secondary: #efecd4;
+  --color-accent: #eba61a;
+  --color-accent-hover: #d9950d;
+
+  /* Surface / text */
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-text-primary: #17251c;
+  --color-text-secondary: #66736a;
+  --color-text-muted: #929b94;
+  --color-border: #e5e8e3;
+  --stats-series-1: #164b2d;
+  --stats-series-2: #eba61a;
+  --stats-series-3: #2c7a4b;
+  --stats-series-4: #8a5f06;
+  --stats-bar: #164b2d;
+
+  /* shadcn/ui semantic tokens */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #164b2d;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --radius: 0.625rem;
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* ─── Dark mode token overrides ─────────────────────────────────────── */
+.dark {
+  --background: #101712;
+  --foreground: #e8efe9;
+  --card: #17211a;
+  --card-foreground: #e8efe9;
+  --popover: #1d2921;
+  --popover-foreground: #e8efe9;
+  --primary: #267747;
+  --primary-foreground: #ffffff;
+  --secondary: #243229;
+  --secondary-foreground: #e8efe9;
+  --muted: #222e26;
+  --muted-foreground: #a4b0a7;
+  --accent: #243229;
+  --accent-foreground: #e8efe9;
+  --destructive: oklch(0.60 0.20 25);
+  --border: #2a3830;
+  --input: #1b261f;
+  --ring: #6b9877;
+  --chart-1: #6cae7f;
+  --chart-2: #548d65;
+  --chart-3: #3d7050;
+  --chart-4: #315c40;
+  --chart-5: #264a33;
+  --stats-series-1: #75bd8a;
+  --stats-series-2: #d5ad62;
+  --stats-series-3: #4b8a63;
+  --stats-series-4: #8e9d73;
+  --stats-bar: #5b9b70;
+  --sidebar: #102a1e;
+  --sidebar-foreground: #e8efe9;
+  --sidebar-primary: #6cae7f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1b3427;
+  --sidebar-accent-foreground: #e8efe9;
+  --sidebar-border: #2a3830;
+  --sidebar-ring: #6b9877;
+}
+
+/* ─── Tailwind v4 @theme (token → utility mapping) ──────────────────── */
+@theme inline {
+  /* Brand colors as Tailwind utilities (e.g. bg-primary, text-accent) */
+  --color-primary: var(--primary);
+  --color-primary-hover: #103b23;
+  --color-primary-light: #e8f0ea;
+  --color-secondary: #efecd4;
+  --color-accent: #eba61a;
+  --color-accent-hover: #d9950d;
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-text-primary: #17251c;
+  --color-text-secondary: #66736a;
+  --color-text-muted: #929b94;
+
+  /* Font utilities: font-outfit, font-montserrat, font-heading, font-sans */
+  --font-outfit: var(--font-outfit-var);
+  --font-montserrat: var(--font-montserrat-var);
+  --font-heading: var(--font-outfit-var);
+  --font-sans: var(--font-montserrat-var);
+
+  /* shadcn/ui color tokens — foreground/background must be here for @apply to work */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Border-radius scale */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ─── Minimal base layer (only what Tailwind cannot express) ─────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    box-sizing: border-box;
+  }
+
+  /* Preflight hace que los campos hereden el bold de su <label>. */
+  input,
+  textarea,
+  select {
+    font-weight: 400;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-montserrat-var), sans-serif;
+  }
+
+  body {
+    @apply bg-background text-foreground min-h-screen;
+  }
+
+  /* ::selection cannot be expressed with Tailwind utilities */
+  ::selection {
+    background: #164b2d;
+    color: white;
+  }
+
+  /* prefers-reduced-motion cannot be expressed with Tailwind utilities */
+  @media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ─── Controles consistentes en todas las vistas del panel ─────────── */
+.admin-panel {
+  color-scheme: light;
+}
+
+.dark .admin-panel {
+  color-scheme: dark;
+}
+
+/* ─── Tienda: mismas superficies que el panel cuando el tema es oscuro ─ */
+.storefront {
+  color-scheme: light;
+}
+
+.dark .storefront {
+  color-scheme: dark;
+}
+
+.dark .storefront :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  color: var(--foreground);
+  background-color: var(--input);
+  border-color: var(--border);
+}
+
+.dark .storefront :is(input, textarea)::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.dark .storefront select option {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.dark .storefront :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: #78c895;
+}
+
+@layer utilities {
+  .dark .storefront .bg-white:not([class*="dark:bg-"]) { background-color: var(--card); }
+  .dark .storefront .bg-white\/95:not([class*="dark:bg-"]) { background-color: rgb(17 26 20 / 0.95); }
+  .dark .storefront .bg-\[\#faf8f1\]:not([class*="dark:bg-"]) { background-color: var(--muted); }
+  .dark .storefront .bg-\[\#fafafa\]:not([class*="dark:bg-"]) { background-color: var(--input); }
+  .dark .storefront .bg-\[\#eef0e4\]:not([class*="dark:bg-"]),
+  .dark .storefront .bg-\[\#f4f1e4\]:not([class*="dark:bg-"]) { background-color: #141e18; }
+  .dark .storefront .bg-\[\#eef3ec\]:not([class*="dark:bg-"]),
+  .dark .storefront .bg-\[\#e8f0ea\]:not([class*="dark:bg-"]),
+  .dark .storefront .bg-\[\#f4f6f0\]:not([class*="dark:bg-"]),
+  .dark .storefront .bg-\[\#eef7f0\]:not([class*="dark:bg-"]) { background-color: #1b3427; }
+  .dark .storefront .bg-\[\#e5e8e3\]:not([class*="dark:bg-"]) { background-color: #304036; }
+  .dark .storefront .bg-\[\#eef0ec\]:not([class*="dark:bg-"]) { background-color: #243229; }
+  .dark .storefront .bg-\[\#faf3e3\]:not([class*="dark:bg-"]) { background-color: rgb(245 158 11 / 0.12); }
+  .dark .storefront .bg-zinc-100:not([class*="dark:bg-"]) { background-color: rgb(113 113 122 / 0.15); }
+
+  .dark .storefront .text-\[\#17251c\]:not([class*="dark:text-"]),
+  .dark .storefront .text-\[\#344054\]:not([class*="dark:text-"]) { color: #e8efe9; }
+  .dark .storefront .text-\[\#475467\]:not([class*="dark:text-"]),
+  .dark .storefront .text-\[\#66736a\]:not([class*="dark:text-"]),
+  .dark .storefront .text-\[\#929b94\]:not([class*="dark:text-"]),
+  .dark .storefront .text-text-secondary:not([class*="dark:text-"]),
+  .dark .storefront .text-text-muted:not([class*="dark:text-"]) { color: #a4b0a7; }
+  .dark .storefront .text-\[\#1a7f4b\]:not([class*="dark:text-"]),
+  .dark .storefront .text-primary:not([class*="dark:text-"]) { color: #78c895; }
+  .dark .storefront .text-\[\#b97f0a\]:not([class*="dark:text-"]) { color: #d5ad62; }
+  .dark .storefront .text-\[\#7c3aed\]:not([class*="dark:text-"]) { color: #c4b5fd; }
+  .dark .storefront .text-amber-950:not([class*="dark:text-"]),
+  .dark .storefront .text-amber-900:not([class*="dark:text-"]),
+  .dark .storefront .text-amber-800:not([class*="dark:text-"]),
+  .dark .storefront .text-amber-700:not([class*="dark:text-"]) { color: #fde68a; }
+  .dark .storefront .text-zinc-600:not([class*="dark:text-"]) { color: #d4d4d8; }
+  .dark .storefront .text-red-700:not([class*="dark:text-"]),
+  .dark .storefront .text-red-600:not([class*="dark:text-"]),
+  .dark .storefront .text-red-500:not([class*="dark:text-"]) { color: #f87171; }
+  .dark .storefront .text-green-700:not([class*="dark:text-"]) { color: #78c895; }
+  .dark .storefront .text-amber-600:not([class*="dark:text-"]),
+  .dark .storefront .text-\[\#8a5a12\]:not([class*="dark:text-"]),
+  .dark .storefront .text-\[\#8a5f06\]:not([class*="dark:text-"]) { color: #d5ad62; }
+  .dark .storefront .text-\[\#164b2d\]:not([class*="dark:text-"]) { color: #78c895; }
+  .dark .storefront .bg-green-100:not([class*="dark:bg-"]) { background-color: rgb(34 197 94 / 0.15); }
+  .dark .storefront .bg-amber-100:not([class*="dark:bg-"]) { background-color: rgb(245 158 11 / 0.15); }
+  .dark .storefront .bg-\[\#c9cfcb\]:not([class*="dark:bg-"]) { background-color: #3a4a40; }
+  .dark .storefront .border-red-200:not([class*="dark:border-"]) { border-color: rgb(248 113 113 / 0.35); }
+  .dark .storefront .hover\:border-\[\#c9cfcb\]:hover { border-color: #4a5d51; }
+  .dark .storefront .hover\:bg-\[\#f3f7f2\]:hover,
+  .dark .storefront .hover\:bg-\[\#f6f7f5\]:hover { background-color: #243229; }
+
+  .dark .storefront .border-\[\#e5e8e3\]:not([class*="dark:border-"]),
+  .dark .storefront .border-\[\#eef0ec\]:not([class*="dark:border-"]),
+  .dark .storefront .border-\[\#e7e2d4\]:not([class*="dark:border-"]),
+  .dark .storefront .border-\[\#e8ece6\]:not([class*="dark:border-"]),
+  .dark .storefront .border-\[\#c9cfcb\]:not([class*="dark:border-"]),
+  .dark .storefront .border-\[\#dce3da\]:not([class*="dark:border-"]) { border-color: var(--border); }
+  .dark .storefront .border-amber-200:not([class*="dark:border-"]),
+  .dark .storefront .border-amber-300:not([class*="dark:border-"]) { border-color: rgb(251 191 36 / 0.4); }
+  .dark .storefront .divide-\[\#e5e8e3\]:not([class*="dark:divide-"]) > :not(:last-child),
+  .dark .storefront .divide-\[\#eef0ec\]:not([class*="dark:divide-"]) > :not(:last-child) { border-color: var(--border); }
+
+  .dark .storefront .hover\:bg-\[\#f4f6f0\]:hover,
+  .dark .storefront .hover\:bg-\[\#faf8f1\]:hover,
+  .dark .storefront .hover\:bg-\[\#e8f0ea\]:hover,
+  .dark .storefront .hover\:bg-\[\#eef3ec\]:hover,
+  .dark .storefront .hover\:bg-white:hover { background-color: #243229; }
+  .dark .storefront .bg-red-50:not([class*="dark:bg-"]),
+  .dark .storefront .hover\:bg-red-50:hover { background-color: rgb(69 10 10 / 0.45); }
+  .dark .storefront .bg-red-100:not([class*="dark:bg-"]),
+  .dark .storefront .hover\:bg-red-100:hover { background-color: rgb(127 29 29 / 0.45); }
+  .dark .storefront .bg-amber-50:not([class*="dark:bg-"]) { background-color: rgb(245 158 11 / 0.12); }
+  .dark .storefront .hover\:text-primary:hover { color: #78c895; }
+  .dark .storefront .hover\:text-white:hover { color: #fff; }
+}
+
+/* ─── Login, registro y recuperación: mismo tema oscuro que la tienda ── */
+.dark .auth-shell {
+  color-scheme: dark;
+}
+
+@layer utilities {
+  .dark .auth-shell.bg-\[\#EDEEE9\] { background-color: var(--background); }
+  .dark .auth-shell :is(.bg-white, .bg-\[\#F9FAFB\]) { background-color: var(--card); }
+  .dark .auth-shell :is(.bg-\[\#E8F0EA\], .bg-\[\#F4F6F0\]) { background-color: #1b3427; }
+  .dark .auth-shell .bg-\[\#E5E8E3\] { background-color: #304036; }
+  .dark .auth-shell .bg-\[\#fffbeb\] { background-color: rgb(245 158 11 / 0.12); }
+  .dark .auth-shell .bg-\[\#064B38\] { background-color: #267747; }
+  .dark .auth-shell .hover\:bg-\[\#103B23\]:hover { background-color: #1f6a3d; }
+  .dark .auth-shell .hover\:bg-\[\#F9FAFB\]:hover { background-color: #243229; }
+
+  .dark .auth-shell :is(.text-\[\#101828\], .text-\[\#344054\]) { color: #e8efe9; }
+  .dark .auth-shell :is(.text-\[\#475467\], .text-\[\#667085\]) { color: #a4b0a7; }
+  .dark .auth-shell :is(.text-\[\#98A2B3\], .placeholder\:text-\[\#98A2B3\]::placeholder) { color: #7d8a81; }
+  .dark .auth-shell .text-\[\#D0D5DD\] { color: #56695c; }
+  .dark .auth-shell :is(.text-\[\#064B38\], .text-\[\#027A48\], .hover\:text-\[\#064B38\]:hover) { color: #78c895; }
+  .dark .auth-shell .text-\[\#12B76A\] { color: #4ade80; }
+  .dark .auth-shell .text-\[\#92400e\] { color: #fde68a; }
+
+  .dark .auth-shell :is(.border-\[\#D0D5DD\], .border-\[\#E4E7EC\], .border-\[\#E3E7E1\]) { border-color: var(--border); }
+  .dark .auth-shell :is(.focus\:border-\[\#064B38\]:focus, .focus-within\:border-\[\#064B38\]:focus-within) { border-color: #6cae7f; }
+  .dark .auth-shell .hover\:border-\[\#064B38\]\/30:hover { border-color: rgb(108 174 127 / 0.45); }
+}
+
+.admin-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  color: var(--foreground);
+  background-color: var(--input);
+  border-color: var(--border);
+}
+
+.admin-panel :is(input, select, textarea)::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.admin-panel :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.admin-panel select option {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.admin-panel :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--primary);
+}
+
+.admin-panel :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ─── Scroll delgado para paneles flotantes ─────────────────────── */
+@utility thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+
+  &:hover {
+    scrollbar-color: #c9cfcb transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
+    background: #c9cfcb;
+  }
+
+  &:hover::-webkit-scrollbar-thumb:hover {
+    background: #929b94;
+  }
+}
+
+/* ─── Sin barra visible pero con scroll funcional ─────────────── */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ─── Variante oscura auto-oculta (sidebar del panel) ────────── */
+@utility thin-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+
+  &:hover {
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.22);
+  }
+
+  &:hover::-webkit-scrollbar-thumb:hover {
+    background: rgb(255 255 255 / 0.35);
+  }
+}
+
+/* Bordes oscuros: unifica los trazos duros (#304036, #26362b, gris) con el token. */
+.dark :is(.storefront, .admin-panel) :is(
+  [class*="border-[#304036]"],
+  [class*="border-[#26362b]"],
+  [class*="border-gray-600"]
+) {
+  border-color: var(--border);
+}
+
+.dark .admin-panel :is(
+  [class*="border-[#e5e8e3]"],
+  [class*="border-[#eef0ec]"],
+  [class*="border-[#e8ece6]"],
+  [class*="border-[#dce3da]"],
+  [class*="border-[#c9cfcb]"]
+):not([class*="dark:border-"]) {
+  border-color: var(--border);
+}
+
+.dark :is(.storefront, .admin-panel) :is(
+  [class*="divide-[#304036]"],
+  [class*="divide-[#e5e8e3]"],
+  [class*="divide-[#eef0ec]"]
+) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border);
+}
+
+/* ─── Medium Image Zoom (AlpaRed High-Detail Inspection) ────────────── */
+[data-rmiz-modal-overlay="visible"] {
+  background-color: rgba(9, 18, 13, 0.94) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+[data-rmiz-modal-overlay="hidden"] {
+  background-color: rgba(9, 18, 13, 0) !important;
+}
+
+[data-rmiz-btn-unzoom] {
+  background-color: rgba(22, 75, 45, 0.9) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease !important;
+}
+
+[data-rmiz-btn-unzoom]:hover {
+  background-color: #164b2d !important;
+  transform: scale(1.08);
+}
+
+[data-rmiz-modal-img] {
+  border-radius: 12px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65);
+}
+
+[data-rmiz-btn-zoom] {
+  display: none !important;
+}
+/* ─── Portadas de página (HeroShell) ─────────────────────────────────── */
+@keyframes hero-drift {
+  from { transform: scale(1.09) translate3d(1.2%, 0.6%, 0); }
+  to   { transform: scale(1.02) translate3d(0, 0, 0); }
+}
+
+@utility animate-hero-drift {
+  animation: hero-drift 16s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  will-change: transform;
+}
+
+.hero-shell .hero-copy {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 24px rgb(0 0 0 / 0.45);
+}
+
+.hero-shell .hero-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
