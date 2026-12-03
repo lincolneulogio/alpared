@@ -77,8 +77,6 @@ CREATE TABLE IF NOT EXISTS "fiscal_series" (
   "next_number" integer DEFAULT 1 NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO "fiscal_series" ("series", "next_number") VALUES ('B001', 1), ('F001', 1) ON CONFLICT ("series") DO NOTHING;
---> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "newsletter_deliveries" (
   "id" text PRIMARY KEY,
   "campaign_id" text NOT NULL REFERENCES "newsletter_campaigns"("id") ON DELETE CASCADE,
