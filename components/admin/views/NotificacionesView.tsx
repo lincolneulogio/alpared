@@ -4,23 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, Check } from "lucide-react";
 import { toast } from "sonner";
-import { AdminCard, GhostButton, type AdminBase, useAdminModuleAccess } from "@/components/admin";
+import { AdminCard, GhostButton, useAdminModuleAccess } from "@/components/admin";
 import { TYPE_META } from "@/components/cuenta";
 import { useAccountOrders } from "@/lib/store/account-store";
 import { cn } from "@/lib/utils";
 import { formatPEN } from "@/lib/currency";
+import { adminHref } from "@/lib/admin/navigation";
 import { api } from "@/lib/http";
-
-interface InventoryProduct {
-  id: string;
-  name: string;
-  stock: number;
-}
-
-interface InventoryResponse {
-  products: InventoryProduct[];
-  minStock: number;
-}
+import { useInventorySummary } from "./inventory/useInventorySummary";
 
 interface NotificationItem {
   id: string;
@@ -30,44 +21,14 @@ interface NotificationItem {
   href: string;
 }
 
-export function NotificacionesAdminView({ base }: { base: AdminBase }) {
+export function NotificacionesAdminView() {
   const canOrders = useAdminModuleAccess("orders");
   const canInventory = useAdminModuleAccess("inventory");
   const { orders, isLoading: ordersLoading } = useAccountOrders({ enabled: canOrders });
-  const [inventory, setInventory] = useState<InventoryProduct[]>([]);
-  const [minStock, setMinStock] = useState(7);
-  const [inventoryLoading, setInventoryLoading] = useState(true);
-  const [inventoryError, setInventoryError] = useState(false);
+  const { products, minStock, loading: inventoryLoading, error: inventoryError } = useInventorySummary(canInventory);
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [readsLoading, setReadsLoading] = useState(true);
   const [savingReads, setSavingReads] = useState(false);
-
-  useEffect(() => {
-    if (!canInventory) {
-      setInventory([]);
-      setInventoryLoading(false);
-      setInventoryError(false);
-      return;
-    }
-
-    let cancelled = false;
-    setInventoryLoading(true);
-    setInventoryError(false);
-    api.get("admin/inventory").json<InventoryResponse>()
-      .then((data) => {
-        if (!cancelled) {
-          setInventory(data.products);
-          setMinStock(data.minStock);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setInventoryError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setInventoryLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [canInventory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,14 +46,14 @@ export function NotificacionesAdminView({ base }: { base: AdminBase }) {
   }, []);
 
   const pendingPay = canOrders ? orders.filter((order) => order.paymentStatus === "pendiente") : [];
-  const lowStock = canInventory ? inventory.filter((product) => product.stock <= minStock) : [];
+  const lowStock = canInventory ? (products ?? []).filter((product) => product.stock <= minStock) : [];
   const items: NotificationItem[] = [
     ...pendingPay.slice(0, 3).map((order) => ({
       id: `pay-${order.id}`,
       type: "pedidos" as const,
       title: `Pago pendiente · ${order.number}`,
       text: `${order.buyerName} · ${formatPEN(order.total)} · pago pendiente de revisión.`,
-      href: `${base}/pedidos/${order.id}`,
+      href: `${adminHref("/pedidos")}/${order.id}`,
     })),
     ...lowStock.map((product) => ({
       id: `stock-${product.id}-${product.stock}`,
@@ -101,7 +62,7 @@ export function NotificacionesAdminView({ base }: { base: AdminBase }) {
       text: product.stock === 0
         ? `Sin unidades disponibles. El umbral de alerta es ${minStock}.`
         : `Quedan ${product.stock} unidades. El umbral de alerta es ${minStock}.`,
-      href: `${base}/inventario?q=${encodeURIComponent(product.name)}`,
+      href: `${adminHref("/inventario")}?q=${encodeURIComponent(product.name)}`,
     })),
   ];
   const unreadIds = items.filter((item) => !readIds.has(item.id)).map((item) => item.id);

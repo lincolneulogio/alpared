@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { userAddresses } from "@/lib/db/schema/account";
 import { session, user } from "@/lib/db/schema/auth";
@@ -12,12 +12,10 @@ const statusInput = z.object({
   isActive: z.boolean(),
 }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "clients" });
-}
+const ACCESS = { module: "clients" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
 
   const customers = await db
@@ -134,7 +132,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));

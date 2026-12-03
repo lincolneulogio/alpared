@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   commitInventory: vi.fn(),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/app/api/admin/site/auth", () => ({
+vi.mock("@/lib/admin/server-auth", () => ({
   getSiteStaffSession: async (superadminOnly: boolean) => {
     if (!superadminOnly || !state.authorization) return { error: Response.json({ error: "No autorizado" }, { status: 403 }), session: null };
     return { error: null, session: { user: { id: "super", name: "Super" } } };

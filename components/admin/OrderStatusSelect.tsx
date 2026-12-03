@@ -7,20 +7,12 @@ import { toast } from "sonner";
 
 import { readApiError } from "@/lib/http";
 import { ORDER_STATUS_META } from "@/components/cuenta/data";
-import type { AdminBase } from "@/components/admin";
 import { useAdmin } from "@/components/admin";
 import { useAccount } from "@/components/cuenta";
+import { adminHref } from "@/lib/admin/navigation";
+import { ORDER_STATUSES } from "@/components/admin/views/orders/orderStatuses";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { cn } from "@/lib/utils";
-
-const ORDER_STATUSES: AccountOrder["status"][] = [
-  "pendiente",
-  "confirmado",
-  "preparando",
-  "en-camino",
-  "entregado",
-  "cancelado",
-];
 
 const FULFILLMENT_STATUSES: ReadonlySet<AccountOrder["status"]> = new Set([
   "confirmado",
@@ -33,7 +25,6 @@ type OrderStatusInfo = Pick<AccountOrder, "id" | "number" | "status" | "paymentS
 
 interface OrderStatusSelectProps {
   order: OrderStatusInfo;
-  base: AdminBase;
   fullWidth?: boolean;
 }
 
@@ -52,7 +43,7 @@ function blockedReason(order: OrderStatusInfo, next: AccountOrder["status"]): st
   return null;
 }
 
-export function OrderStatusSelect({ order, base, fullWidth = false }: OrderStatusSelectProps) {
+export function OrderStatusSelect({ order, fullWidth = false }: OrderStatusSelectProps) {
   const { updateOrderStatus } = useAccount();
   const { log } = useAdmin();
   const [saving, setSaving] = useState(false);
@@ -109,7 +100,7 @@ export function OrderStatusSelect({ order, base, fullWidth = false }: OrderStatu
       {needsPayment ? (
         <span className="mt-1 block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
           Pago pendiente.{" "}
-          <Link href={`${base}/pagos`} className="underline hover:no-underline">
+          <Link href={adminHref("/pagos")} className="underline hover:no-underline">
             Confirmar pago
           </Link>
         </span>

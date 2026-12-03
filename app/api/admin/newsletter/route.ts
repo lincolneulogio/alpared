@@ -1,25 +1,23 @@
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { newsletterSubscriptions } from "@/lib/db/schema/leads";
 
 const subscriptionInput = z.object({ id: z.string().trim().min(1), active: z.boolean() }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "leads" });
-}
+const ACCESS = { module: "leads" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const subscribers = await db.select().from(newsletterSubscriptions).orderBy(desc(newsletterSubscriptions.createdAt));
   return Response.json({ subscribers }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = subscriptionInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Actualización de suscriptor inválida" }, { status: 400 });

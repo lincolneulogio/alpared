@@ -2,7 +2,8 @@ import { and, asc, eq } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { getSiteStaffSession, requireSiteStaff } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession, requireSiteStaff } from "@/lib/admin/server-auth";
+import { isUniqueViolation } from "@/lib/admin/db-errors";
 import { db } from "@/lib/db";
 import { productVariants, products } from "@/lib/db/schema/catalog";
 import { inventoryMovements } from "@/lib/db/schema/inventory";
@@ -24,10 +25,6 @@ const variantPatch = z.object({
   (value) => value.sku !== undefined || value.name !== undefined || value.priceCents !== undefined || value.isActive !== undefined,
   { message: "Nada que actualizar" },
 );
-
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-}
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const error = await requireSiteStaff({ module: "products" });

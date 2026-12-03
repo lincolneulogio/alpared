@@ -1,15 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronDown, Download, History } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { useQueryState, parseAsString } from "nuqs";
 import { groupBy } from "es-toolkit";
-import { AdminCard, AdminSearch, GhostButton, type AdminBase } from "@/components/admin";
+import { AdminCard, AdminSearch, GhostButton } from "@/components/admin";
 import { downloadExcel } from "@/components/admin/excel";
 import { useAdminAudit } from "@/components/admin/useAdminAudit";
+import { AuditEntryItem } from "./system/AuditEntryItem";
+import { ToolbarCard } from "./system/ToolbarCard";
 
-export function AuditoriaView({ base }: { base: AdminBase }) {
-  void base;
+export function AuditoriaView(): React.JSX.Element {
   const { audit, loading, error, refresh } = useAdminAudit();
 
   /* ─── nuqs: filtros en URL (?q=&mod=) ───────────────────── */
@@ -41,7 +42,7 @@ export function AuditoriaView({ base }: { base: AdminBase }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl bg-white p-4 shadow-[0_1px_8px_rgba(0,0,0,0.08)] dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)] sm:grid-cols-[1fr_220px_auto]">
+      <ToolbarCard className="grid gap-3 sm:grid-cols-[1fr_220px_auto]">
         <AdminSearch value={query} onChange={setQuery} placeholder="Buscar por usuario o acción..." />
         <span className="relative">
           <select
@@ -62,7 +63,7 @@ export function AuditoriaView({ base }: { base: AdminBase }) {
         >
           <Download size={13} /> Exportar
         </GhostButton>
-      </div>
+      </ToolbarCard>
 
       {loading ? (
         <AdminCard title="Auditoría"><p className="py-6 text-center text-[13px] text-[#66736a]">Cargando historial…</p></AdminCard>
@@ -79,18 +80,7 @@ export function AuditoriaView({ base }: { base: AdminBase }) {
           {Object.entries(grouped).map(([mod, entries]) => (
             <AdminCard key={mod} title={`${mod} (${entries.length})`}>
               <ul className="space-y-3">
-                {entries.map((a) => (
-                  <li key={a.id} className="flex items-start gap-3 rounded-lg bg-[#faf8f1] p-3.5 dark:bg-muted">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white dark:bg-card">
-                      <History size={16} className="text-primary" />
-                    </span>
-                    <div className="min-w-0 flex-1 text-[12.5px]">
-                      <p><strong>{a.user}</strong></p>
-                      <p className="mt-0.5 text-[#475467] dark:text-gray-300">{a.action}</p>
-                      <p className="mt-0.5 text-[11.5px] text-[#929b94] dark:text-gray-300">{a.date}</p>
-                    </div>
-                  </li>
-                ))}
+                {entries.map((a) => <AuditEntryItem key={a.id} entry={a} showModule={false} />)}
               </ul>
             </AdminCard>
           ))}
@@ -99,18 +89,7 @@ export function AuditoriaView({ base }: { base: AdminBase }) {
         /* Vista plana cuando hay búsqueda o filtro de módulo activo */
         <AdminCard title={`Registros de auditoría (${filtered.length})`}>
           <ul className="space-y-3">
-            {filtered.map((a) => (
-              <li key={a.id} className="flex items-start gap-3 rounded-lg bg-[#faf8f1] p-3.5 dark:bg-muted">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white dark:bg-card">
-                  <History size={16} className="text-primary" />
-                </span>
-                <div className="min-w-0 flex-1 text-[12.5px]">
-                  <p><strong>{a.user}</strong> · <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:text-[#a6d7b2]">{a.module}</span></p>
-                  <p className="mt-0.5 text-[#475467] dark:text-gray-300">{a.action}</p>
-                  <p className="mt-0.5 text-[11.5px] text-[#929b94] dark:text-gray-300">{a.date}</p>
-                </div>
-              </li>
-            ))}
+            {filtered.map((a) => <AuditEntryItem key={a.id} entry={a} showModule />)}
           </ul>
           {filtered.length === 0 ? <p className="py-6 text-center text-[13px] text-[#66736a] dark:text-gray-300">Sin resultados.</p> : null}
         </AdminCard>

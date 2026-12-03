@@ -1,5 +1,10 @@
+import { AdminPage } from "@/components/admin/AdminPage";
 import { CuponesView } from "@/components/admin/views/CuponesView";
 
 export default function Page() {
-  return <CuponesView base="/panel" />;
+  return (
+    <AdminPage path="/cupones">
+      <CuponesView />
+    </AdminPage>
+  );
 }

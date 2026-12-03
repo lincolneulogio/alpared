@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { getSiteStaffSession } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema/audit";
 import { suppliers, supplierProducts } from "@/lib/db/schema/suppliers";
@@ -16,8 +16,9 @@ const supplierInput = z.object({
   isActive: z.boolean(),
 }).strict();
 
+// El catálogo lee el listado para asignar el proveedor de cada artículo.
 export async function GET() {
-  const { error } = await getSiteStaffSession({ module: "suppliers" });
+  const { error } = await getSiteStaffSession({ module: ["suppliers", "products"] });
   if (error) return error;
   const rows = await db.select().from(suppliers).orderBy(asc(suppliers.name));
   return Response.json(rows, { headers: { "Cache-Control": "no-store" } });

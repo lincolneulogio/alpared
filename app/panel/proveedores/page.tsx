@@ -1,10 +1,10 @@
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { ProveedoresView } from "@/components/admin/views/ProveedoresView";
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Proveedores" subtitle="Proveedores y contactos gestionados por el equipo de AlpaRed.">
+    <AdminPage path="/proveedores">
       <ProveedoresView />
-    </AdminShell>
+    </AdminPage>
   );
 }

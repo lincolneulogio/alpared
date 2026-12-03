@@ -2,11 +2,10 @@
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { getSiteStaffSession } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession, readStaffModuleAccess } from "@/lib/admin/server-auth";
 import {
   ADMIN_PERMISSION_KEYS,
   ADMIN_PERMISSION_MODULES,
-  DEFAULT_STAFF_MODULE_ACCESS,
 } from "@/lib/admin-permissions";
 import { db } from "@/lib/db";
 import { adminModulePermissions } from "@/lib/db/schema/admin-permissions";
@@ -23,13 +22,8 @@ const updateInput = z.object({
 );
 
 async function readStaffPermissions() {
-  const rows = await db.select().from(adminModulePermissions);
-  const saved = new Map(rows.map(({ module, staffAccess }) => [module, staffAccess]));
-  return ADMIN_PERMISSION_MODULES.map(({ key, label }) => ({
-    module: key,
-    label,
-    enabled: saved.get(key) ?? DEFAULT_STAFF_MODULE_ACCESS[key],
-  }));
+  const access = await readStaffModuleAccess();
+  return ADMIN_PERMISSION_MODULES.map(({ key, label }) => ({ module: key, label, enabled: access[key] }));
 }
 
 export async function GET() {
@@ -46,7 +40,6 @@ export async function GET() {
 export async function PUT(request: Request) {
   const { session, error } = await getSiteStaffSession(true);
   if (error) return error;
-  if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
 
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

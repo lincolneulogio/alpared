@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { requireSiteStaff } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { coupons } from "@/lib/db/schema/commerce";
 

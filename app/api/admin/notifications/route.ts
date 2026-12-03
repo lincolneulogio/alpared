@@ -5,7 +5,7 @@ import { z } from "zod";
 
 
 import { db } from "@/lib/db";
-import { getSiteStaffSession } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { adminNotificationReads } from "@/lib/db/schema/account";
 
 const markReadInput = z.object({

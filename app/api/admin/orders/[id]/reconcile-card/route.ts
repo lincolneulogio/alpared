@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { getSiteStaffSession } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema/audit";
 import { userNotifications } from "@/lib/db/schema/account";

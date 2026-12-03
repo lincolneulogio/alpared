@@ -2,7 +2,7 @@ import { asc, eq, max } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { siteFaqs } from "@/lib/db/schema/site";
 import { onlyProvided } from "@/lib/validations/partial-update";
@@ -13,19 +13,17 @@ const faqInput = z.object({
   active: z.boolean().default(true),
 }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "site" });
-}
+const ACCESS = { module: "site" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const rows = await db.select().from(siteFaqs).orderBy(asc(siteFaqs.sortOrder), asc(siteFaqs.id));
   return Response.json(rows.map(({ id, question, answer, active }) => ({ id, question, answer, active })), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = faqInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Pregunta o respuesta inválida", details: parsed.error.flatten() }, { status: 400 });
@@ -40,7 +38,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";
@@ -61,7 +59,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id.trim()) return Response.json({ error: "Falta el identificador" }, { status: 400 });

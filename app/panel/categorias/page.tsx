@@ -1,12 +1,10 @@
-"use client";
-
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { CatalogCategoriesView } from "@/components/admin/views/CatalogCategoriesView";
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Categorías" subtitle="Organiza el catálogo por líneas: Ovinos y Camélidos.">
+    <AdminPage path="/categorias">
       <CatalogCategoriesView />
-    </AdminShell>
+    </AdminPage>
   );
 }

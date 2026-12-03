@@ -2,7 +2,8 @@ import { asc, count, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
+import { isUniqueViolation } from "@/lib/admin/db-errors";
 import { db } from "@/lib/db";
 import { categories, products } from "@/lib/db/schema/catalog";
 import { isSafeImageSource } from "@/lib/site/image-source";
@@ -17,16 +18,16 @@ const categoryInput = z.object({
   isActive: z.boolean().default(true),
 });
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "categories" });
-}
+const ACCESS = { module: "categories" } as const;
+// El listado también lo usa el formulario de artículos del catálogo.
+const READ_ACCESS = { module: ["categories", "products"] } as const;
 
 function makeSlug(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 export async function GET() {
-  const authError = await requireSiteStaff();
+  const authError = await requireSiteStaff(READ_ACCESS);
   if (authError) return authError;
   const rows = await db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
   const counts = await db.select({ categoryId: products.categoryId }).from(products);
@@ -36,7 +37,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const authError = await requireSiteStaff();
+  const authError = await requireSiteStaff(ACCESS);
   if (authError) return authError;
   const parsed = categoryInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Datos de categoría inválidos", details: parsed.error.flatten() }, { status: 400 });
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authError = await requireSiteStaff();
+  const authError = await requireSiteStaff(ACCESS);
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id : "";
@@ -84,7 +85,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authError = await requireSiteStaff();
+  const authError = await requireSiteStaff(ACCESS);
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id) return NextResponse.json({ error: "Falta el identificador" }, { status: 400 });
@@ -92,8 +93,4 @@ export async function DELETE(request: Request) {
   if (inUse) return NextResponse.json({ error: "No se puede eliminar una categoría con artículos asociados" }, { status: 409 });
   const [deleted] = await db.delete(categories).where(eq(categories.id, body.id)).returning({ id: categories.id });
   return deleted ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Categoría no encontrada" }, { status: 404 });
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
 }

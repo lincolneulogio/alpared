@@ -1,12 +1,10 @@
-"use client";
-
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { PersonalView } from "@/components/admin/views/PersonalView";
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Personal y usuarios" subtitle="Registro, roles, accesos y actividad del equipo.">
-      <PersonalView base="/panel" />
-    </AdminShell>
+    <AdminPage path="/personal">
+      <PersonalView />
+    </AdminPage>
   );
 }

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { AdminCard, type AdminBase } from "@/components/admin";
+import { AdminCard } from "@/components/admin";
+import { adminHref } from "@/lib/admin/navigation";
 import { formatPEN } from "@/lib/currency";
 import { api, readApiError } from "@/lib/http";
 
@@ -27,6 +28,10 @@ type Sourcing = {
   suppliers: { id: string; name: string }[];
 };
 
+function sourcingUrl(orderId: string): string {
+  return `admin/orders/${encodeURIComponent(orderId)}/sourcing`;
+}
+
 type Draft = { supplierId: string; cost: string };
 
 function initialDrafts(data: Sourcing): Record<string, Draft> {
@@ -46,11 +51,11 @@ function costToCents(value: string): number | null {
   return Math.round(amount * 100);
 }
 
-export function AbastecimientoPedido({ orderId, base }: { orderId: string; base: AdminBase }) {
+export function AbastecimientoPedido({ orderId }: { orderId: string }) {
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin", "order-sourcing", orderId],
-    queryFn: () => api.get(`admin/orders/${encodeURIComponent(orderId)}/sourcing`, { cache: "no-store" }).json<Sourcing>(),
+    queryFn: () => api.get(sourcingUrl(orderId), { cache: "no-store" }).json<Sourcing>(),
   });
 
   if (isLoading) return <AdminCard title="Abastecimiento"><p>Cargando…</p></AdminCard>;
@@ -65,11 +70,11 @@ export function AbastecimientoPedido({ orderId, base }: { orderId: string; base:
   };
 
   return data.sourcingStatus === "pendiente"
-    ? <ConfirmSourcingForm key={data.lines.map((line) => line.id).join()} orderId={orderId} base={base} data={data} onConfirmed={onChanged} />
+    ? <ConfirmSourcingForm key={data.lines.map((line) => line.id).join()} orderId={orderId} data={data} onConfirmed={onChanged} />
     : <SupplierPurchases orderId={orderId} data={data} onChanged={onChanged} />;
 }
 
-function ConfirmSourcingForm({ orderId, base, data, onConfirmed }: { orderId: string; base: AdminBase; data: Sourcing; onConfirmed: () => Promise<void> }) {
+function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; data: Sourcing; onConfirmed: () => Promise<void> }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() => initialDrafts(data));
   const [verified, setVerified] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,7 +87,7 @@ function ConfirmSourcingForm({ orderId, base, data, onConfirmed }: { orderId: st
   async function submit() {
     setSaving(true); setError("");
     try {
-      await api.post(`admin/orders/${encodeURIComponent(orderId)}/sourcing`, {
+      await api.post(sourcingUrl(orderId), {
         json: {
           lines: data.lines.map((line) => ({
             itemId: line.id,
@@ -102,7 +107,7 @@ function ConfirmSourcingForm({ orderId, base, data, onConfirmed }: { orderId: st
       {error ? <p role="alert" className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
       <p className="mb-3 text-sm text-muted-foreground">Confirma con cada proveedor la cantidad, variante, costo y entrega. El proveedor y el costo se proponen desde la ficha del catálogo; ajústalos si el proveedor acordó otro.</p>
       {data.suppliers.length === 0 ? (
-        <p className="mb-3 text-sm">No hay proveedores activos. Regístralos en <Link href={`${base}/proveedores`} className="underline">Proveedores</Link>.</p>
+        <p className="mb-3 text-sm">No hay proveedores activos. Regístralos en <Link href={adminHref("/proveedores")} className="underline">Proveedores</Link>.</p>
       ) : null}
       <ul className="space-y-4">
         {data.lines.map((line) => (
@@ -137,7 +142,7 @@ function SupplierPurchases({ orderId, data, onChanged }: { orderId: string; data
   async function markPurchased(itemId: string) {
     setSaving(true); setError("");
     try {
-      await api.patch(`admin/orders/${encodeURIComponent(orderId)}/sourcing`, { json: { itemId } });
+      await api.patch(sourcingUrl(orderId), { json: { itemId } });
       await onChanged();
     } catch (cause) {
       setError(await readApiError(cause, "No se pudo registrar la compra al proveedor."));

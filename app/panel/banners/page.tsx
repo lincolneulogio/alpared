@@ -1,12 +1,10 @@
-"use client";
-
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { BannersView } from "@/components/admin/views/BannersView";
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Banners e imágenes" subtitle="Portadas y promocionales del sitio.">
-      <BannersView base="/panel" />
-    </AdminShell>
+    <AdminPage path="/banners">
+      <BannersView />
+    </AdminPage>
   );
 }

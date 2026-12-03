@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { contactMessages } from "@/lib/db/schema/leads";
 import { sendEmail } from "@/lib/email";
@@ -12,16 +12,14 @@ const replyInput = z.object({
   message: z.string().trim().min(2).max(5000),
 }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "leads" });
-}
+const ACCESS = { module: "leads" } as const;
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
 
   const parsed = replyInput.safeParse(await request.json().catch(() => null));

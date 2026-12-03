@@ -5,8 +5,11 @@ import { Clock, Download, Mail, MapPin, Phone, ShoppingBag } from "lucide-react"
 import { useQueryState, parseAsString } from "nuqs";
 import { debounce } from "es-toolkit";
 import { formatPEN } from "@/components/cart/CartContext";
-import { AdminCard, AdminSearch, AdminSwitch, GhostButton, type AdminBase } from "@/components/admin";
+import { AdminCard, AdminSearch, AdminSwitch, GhostButton } from "@/components/admin";
 import { downloadExcel } from "@/components/admin/excel";
+import { adminGet, adminSend } from "@/lib/admin/client-request";
+import { errorMessage } from "@/lib/admin/client-request";
+import { ToolbarCard } from "./system/ToolbarCard";
 
 type ClientOrder = { id: string; number: string; dateLabel: string; total: number };
 type Client = {
@@ -23,8 +26,7 @@ type Client = {
   history: ClientOrder[];
 };
 
-export function ClientesView({ base }: { base: AdminBase }) {
-  void base;
+export function ClientesView(): React.JSX.Element {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -40,13 +42,10 @@ export function ClientesView({ base }: { base: AdminBase }) {
   async function load() {
     setLoading(true);
     try {
-      const response = await fetch("/api/admin/clients", { cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "No se pudieron cargar los clientes");
-      setClients(result);
+      setClients(await adminGet<Client[]>("/api/admin/clients", "No se pudieron cargar los clientes"));
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar los clientes");
+      setError(errorMessage(cause, "No se pudieron cargar los clientes"));
     } finally {
       setLoading(false);
     }
@@ -58,18 +57,14 @@ export function ClientesView({ base }: { base: AdminBase }) {
     setBusyId(client.id);
     setError("");
     try {
-      const response = await fetch("/api/admin/clients", {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: client.id, isActive: !client.isActive }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar la cuenta");
+      const result = await adminSend<Pick<Client, "id" | "isActive">>(
+        "/api/admin/clients", "PATCH", "No se pudo actualizar la cuenta", { id: client.id, isActive: !client.isActive },
+      );
       setClients((current) => current.map((entry) => entry.id === result.id
         ? { ...entry, isActive: result.isActive }
         : entry));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo actualizar la cuenta");
+      setError(errorMessage(cause, "No se pudo actualizar la cuenta"));
     } finally {
       setBusyId(null);
     }
@@ -85,7 +80,7 @@ export function ClientesView({ base }: { base: AdminBase }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl bg-white p-4 shadow-[0_1px_8px_rgba(0,0,0,0.08)] dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)] sm:grid-cols-[1fr_auto]">
+      <ToolbarCard className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <AdminSearch value={query} onChange={setQuery} placeholder="Buscar por nombre, correo o teléfono..." />
         <GhostButton
           className="px-3 py-2 text-[12px]"
@@ -93,7 +88,7 @@ export function ClientesView({ base }: { base: AdminBase }) {
         >
           <Download size={13} /> Exportar
         </GhostButton>
-      </div>
+      </ToolbarCard>
 
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
       {loading ? <p className="py-8 text-center text-sm text-[#66736a]">Cargando clientes…</p> : null}

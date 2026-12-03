@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { contactMessages } from "@/lib/db/schema/leads";
 
@@ -10,12 +10,10 @@ const statusInput = z.object({
   status: z.enum(["pending", "in_progress", "resolved"]),
 }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "leads" });
-}
+const ACCESS = { module: "leads" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
 
   const messages = await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
@@ -23,7 +21,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));

@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { newsletterCampaigns } from "@/lib/db/schema/leads";
 
@@ -14,19 +14,17 @@ const campaignInput = z.object({
 }).strict();
 const updateInput = campaignInput.extend({ id: z.string().trim().min(1) }).strict();
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "leads" });
-}
+const ACCESS = { module: "leads" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const campaigns = await db.select().from(newsletterCampaigns).orderBy(desc(newsletterCampaigns.createdAt));
   return Response.json({ campaigns }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = campaignInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Revisa el título, asunto, contenido y tipo de la campaña" }, { status: 400 });
@@ -35,7 +33,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Campaña inválida" }, { status: 400 });
@@ -49,7 +47,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const id = new URL(request.url).searchParams.get("id");
   if (!id) return Response.json({ error: "Falta el identificador de campaña" }, { status: 400 });

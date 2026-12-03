@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
 }));
 
-vi.mock("@/app/api/admin/site/auth", () => ({ getSiteStaffSession: mocks.authorize }));
+vi.mock("@/lib/admin/server-auth", () => ({ getSiteStaffSession: mocks.authorize }));
 vi.mock("@/lib/db", () => ({ db: { transaction: mocks.transaction } }));
 
 import { POST, PUT } from "@/app/api/admin/suppliers/route";

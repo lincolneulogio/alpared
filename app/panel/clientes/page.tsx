@@ -1,12 +1,10 @@
-"use client";
-
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { ClientesView } from "@/components/admin/views/ClientesView";
 
 export default function Page() {
   return (
-    <AdminShell base="/panel" title="Clientes" subtitle="Perfiles, historial e incidencias de compra.">
-      <ClientesView base="/panel" />
-    </AdminShell>
+    <AdminPage path="/clientes">
+      <ClientesView />
+    </AdminPage>
   );
 }

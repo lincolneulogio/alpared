@@ -1,0 +1,94 @@
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+
+import {
+  canAccess,
+  isAdminRole,
+  withDefaultModuleAccess,
+  type AdminAccess,
+  type AdminPermissionModule,
+  type AdminRole,
+} from "@/lib/admin-permissions";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { adminModulePermissions } from "@/lib/db/schema/admin-permissions";
+import { user } from "@/lib/db/schema/auth";
+
+type StaffSession = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>;
+
+export interface AdminViewer {
+  session: StaffSession;
+  role: AdminRole;
+  /** Permisos efectivos: SUPERADMIN tiene todos los módulos habilitados. */
+  permissions: Record<AdminPermissionModule, boolean>;
+}
+
+/**
+ * Requisito de un endpoint:
+ * - `false` (por defecto): cualquier ADMIN o SUPERADMIN activo.
+ * - `true`: solo SUPERADMIN.
+ * - `{ module }`: SUPERADMIN o ADMIN con alguno de los módulos habilitado.
+ */
+export type SiteStaffRequirement = boolean | { module: AdminPermissionModule | readonly AdminPermissionModule[] };
+
+type SiteStaffSessionResult =
+  | { session: StaffSession; role: AdminRole; error: null }
+  | { session: null; role: null; error: Response };
+
+/** Permisos configurados para ADMIN, completados con los valores por defecto. */
+export async function readStaffModuleAccess(): Promise<Record<AdminPermissionModule, boolean>> {
+  const rows = await db.select({
+    module: adminModulePermissions.module,
+    staffAccess: adminModulePermissions.staffAccess,
+  }).from(adminModulePermissions);
+  return withDefaultModuleAccess(new Map(rows.map(({ module, staffAccess }) => [module, staffAccess])));
+}
+
+type ViewerResult = { viewer: AdminViewer; status: null } | { viewer: null; status: 401 | 403 };
+
+async function resolveViewer(): Promise<ViewerResult> {
+  const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
+  if (!session) return { viewer: null, status: 401 };
+  const [account] = await db.select({ role: user.role, isActive: user.isActive })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+  if (!account?.isActive || !isAdminRole(account.role)) return { viewer: null, status: 403 };
+
+  const staffAccess = await readStaffModuleAccess();
+  const permissions = account.role === "SUPERADMIN"
+    ? (Object.fromEntries(Object.keys(staffAccess).map((key) => [key, true])) as Record<AdminPermissionModule, boolean>)
+    : staffAccess;
+  return { viewer: { session, role: account.role, permissions }, status: null };
+}
+
+/** Sesión de personal activo con sus permisos efectivos, o null si no aplica. */
+export async function getAdminViewer(): Promise<AdminViewer | null> {
+  return (await resolveViewer()).viewer;
+}
+
+function requirementToAccess(requirement: SiteStaffRequirement): AdminAccess | null {
+  if (requirement === true) return "superadmin";
+  if (requirement === false) return null;
+  return { module: requirement.module };
+}
+
+function deny(status: 401 | 403, error: string): SiteStaffSessionResult {
+  return { session: null, role: null, error: Response.json({ error }, { status }) };
+}
+
+export async function getSiteStaffSession(requirement: SiteStaffRequirement = false): Promise<SiteStaffSessionResult> {
+  const { viewer, status } = await resolveViewer();
+  if (!viewer) return deny(status, "No autorizado");
+
+  const access = requirementToAccess(requirement);
+  if (access && !canAccess(viewer.role, viewer.permissions, access)) {
+    return deny(403, access === "superadmin" ? "Se requiere rol SUPERADMIN" : "No tienes acceso al módulo solicitado");
+  }
+  return { session: viewer.session, role: viewer.role, error: null };
+}
+
+/** Variante corta para handlers que solo necesitan saber si hay error. */
+export async function requireSiteStaff(requirement: SiteStaffRequirement = false): Promise<Response | null> {
+  return (await getSiteStaffSession(requirement)).error;
+}

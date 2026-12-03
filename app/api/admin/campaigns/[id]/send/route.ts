@@ -1,18 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff as checkStaffAccess } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { newsletterCampaigns } from "@/lib/db/schema/leads";
 import { dispatchCampaign, enqueueCampaign } from "@/lib/newsletter/dispatch";
 import { logger } from "@/lib/logger";
 
-async function requireSiteStaff() {
-  return checkStaffAccess({ module: "leads" });
-}
+const ACCESS = { module: "leads" } as const;
 
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const error = await requireSiteStaff();
+  const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const { id } = await params;
   if (!z.string().min(1).safeParse(id).success) return Response.json({ error: "Campaña inválida" }, { status: 400 });

@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireSiteStaff } from "@/app/api/admin/site/auth";
+import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { summarizeSales, type AnalyticsOrder, type SalesPeriod } from "@/components/admin/data";
 import { db } from "@/lib/db";
 import { orderItems, orders } from "@/lib/db/schema/orders";

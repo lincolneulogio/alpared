@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
 
-import { getSiteStaffSession } from "@/app/api/admin/site/auth";
+import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { userNotifications } from "@/lib/db/schema/account";
 import { auditLog } from "@/lib/db/schema/audit";

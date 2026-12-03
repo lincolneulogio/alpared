@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { AdminShell, AdminCard, adminInput, GhostButton, PrimaryButton, type AdminBase } from "@/components/admin";
+import { AdminCard, adminInput, GhostButton, PrimaryButton } from "@/components/admin";
 import { centsFromSoles, formatPEN, formatPENCents } from "@/lib/currency";
 import { api, readApiError } from "@/lib/http";
 
@@ -34,7 +34,7 @@ function formatExpiry(expiresAt: string | null): string {
   return `vence ${new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima" }).format(date)}`;
 }
 
-export function CuponesView({ base }: { base: AdminBase }) {
+export function CuponesView() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [code, setCode] = useState("");
   const [kind, setKind] = useState<"percent" | "fixed">("percent");
@@ -98,7 +98,7 @@ export function CuponesView({ base }: { base: AdminBase }) {
   };
 
   return (
-    <AdminShell base={base} title="Cupones" subtitle="Descuentos validados en el servidor al crear el pedido.">
+    <div className="space-y-5">
       <AdminCard title="Nuevo cupón">
         <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onSubmit={(event) => void submit(event)}>
           <label className="block text-[12.5px] font-bold">
@@ -161,6 +161,6 @@ export function CuponesView({ base }: { base: AdminBase }) {
           </div>
         ))}
       </div>
-    </AdminShell>
+    </div>
   );
 }

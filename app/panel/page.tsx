@@ -1,12 +1,10 @@
-"use client";
-
-import { AdminShell } from "@/components/admin";
+import { AdminPage } from "@/components/admin/AdminPage";
 import { DashboardView } from "@/components/admin/views/DashboardView";
 
-export default function SuperadminPage() {
+export default function Page() {
   return (
-    <AdminShell base="/panel" title="Panel de control" subtitle="Estado general de la operación y del negocio.">
-      <DashboardView base="/panel" />
-    </AdminShell>
+    <AdminPage path="">
+      <DashboardView />
+    </AdminPage>
   );
 }

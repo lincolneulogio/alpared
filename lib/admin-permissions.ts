@@ -1,6 +1,9 @@
+/**
+ * Módulos con permiso configurable para ADMIN y reglas de acceso compartidas
+ * entre servidor (route handlers, páginas) y cliente (sidebar, paleta, vistas).
+ */
 export const ADMIN_PERMISSION_MODULES = [
   { key: "dashboard", label: "Dashboard", defaultStaffAccess: true },
-
   { key: "products", label: "Catálogo", defaultStaffAccess: true },
   { key: "categories", label: "Categorías", defaultStaffAccess: true },
   { key: "inventory", label: "Inventario", defaultStaffAccess: true },
@@ -23,22 +26,44 @@ export const DEFAULT_STAFF_MODULE_ACCESS = Object.fromEntries(
   ADMIN_PERMISSION_MODULES.map(({ key, defaultStaffAccess }) => [key, defaultStaffAccess]),
 ) as Record<AdminPermissionModule, boolean>;
 
-export const ADMIN_MENU_PERMISSION_BY_PATH: Record<string, AdminPermissionModule> = {
-  "": "dashboard",
-  "/estadisticas": "orders",
-  "/catalogo": "products",
-  "/categorias": "categories",
-  "/inventario": "inventory",
-  "/pedidos": "orders",
-  "/cupones": "orders",
-  "/pagos": "orders",
-  "/envios": "orders",
-  "/clientes": "clients",
-  "/proveedores": "suppliers",
-  "/consultas": "leads",
-  "/contenido": "site",
-  "/banners": "site",
-  "/faq": "site",
-  "/valoraciones": "site",
-  "/notificaciones": "notifications",
-};
+export type AdminRole = "ADMIN" | "SUPERADMIN";
+export type ModulePermissionMap = Partial<Record<AdminPermissionModule, boolean>>;
+
+/** Requisito de acceso de una página o acción: un módulo (o varios) o solo SUPERADMIN. */
+export type AdminAccess =
+  | { module: AdminPermissionModule | readonly AdminPermissionModule[] }
+  | "superadmin";
+
+export function isAdminRole(role: unknown): role is AdminRole {
+  return role === "ADMIN" || role === "SUPERADMIN";
+}
+
+/** SUPERADMIN accede a todo; ADMIN solo a los módulos habilitados (deny by default). */
+export function hasModuleAccess(
+  role: string | null | undefined,
+  permissions: ModulePermissionMap | null | undefined,
+  module: AdminPermissionModule | readonly AdminPermissionModule[],
+): boolean {
+  if (role === "SUPERADMIN") return true;
+  if (role !== "ADMIN" || !permissions) return false;
+  const modules: readonly AdminPermissionModule[] = typeof module === "string" ? [module] : module;
+  return modules.some((key) => permissions[key] === true);
+}
+
+export function canAccess(
+  role: string | null | undefined,
+  permissions: ModulePermissionMap | null | undefined,
+  access: AdminAccess,
+): boolean {
+  if (access === "superadmin") return role === "SUPERADMIN";
+  return hasModuleAccess(role, permissions, access.module);
+}
+
+/** Completa los permisos guardados con los valores por defecto de cada módulo. */
+export function withDefaultModuleAccess(
+  saved: ReadonlyMap<string, boolean>,
+): Record<AdminPermissionModule, boolean> {
+  return Object.fromEntries(
+    ADMIN_PERMISSION_MODULES.map(({ key }) => [key, saved.get(key) ?? DEFAULT_STAFF_MODULE_ACCESS[key]]),
+  ) as Record<AdminPermissionModule, boolean>;
+}
