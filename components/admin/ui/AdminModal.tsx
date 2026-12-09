@@ -1,12 +1,28 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 let openAdminModalCount = 0;
 let previousBodyPaddingRight = "";
 let previousDocumentOverflow = "";
+
+const noopSubscribe = () => () => {};
+
+/**
+ * El modal se pinta dentro de `.admin-panel` (estilos y tema del panel) pero
+ * fuera del contenido: así nunca queda un <form> dentro de otro <form>, lo que
+ * hacía que el navegador recargara la página al guardar.
+ */
+function useModalRoot(): HTMLElement | null {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => document.querySelector<HTMLElement>(".admin-panel"),
+    () => null,
+  );
+}
 
 export function AdminModal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -33,7 +49,8 @@ export function AdminModal({ title, onClose, children, wide }: { title: string; 
     };
   }, []);
 
-  return (
+  const root = useModalRoot();
+  const dialog = (
     <div
       role="dialog"
       aria-modal="true"
@@ -60,4 +77,6 @@ export function AdminModal({ title, onClose, children, wide }: { title: string; 
       </div>
     </div>
   );
+
+  return root ? createPortal(dialog, root) : dialog;
 }

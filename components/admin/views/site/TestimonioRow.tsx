@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import { AdminSwitch } from "@/components/admin";
 import type { Testimonial } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,13 @@ export function TestimonioRow({ testimonial: t, busy, onToggle, onEdit, onDelete
   const meta = [t.role, t.companyName, t.country].filter(Boolean).join(" · ");
   return (
     <li className={cn("flex items-start gap-3 py-3", t.active === false && "opacity-60")}>
+      <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eef3ec] text-[12px] font-bold text-primary dark:bg-[#267747]/20 dark:text-[#a6d7b2]">
+        {t.companyLogo ? (
+          <Image src={t.companyLogo} alt="" fill sizes="40px" unoptimized={t.companyLogo.startsWith("https://")} className="object-cover" />
+        ) : (
+          t.contactName.split(" ").slice(0, 2).map((word) => word[0]).join("").toUpperCase()
+        )}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold">{t.contactName}</p>
         {meta ? <p className="text-[12px] text-[#66736a] dark:text-muted-foreground">{meta}</p> : null}
