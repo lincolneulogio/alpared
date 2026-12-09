@@ -14,6 +14,7 @@ import {
   notifyProductPublished,
   toCents,
 } from "@/lib/admin/catalog/products";
+import { deleteProduct } from "@/lib/admin/catalog/delete-product";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema/catalog";
 import { logger } from "@/lib/logger";
@@ -151,11 +152,13 @@ export async function DELETE(request: Request) {
       { error: "Falta el identificador" },
       { status: 400 },
     );
-  const [deleted] = await db
-    .delete(products)
-    .where(eq(products.id, body.id))
-    .returning({ id: products.id });
-  return deleted
-    ? NextResponse.json({ ok: true })
-    : NextResponse.json(PRODUCT_NOT_FOUND, { status: 404 });
+  const result = await deleteProduct(body.id);
+  if (result === "not-found") return NextResponse.json(PRODUCT_NOT_FOUND, { status: 404 });
+  if (result === "has-orders") {
+    return NextResponse.json(
+      { error: "Este artículo ya tiene pedidos registrados. Desactívalo para retirarlo de la tienda." },
+      { status: 409 },
+    );
+  }
+  return NextResponse.json({ ok: true });
 }

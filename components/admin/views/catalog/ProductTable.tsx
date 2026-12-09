@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, Pencil } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import { formatPEN } from "@/lib/currency";
 import { adminHref } from "@/lib/admin/navigation";
 import { PRODUCT_TYPE_LABELS } from "@/lib/catalog/product-types";
@@ -20,9 +20,10 @@ type ProductTableProps = {
   busy: boolean;
   onEdit: (product: Product) => void;
   onToggle: (product: Product) => void;
+  onDelete: (product: Product) => void;
 };
 
-export function ProductTable({ products, busy, onEdit, onToggle }: ProductTableProps) {
+export function ProductTable({ products, busy, onEdit, onToggle, onDelete }: ProductTableProps) {
   return (
     <table className="w-full min-w-[760px] text-left text-[12.5px]">
       <thead>
@@ -78,6 +79,16 @@ export function ProductTable({ products, busy, onEdit, onToggle }: ProductTableP
                     className={`${toggleBase} ${product.isActive ? toggleOff : toggleOn}`}
                   >
                     {product.isActive ? "Desactivar" : "Activar"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onDelete(product)}
+                    className={`${iconAction} hover:!bg-red-50 hover:!text-red-700 dark:hover:!bg-red-950/40 dark:hover:!text-red-300`}
+                    aria-label={`Eliminar ${product.name}`}
+                    title="Eliminar"
+                  >
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </td>
