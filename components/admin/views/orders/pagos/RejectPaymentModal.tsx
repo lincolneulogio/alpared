@@ -12,7 +12,7 @@ export function RejectPaymentModal({ busy, onClose, onSubmit }: RejectPaymentMod
 
   return (
     <AdminModal title="Rechazar pago" onClose={onClose}>
-      <form
+      <form noValidate
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit(reason.trim() || "Pago no validado");
@@ -21,7 +21,7 @@ export function RejectPaymentModal({ busy, onClose, onSubmit }: RejectPaymentMod
       >
         <label className="block text-[12.5px] font-bold">
           Motivo del rechazo *
-          <textarea required maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej. El monto recibido no coincide con el pedido" className={`${adminInput} mt-1.5 resize-none`} />
+          <textarea maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej. El monto recibido no coincide con el pedido" className={`${adminInput} mt-1.5 resize-none`} />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <GhostButton onClick={onClose}>Cancelar</GhostButton>

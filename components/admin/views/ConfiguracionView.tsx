@@ -38,7 +38,7 @@ export function ConfiguracionView(): React.JSX.Element {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form noValidate onSubmit={submit} className="space-y-5">
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <BusinessDataCard form={form} set={set} />
         <PaymentMethodsCard form={form} set={set} setForm={setForm} />

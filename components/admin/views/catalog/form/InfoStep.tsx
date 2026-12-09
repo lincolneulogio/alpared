@@ -22,13 +22,13 @@ export function InfoStep({ draft, set, noun, categories, suppliers, currentCateg
         label="Nombre *"
         hint={`Cómo aparecerá el ${noun} en la tienda. Usa un nombre claro que el cliente reconozca, por ejemplo la especie y la raza.`}
       >
-        <input required maxLength={160} value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Ej. Camélido Huacaya" className={`${adminInput} mt-2`} />
+        <input maxLength={160} value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Ej. Camélido Huacaya" className={`${adminInput} mt-2`} />
       </FormField>
       <FormField
         label="Descripción *"
         hint={`Texto que el cliente lee en la ficha del ${noun}: qué es, para qué sirve y por qué conviene comprarlo.`}
       >
-        <textarea required maxLength={5000} rows={5} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="Describe las características..." className={`${adminInput} mt-2 resize-y`} />
+        <textarea maxLength={5000} rows={5} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="Describe las características..." className={`${adminInput} mt-2 resize-y`} />
       </FormField>
       <FormField
         label="Categoría *"
@@ -39,7 +39,7 @@ export function InfoStep({ draft, set, noun, categories, suppliers, currentCateg
             Cargando categorías...
           </div>
         ) : (
-          <select required value={draft.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={`${adminInput} mt-2`}>
+          <select value={draft.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={`${adminInput} mt-2`}>
             <option value="">-- Selecciona una categoría --</option>
             {availableCategories.map((c) => (
               <option key={c.id} value={c.id}>

@@ -66,7 +66,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
       ) : null}
 
       {canRegisterBalance ? (
-        <form className="mt-3 space-y-2 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border" onSubmit={(event) => {
+        <form noValidate className="mt-3 space-y-2 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border" onSubmit={(event) => {
           event.preventDefault();
           void save({ balance: { method, reference: reference.trim() } }, "Saldo registrado. Ya puedes pagar el saldo a los productores.");
         }}>
@@ -81,7 +81,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
               </select>
             </label>
             <label><span className="sr-only">Referencia o recibo</span>
-              <input required maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="N.º de operación o recibo" className="w-full rounded border p-2 dark:bg-input" />
+              <input maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="N.º de operación o recibo" className="w-full rounded border p-2 dark:bg-input" />
             </label>
           </div>
           <button type="submit" disabled={saving || !inDelivery || !reference.trim()} className="rounded bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">Registrar saldo</button>
@@ -89,7 +89,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
       ) : null}
 
       {order.sourcingStatus === "confirmado" ? (
-        <form className="mt-3 space-y-2 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border" onSubmit={(event) => {
+        <form noValidate className="mt-3 space-y-2 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border" onSubmit={(event) => {
           event.preventDefault();
           void save({ logisticsCostCents: logisticsCents }, "Costo de flete y SENASA actualizado.");
         }}>

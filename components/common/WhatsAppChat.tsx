@@ -130,7 +130,7 @@ export function WhatsAppChat({ phoneNumber, companyName = "AlpaRed", messages = 
           </div>
 
           {/* Mensaje propio */}
-          <form
+          <form noValidate
             className="flex items-end gap-2 border-t border-[#eef0ec] px-4 py-3 dark:border-white/10"
             onSubmit={(event) => {
               event.preventDefault();

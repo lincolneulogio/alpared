@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { contactMessages } from "@/lib/db/schema/leads";
+import { invalidInput } from "@/lib/validations/errors";
 
 const statusInput = z.object({
   id: z.string().trim().min(1),
@@ -25,7 +26,7 @@ export async function PATCH(request: Request) {
   if (error) return error;
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Actualización de consulta inválida" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [message] = await db.update(contactMessages)
     .set({ status: parsed.data.status })

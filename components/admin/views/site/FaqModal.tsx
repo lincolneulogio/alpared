@@ -18,15 +18,15 @@ export function FaqModal({ initial, onClose, onSave }: Props): React.JSX.Element
 
   return (
     <AdminModal title={initial ? "Editar pregunta" : "Nueva pregunta"} onClose={onClose}>
-      <form
+      <form noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void onSave({ id: initial?.id ?? `f-${Date.now()}`, question: question.trim() || "Sin título", answer, active, sortOrder: initial?.sortOrder ?? 0 });
         }}
         className="space-y-3"
       >
-        <TextField label="Pregunta *" required value={question} onChange={(e) => setQuestion(e.target.value)} />
-        <TextAreaField label="Respuesta *" required value={answer} onChange={(e) => setAnswer(e.target.value)} rows={7} className="resize-y leading-relaxed" />
+        <TextField label="Pregunta *" value={question} onChange={(e) => setQuestion(e.target.value)} />
+        <TextAreaField label="Respuesta *" value={answer} onChange={(e) => setAnswer(e.target.value)} rows={7} className="resize-y leading-relaxed" />
         <CheckboxField label="Visible en la web" checked={active} onChange={(e) => setActive(e.target.checked)} />
         <ModalActions onCancel={onClose} />
       </form>

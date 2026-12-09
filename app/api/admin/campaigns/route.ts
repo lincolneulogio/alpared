@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { newsletterCampaigns } from "@/lib/db/schema/leads";
+import { invalidInput } from "@/lib/validations/errors";
 
 const campaignInput = z.object({
   title: z.string().trim().min(2).max(120),
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = campaignInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Revisa el título, asunto, contenido y tipo de la campaña" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const [campaign] = await db.insert(newsletterCampaigns).values({ id: ulid(), ...parsed.data }).returning();
   return Response.json(campaign, { status: 201 });
 }
@@ -36,7 +37,7 @@ export async function PATCH(request: Request) {
   const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Campaña inválida" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id, ...content } = parsed.data;
   const [campaign] = await db.update(newsletterCampaigns)
     .set(content)

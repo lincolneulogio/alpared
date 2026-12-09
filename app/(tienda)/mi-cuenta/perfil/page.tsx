@@ -73,14 +73,13 @@ export default function PerfilPage() {
           </h2>
           <p className="mt-1 text-[12px] text-[#66736a]">Mantén tu información actualizada para una mejor experiencia de compra.</p>
 
-          <form onSubmit={save} className="mt-5 space-y-4">
+          <form noValidate onSubmit={save} className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-[12.5px] font-bold">
                 Nombres <span className="text-red-500">*</span>
                 <span className="relative mt-1.5 block font-normal">
                   <User size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#929b94]" />
                   <input
-                    required
                     autoComplete="given-name"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
@@ -93,7 +92,6 @@ export default function PerfilPage() {
                 <span className="relative mt-1.5 block font-normal">
                   <User size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#929b94]" />
                   <input
-                    required
                     autoComplete="family-name"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
@@ -109,7 +107,7 @@ export default function PerfilPage() {
               <span className="mt-1.5 flex flex-wrap items-center gap-3">
                 <span className="relative min-w-60 flex-1 font-normal">
                   <Mail size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#929b94]" />
-                  <input type="email" required readOnly value={user.email} className={inputClass} />
+                  <input type="email" readOnly value={user.email} className={inputClass} />
                 </span>
                 <span className={`inline-flex items-center gap-1.5 text-[12px] font-bold ${user.emailVerified ? "text-[#1a7f4b] dark:text-[#78c895]" : "text-amber-700 dark:text-amber-200"}`}>
                   <BadgeCheck size={15} />
@@ -122,7 +120,6 @@ export default function PerfilPage() {
               <span className="relative mt-1.5 block font-normal">
                 <Phone size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#929b94] dark:text-[#a4b0a7]" />
                 <input
-                  required
                   type="tel"
                   autoComplete="tel"
                   value={phoneNumber}

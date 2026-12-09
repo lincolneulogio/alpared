@@ -115,7 +115,6 @@ function LocationSelect({
       {label} *
       <span className="relative mt-1.5 block font-normal">
         <select
-          required
           disabled={disabled}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -219,13 +218,13 @@ export default function DireccionesPage() {
           </h2>
           <p className="mt-1 text-[12px] text-[#66736a] dark:text-[#a4b0a7]">Completa la información para registrar una nueva dirección de entrega.</p>
 
-          <form onSubmit={submit} className="mt-4 space-y-3.5">
+          <form noValidate onSubmit={submit} className="mt-4 space-y-3.5">
             {saveError && <p role="alert" className="text-[12px] text-red-600 dark:text-red-400">{saveError}</p>}
             <label className="block text-[12.5px] font-bold">
               Nombre de la dirección *
               <span className="relative mt-1.5 block font-normal">
                 <Home size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#929b94] dark:text-[#a4b0a7]" />
-                <input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Ej. Casa, Trabajo" className={inputClass} />
+                <input maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Ej. Casa, Trabajo" className={inputClass} />
               </span>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -256,7 +255,6 @@ export default function DireccionesPage() {
               <span className="relative mt-1.5 block font-normal">
                 <MapPin size={15} className="pointer-events-none absolute top-3 left-3 text-[#929b94] dark:text-[#a4b0a7]" />
                 <textarea
-                  required
                   rows={3}
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}

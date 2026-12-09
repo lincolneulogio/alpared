@@ -18,6 +18,7 @@ import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema/catalog";
 import { logger } from "@/lib/logger";
 import { onlyProvided } from "@/lib/validations/partial-update";
+import { invalidInput } from "@/lib/validations/errors";
 
 const ACCESS = { module: "products" } as const;
 const CATEGORY_NOT_FOUND = { error: "La categoría seleccionada no existe" };
@@ -43,10 +44,7 @@ export async function POST(request: Request) {
   if (authError) return authError;
   const parsed = productInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
-    return NextResponse.json(
-      { error: "Datos del artículo inválidos", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    return invalidInput(parsed.error);
   const input = parsed.data;
   const priceCents = Math.round(input.price * 100);
   const costPriceCents = toCents(input.costPrice);
@@ -99,9 +97,10 @@ export async function PATCH(request: Request) {
   const id = typeof body?.id === "string" ? body.id : "";
   const parsed = productInput.omit({ id: true }).partial().safeParse(body);
   const input = parsed.success ? onlyProvided(parsed.data, body) : {};
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!id || !parsed.success || Object.keys(input).length === 0) {
     return NextResponse.json(
-      { error: "Datos de actualización inválidos", details: parsed.success ? undefined : parsed.error.flatten() },
+      { error: "Datos de actualización inválidos" },
       { status: 400 },
     );
   }

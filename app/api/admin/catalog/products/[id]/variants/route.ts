@@ -7,6 +7,7 @@ import { isUniqueViolation } from "@/lib/admin/db-errors";
 import { db } from "@/lib/db";
 import { productVariants, products } from "@/lib/db/schema/catalog";
 import { inventoryMovements } from "@/lib/db/schema/inventory";
+import { invalidInput } from "@/lib/validations/errors";
 
 const variantInput = z.object({
   sku: z.string().trim().min(1).max(64),
@@ -42,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
   const { id } = await params;
   const parsed = variantInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Variante inválida. Revisa código, nombre, precio y stock." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [product] = await db.select({ id: products.id, name: products.name }).from(products).where(eq(products.id, id)).limit(1);
   if (!product) return Response.json({ error: "Artículo no encontrado" }, { status: 404 });
@@ -86,7 +87,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (error) return error;
   const { id } = await params;
   const parsed = variantPatch.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "No se pudo actualizar la variante." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const { variantId, ...changes } = parsed.data;
   try {

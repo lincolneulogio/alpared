@@ -55,8 +55,8 @@ export default function RecuperarContrasenaPage() {
           <h1 className="font-outfit text-[26px] font-bold leading-tight tracking-tight text-[#064B38] sm:text-[30px]">Recupera tu contraseña</h1>
           <p className="mt-2 text-[14.5px] leading-relaxed text-[#475467]">Ingresa tu correo y te enviaremos un enlace para restablecerla.</p>
         </div>
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <AuthInput id="email" name="email" label="Correo electrónico" placeholder="tu@email.com" type="email" autoComplete="email" required icon={<Mail size={16} />} />
+        <form noValidate className="space-y-4" onSubmit={handleSubmit}>
+          <AuthInput id="email" name="email" label="Correo electrónico" placeholder="tu@email.com" type="email" autoComplete="email" icon={<Mail size={16} />} />
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <Button type="submit" disabled={loading} className="h-[52px] w-full rounded-xl bg-[#064B38] text-[14.5px] font-semibold text-white hover:bg-[#103B23] disabled:opacity-70">
             {loading ? <>Enviando <Loader2 size={18} className="ml-1.5 animate-spin" /></> : <>Enviar enlace <ArrowRight size={18} className="ml-1.5" /></>}

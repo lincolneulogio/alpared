@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { contactMessages } from "@/lib/db/schema/leads";
 import { sendEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
+import { invalidInput } from "@/lib/validations/errors";
 
 const replyInput = z.object({
   id: z.string().trim().min(1),
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   if (error) return error;
 
   const parsed = replyInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "La respuesta debe tener entre 2 y 5000 caracteres" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [lead] = await db.select().from(contactMessages).where(eq(contactMessages.id, parsed.data.id)).limit(1);
   if (!lead) return Response.json({ error: "Consulta no encontrada" }, { status: 404 });

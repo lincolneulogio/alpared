@@ -9,6 +9,7 @@ import { categories, productReviews, products } from "@/lib/db/schema/catalog";
 import { orderItems, orders } from "@/lib/db/schema/orders";
 import { getProductReviewData } from "@/lib/catalog/reviews";
 import { claimGuestOrdersForUser } from "@/lib/orders/claim-guest-orders";
+import { invalidInput } from "@/lib/validations/errors";
 
 const reviewInput = z.object({
   rating: z.number().int().min(1).max(5),
@@ -44,7 +45,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
 
   const parsed = reviewInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "La valoración debe tener de 1 a 5 estrellas y un comentario de 10 a 2000 caracteres." }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const { slug } = await params;

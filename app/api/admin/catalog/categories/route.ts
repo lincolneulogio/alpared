@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { categories, products } from "@/lib/db/schema/catalog";
 import { isSafeImageSource } from "@/lib/site/image-source";
 import { onlyProvided } from "@/lib/validations/partial-update";
+import { invalidInput } from "@/lib/validations/errors";
 
 const categoryInput = z.object({
   id: z.string().optional(),
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   const authError = await requireSiteStaff(ACCESS);
   if (authError) return authError;
   const parsed = categoryInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Datos de categoría inválidos", details: parsed.error.flatten() }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const input = parsed.data;
   const slug = makeSlug(input.name);
   const id = input.id?.trim() || slug;
@@ -63,8 +64,9 @@ export async function PATCH(request: Request) {
   const id = typeof body?.id === "string" ? body.id : "";
   const parsed = categoryInput.omit({ id: true }).partial().safeParse(body);
   const input = parsed.success ? onlyProvided(parsed.data, body) : {};
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!id || !parsed.success || Object.keys(input).length === 0) {
-    return NextResponse.json({ error: "Datos de actualización inválidos", details: parsed.success ? undefined : parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ error: "Datos de actualización inválidos" }, { status: 400 });
   }
   const update = {
     ...(input.name !== undefined ? { name: input.name, slug: makeSlug(input.name) } : {}),

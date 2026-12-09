@@ -27,10 +27,10 @@ export function ConciliarPagoTarjeta({ orderId }: { orderId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 space-y-2 rounded-lg border border-amber-300 p-3 text-xs">
+    <form noValidate onSubmit={submit} className="mt-2 space-y-2 rounded-lg border border-amber-300 p-3 text-xs">
       <p>Busca el cargo en CulqiPanel usando el código del pedido en la metadata. Solo se aceptan cargos exitosos, sin reembolso y por el total exacto.</p>
       <label className="block font-bold">ID del cargo Culqi
-        <input required value={chargeId} onChange={(event) => setChargeId(event.target.value)} maxLength={80}
+        <input value={chargeId} onChange={(event) => setChargeId(event.target.value)} maxLength={80}
           placeholder="chr_live_..." className="mt-1 w-full rounded border p-2 font-normal dark:bg-input" />
       </label>
       <button disabled={busy || !chargeId.trim()} className="rounded bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">

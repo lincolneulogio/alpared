@@ -93,7 +93,7 @@ function LoginForm() {
         )}
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form noValidate className="space-y-4" onSubmit={handleSubmit}>
         <AuthInput
           id="email"
           name="email"
@@ -101,7 +101,6 @@ function LoginForm() {
           placeholder="tu@email.com"
           type="email"
           autoComplete="email"
-          required
           icon={<Mail size={18} />}
         />
         <div className="space-y-1.5">
@@ -109,7 +108,6 @@ function LoginForm() {
             id="password"
             name="password"
             autoComplete="current-password"
-            required
           />
           <div className="text-right">
             <Link

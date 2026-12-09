@@ -8,6 +8,7 @@ import { siteBanners } from "@/lib/db/schema/site";
 import { BANNER_SLOT_IDS } from "@/lib/site/banner-slots";
 import { isSafeImageSource } from "@/lib/site/image-source";
 import { onlyProvided } from "@/lib/validations/partial-update";
+import { invalidInput } from "@/lib/validations/errors";
 
 const imageInput = z.string().trim().min(1).max(1000).refine(isSafeImageSource);
 const bannerInput = z.object({
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = bannerInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos de banner inválidos", details: parsed.error.flatten() }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [banner] = await db.insert(siteBanners).values({
     id: parsed.data.id ?? ulid(),

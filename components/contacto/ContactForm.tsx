@@ -84,17 +84,17 @@ export function ContactForm() {
       <h2 className="mt-1.5 font-heading text-[24px] font-bold text-primary dark:text-[#78c895]">Formulario de contacto</h2>
       <p className="mt-1 text-[12.5px] text-[#66736a] dark:text-[#a4b0a7]">Completa el formulario y te responderemos a la brevedad.</p>
 
-      <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
+      <form noValidate className="mt-5 space-y-4" onSubmit={handleSubmit}>
         <div aria-hidden="true" className="absolute left-[-10000px] h-px w-px overflow-hidden">
           <label htmlFor="contact-website">Deja este campo vacío</label>
           <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nombres y apellidos" required htmlFor="contact-name">
-            <input id="contact-name" name="name" required autoComplete="name" placeholder="Tu nombre completo" className={inputClass} />
+            <input id="contact-name" name="name" autoComplete="name" placeholder="Tu nombre completo" className={inputClass} />
           </Field>
           <Field label="Correo electrónico" required htmlFor="contact-email">
-            <input id="contact-email" name="email" type="email" required autoComplete="email" placeholder="tu@email.com" className={inputClass} />
+            <input id="contact-email" name="email" type="email" autoComplete="email" placeholder="tu@email.com" className={inputClass} />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -103,7 +103,7 @@ export function ContactForm() {
           </Field>
           <Field label="Asunto" required htmlFor="contact-subject">
             <div className="relative">
-              <select id="contact-subject" name="subject" required defaultValue="" className={`${inputClass} appearance-none pr-9`}>
+              <select id="contact-subject" name="subject" defaultValue="" className={`${inputClass} appearance-none pr-9`}>
                 <option value="" disabled>
                   Selecciona un asunto
                 </option>
@@ -121,7 +121,6 @@ export function ContactForm() {
           <textarea
             id="contact-message"
             name="message"
-            required
             rows={4}
             placeholder="Cuéntanos en qué podemos ayudarte..."
             className={`${inputClass} resize-none`}

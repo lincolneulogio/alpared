@@ -35,7 +35,7 @@ export function ZoneModal({ initial, zones, onClose, onSave, onPreview, saving }
 
   return (
     <AdminModal title={`Editar ${initial.name}`} onClose={onClose} wide>
-      <form
+      <form noValidate
         onSubmit={(event) => {
           event.preventDefault();
           onSave({
@@ -49,7 +49,7 @@ export function ZoneModal({ initial, zones, onClose, onSave, onPreview, saving }
       >
         <label className={LABEL_CLASS}>
           Nombre de la zona
-          <input required value={name} onChange={(event) => setName(event.target.value)} className={`${adminInput} mt-1.5`} />
+          <input value={name} onChange={(event) => setName(event.target.value)} className={`${adminInput} mt-1.5`} />
         </label>
         <div className="grid gap-3">
           <label className={LABEL_CLASS}>

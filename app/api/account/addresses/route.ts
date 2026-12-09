@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { userAddresses } from "@/lib/db/schema/account";
 import { isValidUbigeo } from "@/lib/geo/ubigeo";
 import { requireCustomerSession } from "../auth";
+import { invalidInput } from "@/lib/validations/errors";
 
 const addressInput = z.object({
   id: z.string().optional(),
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
 
   const parsed = addressInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos de dirección inválidos", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const { principal, ...rest } = parsed.data;
@@ -79,7 +80,7 @@ export async function PUT(request: Request) {
 
   const parsed = addressInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos de dirección inválidos", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   if (!parsed.data.id) {

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { account, staffInvitation, user } from "@/lib/db/schema/auth";
 import { auditLog } from "@/lib/db/schema/audit";
 import { passwordSchema } from "@/lib/validations/auth";
+import { invalidInput } from "@/lib/validations/errors";
 
 const acceptInput = z.object({
   token: z.string().min(40).max(64),
@@ -21,7 +22,7 @@ function hashToken(token: string) {
 export async function POST(request: Request) {
   const parsed = acceptInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues[0]?.message ?? "Datos de invitación inválidos" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const tokenHash = hashToken(parsed.data.token);

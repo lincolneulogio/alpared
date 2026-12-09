@@ -14,10 +14,10 @@ type SupplierFormCardProps = {
 
 export function SupplierFormCard({ form, editing, saving, onChange, onSubmit, onCancel }: SupplierFormCardProps) {
   return (
-    <AdminCard title="Registrar proveedor">
+    <AdminCard title={editing ? "Editar proveedor" : "Registrar proveedor"}>
       <p className="mb-4 text-[12.5px] text-muted-foreground">Registro interno. Los proveedores no necesitan una cuenta en la tienda.</p>
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Nombre o razón social" className="mt-0" value={form.name} minLength={2} maxLength={160} required onChange={(e) => onChange({ ...form, name: e.target.value })} />
+      <form noValidate onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Nombre o razón social" className="mt-0" value={form.name} minLength={2} maxLength={160} onChange={(e) => onChange({ ...form, name: e.target.value })} />
         <TextField label="Teléfono" className="mt-0" value={form.phone} maxLength={40} onChange={(e) => onChange({ ...form, phone: e.target.value })} />
         <TextField label="Correo" type="email" className="mt-0" value={form.email} maxLength={254} onChange={(e) => onChange({ ...form, email: e.target.value })} />
         <TextField label="Ubicación" className="mt-0" value={form.location} maxLength={300} onChange={(e) => onChange({ ...form, location: e.target.value })} />
@@ -27,7 +27,7 @@ export function SupplierFormCard({ form, editing, saving, onChange, onSubmit, on
           <span className="font-bold">Activo</span>
         </label>
         <div className="flex gap-2 sm:col-span-2">
-          <PrimaryButton disabled={saving} className="px-4 py-2 text-[12px]">
+          <PrimaryButton type="submit" disabled={saving} className="px-4 py-2 text-[12px]">
             {saving ? "Guardando…" : "Guardar"}
           </PrimaryButton>
           {editing ? (

@@ -55,7 +55,7 @@ export function CategoryModal({ category, busy, onClose, onSave }: CategoryModal
 
   return (
     <AdminModal title={category ? "Editar categoría" : "Nueva categoría"} onClose={onClose}>
-      <form
+      <form noValidate
         onSubmit={(event) => {
           event.preventDefault();
           onSave({
@@ -72,7 +72,6 @@ export function CategoryModal({ category, busy, onClose, onSave }: CategoryModal
         <label className="block text-[12.5px] font-bold">
           Nombre *
           <input
-            required
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -94,7 +93,6 @@ export function CategoryModal({ category, busy, onClose, onSave }: CategoryModal
           <label className="block text-[12.5px] font-bold">
             Imagen (sube un archivo o pega una URL)
             <input
-              required
               maxLength={1000}
               value={imageSrc}
               onChange={(event) => setImageSrc(event.target.value)}

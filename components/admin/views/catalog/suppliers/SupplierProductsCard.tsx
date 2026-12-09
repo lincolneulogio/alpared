@@ -21,6 +21,11 @@ export function SupplierProductsCard({ supplierName, products, loading, canCreat
               + Crear artículo
             </PrimaryButton>
           </div>
+          {!canCreate && (
+            <p className="mb-4 text-[12px] text-muted-foreground">
+              Primero crea una categoría en Catálogo para poder registrar artículos.
+            </p>
+          )}
 
           {products.length === 0 ? (
             <p className="text-[12.5px] text-muted-foreground">No hay artículos de este proveedor.</p>

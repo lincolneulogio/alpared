@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { userPrefs } from "@/lib/db/schema/account";
 import { requireCustomerSession } from "../auth";
+import { invalidInput } from "@/lib/validations/errors";
 
 const prefsInput = z.object({
   estado: z.boolean(),
@@ -38,7 +39,7 @@ export async function PUT(request: Request) {
 
   const parsed = prefsInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos inválidos" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   await db

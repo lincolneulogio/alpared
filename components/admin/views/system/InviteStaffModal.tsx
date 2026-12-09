@@ -18,7 +18,7 @@ export function InviteStaffModal({ busy, error, onClose, onSubmit }: Props): Rea
 
   return (
     <AdminModal title="Invitar personal" onClose={() => { if (!busy) onClose(); }}>
-      <form
+      <form noValidate
         onSubmit={async (event) => {
           event.preventDefault();
           if (await onSubmit(name, email)) onClose();
@@ -26,8 +26,8 @@ export function InviteStaffModal({ busy, error, onClose, onSubmit }: Props): Rea
         className="space-y-3"
       >
         {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-[13px] text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
-        <TextField label="Nombres y apellidos *" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Luis Paredes" />
-        <TextField label="Correo *" required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="persona@alpared.pe" />
+        <TextField label="Nombres y apellidos *" minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Luis Paredes" />
+        <TextField label="Correo *" type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="persona@alpared.pe" />
         <p className="rounded-lg bg-[#faf8f1] p-3 text-[12px] text-[#475467] dark:bg-muted dark:text-muted-foreground">
           Se enviará un enlace de un solo uso, válido por 48 horas, para activar la cuenta ADMIN y crear una contraseña.
         </p>

@@ -6,6 +6,7 @@ import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { siteFaqs } from "@/lib/db/schema/site";
 import { onlyProvided } from "@/lib/validations/partial-update";
+import { invalidInput } from "@/lib/validations/errors";
 
 const faqInput = z.object({
   question: z.string().trim().min(1).max(300),
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = faqInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Pregunta o respuesta inválida", details: parsed.error.flatten() }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [last] = await db.select({ maxOrder: max(siteFaqs.sortOrder) }).from(siteFaqs);
   const [faq] = await db.insert(siteFaqs).values({

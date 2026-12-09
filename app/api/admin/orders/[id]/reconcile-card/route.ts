@@ -12,6 +12,7 @@ import { logger } from "@/lib/logger";
 import { sendPaymentResultEmail } from "@/lib/orders/customer-mail";
 import { firstChargeCents } from "@/lib/orders/payment-plan";
 import { getCulqiChargeForReconciliation } from "@/lib/payments/culqi";
+import { invalidInput } from "@/lib/validations/errors";
 
 const input = z.object({ chargeId: z.string().trim().regex(/^chr_(test|live)_[a-zA-Z0-9]+$/).max(80) }).strict();
 
@@ -19,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { session, error } = await getSiteStaffSession(true);
   if (error) return error;
   const parsed = input.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Ingresa un ID de cargo Culqi válido." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id } = await params;
   const [order] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   if (!order) return Response.json({ error: "Pedido no encontrado." }, { status: 404 });

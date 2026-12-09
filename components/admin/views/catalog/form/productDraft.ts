@@ -24,14 +24,14 @@ export type ProductDraft = {
 
 export type DraftSetter = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => void;
 
-export function initialDraft(product: Product | undefined, categories: Category[]): ProductDraft {
+export function initialDraft(product: Product | undefined, categories: Category[], defaultSupplierId = ""): ProductDraft {
   return {
     name: product?.name ?? "",
     description: product?.description ?? "",
     highlightsText: (product?.highlights ?? []).join("\n"),
     specificationsText: (product?.specifications ?? []).map(({ label, value }) => `${label} | ${value}`).join("\n"),
     categoryId: product?.categoryId ?? categories.find((c) => c.isActive)?.id ?? "",
-    supplierId: product?.supplierId ?? "",
+    supplierId: product?.supplierId ?? defaultSupplierId,
     price: product ? product.priceCents / 100 : 0,
     costPrice: product?.costPriceCents ? product.costPriceCents / 100 : null,
     unit: product?.unit ?? "",

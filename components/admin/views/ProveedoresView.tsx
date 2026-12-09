@@ -99,7 +99,7 @@ export function ProveedoresView() {
     if (!selectedSupplier) return;
     const fallback = "No se pudo guardar el artículo";
     try {
-      await requestJson<unknown>(PRODUCTS_ENDPOINT, jsonInit("POST", { ...input, supplierId: selectedSupplier.id }), fallback);
+      await requestJson<unknown>(PRODUCTS_ENDPOINT, jsonInit("POST", { ...input, supplierId: input.supplierId ?? selectedSupplier.id }), fallback);
       toast.success("Artículo creado", { description: input.name });
       setShowProductModal(false);
       await loadProducts();
@@ -147,6 +147,7 @@ export function ProveedoresView() {
           product={undefined}
           categories={categories}
           suppliers={suppliers}
+          defaultSupplierId={selectedSupplier?.id}
           busy={false}
           onClose={() => setShowProductModal(false)}
           onSave={saveProduct}

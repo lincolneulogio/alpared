@@ -23,6 +23,8 @@ type ProductFormPagesProps = {
   product?: Product;
   categories: Category[];
   suppliers: Supplier[];
+  /** Proveedor preseleccionado al crear un artículo nuevo. */
+  defaultSupplierId?: string;
   busy: boolean;
   onClose: () => void;
   onSave: (input: ProductInput) => void;
@@ -32,9 +34,9 @@ const pages = ["Información", "Precio", "Imágenes", "Publicación"];
 const barClass =
   "border-[#eef0ec] dark:border-border bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-sm px-6 py-4";
 
-export function ProductFormPages({ product, categories, suppliers, busy, onClose, onSave }: ProductFormPagesProps) {
+export function ProductFormPages({ product, categories, suppliers, defaultSupplierId, busy, onClose, onSave }: ProductFormPagesProps) {
   const [page, setPage] = useState(0);
-  const [draft, setDraft] = useState<ProductDraft>(() => initialDraft(product, categories));
+  const [draft, setDraft] = useState<ProductDraft>(() => initialDraft(product, categories, defaultSupplierId));
   const ensureProductId = useEnsuredId(product?.id);
   const noun = itemNoun(draft.type);
 

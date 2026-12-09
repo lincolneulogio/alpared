@@ -24,7 +24,7 @@ export function ContenidoView(): React.JSX.Element {
   const { saved, saving, isLoading } = state;
 
   return (
-    <form onSubmit={state.save} className="space-y-5">
+    <form noValidate onSubmit={state.save} className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <PillTabs
           items={TABS}

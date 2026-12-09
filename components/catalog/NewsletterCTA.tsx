@@ -55,7 +55,7 @@ export function NewsletterCTA() {
               ¡Gracias por suscribirte! Tu correo quedó registrado para recibir novedades.
             </p>
           ) : (
-            <form className="flex items-center gap-3" onSubmit={handleSubmit}>
+            <form noValidate className="flex items-center gap-3" onSubmit={handleSubmit}>
               <label htmlFor={inputId} className="sr-only">
                 Tu correo electrónico
               </label>
@@ -64,7 +64,6 @@ export function NewsletterCTA() {
                 <input
                   id={inputId}
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={submitting}

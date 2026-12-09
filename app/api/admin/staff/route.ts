@@ -4,6 +4,7 @@ import { cancelStaffInvitation, inviteStaffMember } from "@/lib/admin/staff/invi
 import { updateStaffMember } from "@/lib/admin/staff/members";
 import { loadStaffOverview } from "@/lib/admin/staff/overview";
 import { cancelInvitationInput, inviteInput, updateInput } from "@/lib/admin/staff/schemas";
+import { invalidInput } from "@/lib/validations/errors";
 
 export async function GET() {
   const { error } = await getSiteStaffSession(true);
@@ -18,10 +19,7 @@ export async function POST(request: Request) {
 
   const parsed = inviteInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json(
-      { error: parsed.error.issues[0]?.message ?? "Datos de invitación inválidos" },
-      { status: 400 },
-    );
+    return invalidInput(parsed.error);
   }
 
   const result = await inviteStaffMember(session.user, parsed.data);
@@ -35,7 +33,7 @@ export async function PATCH(request: Request) {
 
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Actualización de personal inválida" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const result = await updateStaffMember(session.user, parsed.data);
@@ -48,7 +46,7 @@ export async function DELETE(request: Request) {
   if (error) return error;
 
   const parsed = cancelInvitationInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Invitación inválida" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const result = await cancelStaffInvitation(session.user, parsed.data.id);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status });

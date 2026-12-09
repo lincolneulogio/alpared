@@ -468,7 +468,7 @@ export default function CheckoutPage() {
           })}
         </ol>
 
-        <form onSubmit={submit} className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[1fr_340px_250px]">
+        <form noValidate onSubmit={submit} className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[1fr_340px_250px]">
           {/* Columna formulario con transiciones de pasos */}
           <div className="min-w-0">
             <AnimatePresence mode="wait" initial={false}>
@@ -499,7 +499,6 @@ export default function CheckoutPage() {
                         Nombres y apellidos *
                         <input
                           name="name"
-                          required
                           readOnly={isAccountCustomer}
                           value={buyerName}
                           onChange={(event) => {
@@ -516,7 +515,6 @@ export default function CheckoutPage() {
                         <input
                           name="email"
                           type="email"
-                          required
                           readOnly={isAccountCustomer}
                           value={buyerEmail}
                           onChange={(event) => {
@@ -534,7 +532,6 @@ export default function CheckoutPage() {
                           <span className="rounded-lg border border-[#e5e8e3] bg-[#fafafa] px-3 py-2.5 text-[13px] text-[#66736a] dark:border-[#304036] dark:bg-muted dark:text-[#a4b0a7]">+51</span>
                           <input
                             name="phone"
-                            required
                             readOnly={isAccountCustomer}
                             value={buyerPhone}
                             onChange={(event) => {
@@ -571,7 +568,6 @@ export default function CheckoutPage() {
                             RUC *
                             <input
                               name="ruc"
-                              required
                               pattern="\d{11}"
                               value={ruc}
                               onChange={(event) => setRuc(event.target.value)}
@@ -583,7 +579,6 @@ export default function CheckoutPage() {
                             Razón social *
                             <input
                               name="businessName"
-                              required
                               value={businessName}
                               onChange={(event) => setBusinessName(event.target.value)}
                               placeholder="Empresa SAC"
@@ -696,7 +691,6 @@ export default function CheckoutPage() {
                             <span className="relative mt-1.5 block font-normal">
                               <select
                                 name="department"
-                                required
                                 value={shippingDepartment}
                                 onChange={(event) => {
                                   addressSelectionHandled.current = true;
@@ -716,7 +710,7 @@ export default function CheckoutPage() {
                           <label className="block text-[12.5px] font-bold">
                             Provincia *
                             <span className="relative mt-1.5 block font-normal">
-                              <select name="province" required value={province} onChange={(event) => { addressSelectionHandled.current = true; setProvince(event.target.value); setDistrict(""); }} autoComplete="address-level2" className={cn(inputClass, "appearance-none pr-9")}>
+                              <select name="province" value={province} onChange={(event) => { addressSelectionHandled.current = true; setProvince(event.target.value); setDistrict(""); }} autoComplete="address-level2" className={cn(inputClass, "appearance-none pr-9")}>
                                 <option value="" disabled>Selecciona</option>
                                 {provinces.map((item) => <option key={item}>{item}</option>)}
                               </select>
@@ -726,7 +720,7 @@ export default function CheckoutPage() {
                           <label className="block text-[12.5px] font-bold">
                             Distrito *
                             <span className="relative mt-1.5 block font-normal">
-                              <select name="district" required value={district} onChange={(event) => { addressSelectionHandled.current = true; setDistrict(event.target.value); }} autoComplete="address-level3" className={cn(inputClass, "appearance-none pr-9")}>
+                              <select name="district" value={district} onChange={(event) => { addressSelectionHandled.current = true; setDistrict(event.target.value); }} autoComplete="address-level3" className={cn(inputClass, "appearance-none pr-9")}>
                                 <option value="" disabled>Selecciona</option>
                                 {districts.map((item) => <option key={item}>{item}</option>)}
                               </select>
@@ -738,7 +732,6 @@ export default function CheckoutPage() {
                           Dirección y referencia *
                           <textarea
                             name="address"
-                            required
                             rows={2}
                             value={shippingAddress}
                             onChange={(event) => {

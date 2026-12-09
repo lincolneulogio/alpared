@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireCustomerSession } from "@/app/api/account/auth";
 import { db } from "@/lib/db";
 import { cartItems, carts } from "@/lib/db/schema/commerce";
+import { invalidInput } from "@/lib/validations/errors";
 
 const lineInput = z.object({
   productId: z.string().trim().min(1).max(128),
@@ -29,7 +30,7 @@ export async function PUT(request: Request) {
   const { session, error } = await requireCustomerSession();
   if (error || !session) return error;
   const parsed = cartInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Carrito inválido" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   await db.transaction(async (tx) => {
     let [cart] = await tx.select().from(carts).where(eq(carts.userId, session.user.id)).limit(1);

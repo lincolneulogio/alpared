@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema/auth";
 import { requireCustomerSession } from "../auth";
+import { invalidInput } from "@/lib/validations/errors";
 
 const profileInput = z.object({
   name: z.string().trim().min(2).max(160).optional(),
@@ -30,7 +31,7 @@ export async function PUT(request: Request) {
 
   const parsed = profileInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos inválidos", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const updates: Partial<{ name: string; phoneNumber: string }> = {};

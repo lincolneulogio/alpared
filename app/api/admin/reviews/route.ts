@@ -11,6 +11,7 @@ import { productReviews, products } from "@/lib/db/schema/catalog";
 import { siteConfig } from "@/lib/db/schema/site";
 import { getSiteSnapshot } from "@/lib/site/queries";
 import type { Testimonial } from "@/lib/site/types";
+import { invalidInput } from "@/lib/validations/errors";
 
 const MAX_TESTIMONIALS = 20;
 const testimonialIdFor = (reviewId: string) => `review-${reviewId}`;
@@ -62,7 +63,7 @@ export async function PATCH(request: Request) {
   const { session, error } = await getSiteStaffSession({ module: "site" });
   if (error) return error;
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos de la valoración inválidos" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const { id, isVisible, reply } = parsed.data;
   const replyText = reply === undefined ? undefined : reply || null;
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
   const { session, error } = await getSiteStaffSession({ module: "site" });
   if (error) return error;
   const parsed = promoteInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Valoración inválida" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const [review] = await db.select({
     id: productReviews.id,

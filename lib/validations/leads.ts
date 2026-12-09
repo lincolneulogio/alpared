@@ -1,4 +1,7 @@
 import { z } from "zod";
+
+// Carga los mensajes de validación en español.
+import "./errors";
 import { CONTACT_SUBJECTS } from "@/lib/contact";
 
 const emailInput = z.email().trim().max(254).transform((email) => email.toLowerCase());

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { userAddresses } from "@/lib/db/schema/account";
 import { session, user } from "@/lib/db/schema/auth";
 import { orders } from "@/lib/db/schema/orders";
+import { invalidInput } from "@/lib/validations/errors";
 
 const statusInput = z.object({
   id: z.string().trim().min(1),
@@ -137,7 +138,7 @@ export async function PATCH(request: Request) {
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Actualización de cliente inválida" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const updated = await db.transaction(async (tx) => {

@@ -25,6 +25,7 @@ import {
   checkoutIpHash,
   clientIp,
 } from "@/lib/orders/checkout-guard";
+import { invalidInput } from "@/lib/validations/errors";
 
 const orderInput = z
   .object({
@@ -114,13 +115,7 @@ export async function POST(request: Request) {
   if (sessionError) return sessionError;
   const parsed = orderInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json(
-      {
-        error: "Los datos del pedido son inválidos.",
-        details: parsed.error.flatten(),
-      },
-      { status: 400 },
-    );
+    return invalidInput(parsed.error);
   }
 
   const input = parsed.data;

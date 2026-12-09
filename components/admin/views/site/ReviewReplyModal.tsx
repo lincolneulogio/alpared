@@ -15,7 +15,7 @@ export function ReviewReplyModal({ review, busy, onClose, onSave }: Props): Reac
   const [text, setText] = useState(review.reply ?? "");
   return (
     <AdminModal title={review.reply ? "Editar respuesta" : "Responder valoración"} onClose={() => { if (!busy) onClose(); }}>
-      <form
+      <form noValidate
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();

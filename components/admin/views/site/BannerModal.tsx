@@ -28,14 +28,14 @@ export function BannerModal({ initial, onClose, onSave, busy }: Props): React.JS
 
   return (
     <AdminModal title={initial ? "Editar banner" : "Nuevo banner"} onClose={onClose}>
-      <form
+      <form noValidate
         onSubmit={(e) => {
           e.preventDefault();
           onSave({ id: ensureBannerId(), name: name.trim() || "Sin nombre", location, image: image.trim(), order, active });
         }}
         className="space-y-3"
       >
-        <TextField label="Nombre *" required value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField label="Nombre *" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="grid grid-cols-[1fr_96px] gap-3">
           <SelectField label="Dónde se muestra" value={location} onChange={(e) => setLocation(e.target.value)}>
             {SLOT_GROUPS.map((group) => (
@@ -52,7 +52,7 @@ export function BannerModal({ initial, onClose, onSave, busy }: Props): React.JS
           Cada sección tiene su propia imagen. Solo la portada de Inicio rota varios banners activos; en las demás se usa el activo con menor orden.
         </p>
         <div className="space-y-2">
-          <TextField label="Imagen (sube un archivo o pega una URL) *" required value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/banner.jpg" />
+          <TextField label="Imagen (sube un archivo o pega una URL) *" value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/banner.jpg" />
           <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/avif" aria-label="Seleccionar imagen de banner" className="sr-only" disabled={busy || isUploading || isOptimizing} onChange={(event) => void uploadImage(event)} />
           <button type="button" disabled={busy || isUploading || isOptimizing} onClick={() => imageInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#dce3da] px-3 py-2 text-xs font-bold text-primary disabled:cursor-not-allowed disabled:opacity-60 dark:border-border">
             <Upload size={14} /> {isOptimizing ? "Optimizando a WebP…" : isUploading ? "Subiendo imagen…" : "Subir imagen"}

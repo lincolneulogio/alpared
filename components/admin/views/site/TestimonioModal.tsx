@@ -20,7 +20,7 @@ export function TestimonioModal({ initial, isNew, busy, onClose, onSave }: Props
 
   return (
     <AdminModal title={isNew ? "Nuevo testimonio" : "Editar testimonio"} onClose={() => { if (!busy) onClose(); }}>
-      <form
+      <form noValidate
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -35,8 +35,8 @@ export function TestimonioModal({ initial, isNew, busy, onClose, onSave }: Props
           });
         }}
       >
-        <TextField label="Nombre del cliente *" required maxLength={160} value={item.contactName} onChange={(e) => set("contactName", e.target.value)} placeholder="Ej. María Quispe" />
-        <TextAreaField label="Comentario *" required maxLength={1000} rows={5} value={item.quote} onChange={(e) => set("quote", e.target.value)} placeholder="Lo que el cliente opina de AlpaRed" className="resize-y leading-relaxed" />
+        <TextField label="Nombre del cliente *" maxLength={160} value={item.contactName} onChange={(e) => set("contactName", e.target.value)} placeholder="Ej. María Quispe" />
+        <TextAreaField label="Comentario *" maxLength={1000} rows={5} value={item.quote} onChange={(e) => set("quote", e.target.value)} placeholder="Lo que el cliente opina de AlpaRed" className="resize-y leading-relaxed" />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label="Cargo u ocupación" maxLength={160} value={item.role} onChange={(e) => set("role", e.target.value)} placeholder="Ej. Criador de camélidos" />
           <TextField label="Empresa" maxLength={160} value={item.companyName} onChange={(e) => set("companyName", e.target.value)} placeholder="Opcional" />

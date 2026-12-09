@@ -7,6 +7,7 @@ import { auditLog } from "@/lib/db/schema/audit";
 import { buildFinanceReport } from "@/lib/finance/report";
 import { getFinanceSettings, saveFinanceSettings } from "@/lib/finance/store";
 import { getStoreSettings } from "@/lib/site/queries";
+import { invalidInput } from "@/lib/validations/errors";
 
 const ACCESS = { module: "finance" } as const;
 const noStore = { "Cache-Control": "no-store" };
@@ -52,7 +53,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (error) return error;
   const parsed = settingsInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Revisa los costos fijos, el flete y las tasas.", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
   await saveFinanceSettings(parsed.data.finance, parsed.data.wholesale);
   await db.insert(auditLog).values({

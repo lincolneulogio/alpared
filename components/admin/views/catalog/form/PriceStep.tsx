@@ -22,7 +22,7 @@ export function PriceStep({ draft, set, noun }: PriceStepProps) {
         label="Precio de venta al público (S/) *"
         hint="El precio final que verá y pagará el cliente en la tienda. Es lo que tú, como empresa, cobras por cada unidad."
       >
-        <input required type="number" min="0" step="0.01" value={price} onChange={(e) => set("price", Number(e.target.value))} className={`${adminInput} mt-2`} />
+        <input type="number" min="0" step="0.01" value={price} onChange={(e) => set("price", Number(e.target.value))} className={`${adminInput} mt-2`} />
       </FormField>
       {costPrice !== null && costPrice > 0 && (
         <div role={belowCost ? "alert" : undefined} className={`rounded-lg border p-3 ${belowCost ? "border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/20" : "border-primary/20 bg-primary/5"}`}>

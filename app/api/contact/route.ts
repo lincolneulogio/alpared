@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { getStoreSettings } from "@/lib/site/queries";
 import { contactMessageInput } from "@/lib/validations/leads";
 import { logger } from "@/lib/logger";
+import { invalidInput } from "@/lib/validations/errors";
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
 
   const parsed = contactMessageInput.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "Revisa los datos del formulario", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   const input = parsed.data;

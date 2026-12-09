@@ -5,6 +5,7 @@ import { dispatchPatchEffects, patchOrder } from "@/lib/admin/orders/patch";
 import { orderPatchInput, statusInput } from "@/lib/admin/orders/schemas";
 import { changeOrderStatus } from "@/lib/admin/orders/status";
 import { notifyLowStock } from "@/lib/orders/stock-alerts";
+import { invalidInput } from "@/lib/validations/errors";
 
 const ACCESS = { module: "orders" } as const;
 
@@ -22,7 +23,7 @@ export async function PUT(request: Request) {
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos inválidos" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   try {
@@ -44,7 +45,7 @@ export async function PATCH(request: Request) {
 
   const parsed = orderPatchInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Datos inválidos", details: parsed.error.flatten() }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   let outcome: Awaited<ReturnType<typeof patchOrder>>;

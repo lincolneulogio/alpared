@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema/audit";
 import { suppliers, supplierProducts } from "@/lib/db/schema/suppliers";
 import { onlyProvided } from "@/lib/validations/partial-update";
+import { invalidInput } from "@/lib/validations/errors";
 
 const productInput = z.object({
   type: z.string().trim().min(1).max(50),
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!supplier) return Response.json({ error: "Proveedor no encontrado" }, { status: 404 });
 
   const parsed = productInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos del artículo inválidos" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const result = await db.transaction(async (tx) => {
     const [product] = await tx.insert(supplierProducts).values({
@@ -70,7 +71,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { id: supplierId } = await params;
   const body = await request.json().catch(() => null);
   const parsed = productInput.partial().extend({ productId: z.string().trim().min(1).max(128) }).safeParse(body);
-  if (!parsed.success) return Response.json({ error: "Datos del artículo inválidos" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const { productId, ...parsedValues } = parsed.data;
   const values = onlyProvided(parsedValues, body);

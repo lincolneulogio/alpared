@@ -204,7 +204,7 @@ export function ProductTabs({
             ))}
 
             {isLoggedIn ? (
-              <form onSubmit={submitReview} className="space-y-3 rounded-xl bg-[#faf8f1] p-4">
+              <form noValidate onSubmit={submitReview} className="space-y-3 rounded-xl bg-[#faf8f1] p-4">
                 <h3 className="text-[14px] font-bold text-[#17251c]">Valora este {noun}</h3>
                 <label className="block text-[12.5px] font-bold">
                   Puntuación
@@ -214,7 +214,7 @@ export function ProductTabs({
                 </label>
                 <label className="block text-[12.5px] font-bold">
                   Comentario
-                  <textarea required minLength={10} maxLength={2000} rows={4} value={comment} onChange={(event) => setComment(event.target.value)} className="mt-1.5 block w-full rounded-lg border border-[#e5e8e3] bg-white px-3 py-2 text-sm font-normal" placeholder={`Cuéntanos tu experiencia con este ${noun}…`} />
+                  <textarea minLength={10} maxLength={2000} rows={4} value={comment} onChange={(event) => setComment(event.target.value)} className="mt-1.5 block w-full rounded-lg border border-[#e5e8e3] bg-white px-3 py-2 text-sm font-normal" placeholder={`Cuéntanos tu experiencia con este ${noun}…`} />
                 </label>
                 {reviewError ? <p role="alert" className="text-[12px] text-red-700">{reviewError}</p> : null}
                 <button type="submit" disabled={submitting} className="rounded-lg bg-primary px-4 py-2.5 text-[12.5px] font-bold text-white disabled:opacity-60">{submitting ? "Publicando…" : "Publicar valoración"}</button>

@@ -1,6 +1,9 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Carga los mensajes de validación en español.
+import "./errors";
+
 import { user } from "@/lib/db/schema/auth";
 
 const userInsertSchema = createInsertSchema(user, {

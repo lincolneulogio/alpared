@@ -8,6 +8,7 @@ import {
   saveSitePatch,
 } from "@/lib/admin/site/update";
 import { getSiteSnapshot } from "@/lib/site/queries";
+import { invalidInput } from "@/lib/validations/errors";
 
 export async function GET() {
   const { role, error } = await getSiteStaffSession({ module: ["site", "orders"] });
@@ -29,7 +30,7 @@ export async function PATCH(request: Request) {
   const staffError = await requireSiteStaff();
   if (staffError) return staffError;
   const parsed = patchInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos inválidos", details: parsed.error.flatten() }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const error = await requireSiteStaff(requirementForPatch(parsed.data));
   if (error) return error;

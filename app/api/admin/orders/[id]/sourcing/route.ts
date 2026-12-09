@@ -18,6 +18,7 @@ import {
   assertCanConfirmSourcing,
   resolveSourcingAssignments,
 } from "@/lib/orders/sourcing-rules";
+import { invalidInput } from "@/lib/validations/errors";
 
 /**
  * Abastecimiento de pedidos bajo pedido:
@@ -93,7 +94,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { session, error } = await getSiteStaffSession({ module: "orders" });
   if (error) return error;
   const parsed = confirmationInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Asigna un proveedor y un costo válido a cada artículo." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id } = await params;
 
   let confirmed: typeof orders.$inferSelect | null;
@@ -156,7 +157,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { session, error } = await getSiteStaffSession({ module: "orders" });
   if (error) return error;
   const parsed = purchaseInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Pago al productor inválido." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id } = await params;
 
   try {

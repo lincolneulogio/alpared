@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Carga los mensajes de validación en español.
+import "./errors";
+
 export const passwordSchema = z
   .string()
   .min(10, "La contraseña debe tener al menos 10 caracteres.")

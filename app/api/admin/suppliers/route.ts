@@ -5,7 +5,10 @@ import { z } from "zod";
 import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema/audit";
+import { products } from "@/lib/db/schema/catalog";
+import { orderItems } from "@/lib/db/schema/orders";
 import { suppliers, supplierProducts } from "@/lib/db/schema/suppliers";
+import { invalidInput } from "@/lib/validations/errors";
 
 const supplierInput = z.object({
   name: z.string().trim().min(2).max(160),
@@ -28,7 +31,7 @@ export async function POST(request: Request) {
   const { session, error } = await getSiteStaffSession({ module: "suppliers" });
   if (error) return error;
   const parsed = supplierInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos del proveedor inválidos" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
 
   const result = await db.transaction(async (tx) => {
     const [supplier] = await tx.insert(suppliers).values({ id: ulid(), ...parsed.data }).returning();
@@ -49,7 +52,7 @@ export async function PUT(request: Request) {
   if (error) return error;
   const parsed = supplierInput.extend({ id: z.string().trim().min(1).max(128) })
     .safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Datos del proveedor inválidos" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id, ...values } = parsed.data;
 
   const result = await db.transaction(async (tx) => {
@@ -79,6 +82,13 @@ export async function DELETE(request: Request) {
     const [supplier] = await tx.select().from(suppliers).where(eq(suppliers.id, parsed.data.id)).limit(1);
     if (!supplier) return null;
 
+    // products y order_items apuntan al proveedor con ON DELETE RESTRICT.
+    const [inUse] = await tx.select({ id: products.id }).from(products)
+      .where(eq(products.supplierId, supplier.id)).limit(1);
+    const [inOrders] = await tx.select({ id: orderItems.id }).from(orderItems)
+      .where(eq(orderItems.supplierId, supplier.id)).limit(1);
+    if (inUse || inOrders) return "in-use" as const;
+
     await tx.delete(supplierProducts).where(eq(supplierProducts.supplierId, parsed.data.id));
     await tx.delete(suppliers).where(eq(suppliers.id, parsed.data.id));
 
@@ -93,5 +103,10 @@ export async function DELETE(request: Request) {
   });
 
   if (!result) return Response.json({ error: "Proveedor no encontrado" }, { status: 404 });
+  if (result === "in-use") {
+    return Response.json({
+      error: "El proveedor tiene artículos en el catálogo o pedidos registrados. Desactívalo en lugar de eliminarlo.",
+    }, { status: 409 });
+  }
   return Response.json({ ok: true });
 }

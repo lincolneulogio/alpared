@@ -70,10 +70,10 @@ function InvitationForm() {
               <h1 className="font-outfit text-[26px] font-bold leading-tight tracking-tight text-[#064B38] sm:text-[32px]">Activa tu cuenta</h1>
               <p className="mt-1.5 text-[15px] leading-relaxed text-[#475467]">Crea una contraseña para aceptar tu invitación al equipo de AlpaRed.</p>
             </div>
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              <PasswordInput id="password" name="password" label="Contraseña" autoComplete="new-password" required onChange={(event) => setPassword(event.target.value)} />
+            <form noValidate className="space-y-4" onSubmit={handleSubmit}>
+              <PasswordInput id="password" name="password" label="Contraseña" autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
               <PasswordRequirements password={password} />
-              <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar contraseña" autoComplete="new-password" required />
+              <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar contraseña" autoComplete="new-password" />
               {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
               <Button type="submit" disabled={loading || !token} className="h-[52px] w-full rounded-xl bg-[#064B38] text-[14.5px] font-semibold text-white hover:bg-[#103B23] disabled:opacity-70">
                 {loading ? <>Activando cuenta <Loader2 size={18} className="ml-1.5 animate-spin" /></> : <>Aceptar invitación <ArrowRight size={18} className="ml-1.5" /></>}

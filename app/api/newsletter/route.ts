@@ -4,11 +4,12 @@ import { db } from "@/lib/db";
 import { newsletterSubscriptions } from "@/lib/db/schema/leads";
 import { newsletterSubscriptionInput } from "@/lib/validations/leads";
 import { logger } from "@/lib/logger";
+import { invalidInput } from "@/lib/validations/errors";
 
 export async function POST(request: Request) {
   const parsed = newsletterSubscriptionInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ error: "Ingresa un correo electrónico válido" }, { status: 400 });
+    return invalidInput(parsed.error);
   }
 
   try {

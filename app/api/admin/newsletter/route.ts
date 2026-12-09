@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSiteStaff } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { newsletterSubscriptions } from "@/lib/db/schema/leads";
+import { invalidInput } from "@/lib/validations/errors";
 
 const subscriptionInput = z.object({ id: z.string().trim().min(1), active: z.boolean() }).strict();
 
@@ -20,7 +21,7 @@ export async function PATCH(request: Request) {
   const error = await requireSiteStaff(ACCESS);
   if (error) return error;
   const parsed = subscriptionInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Actualización de suscriptor inválida" }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const [subscriber] = await db.update(newsletterSubscriptions)
     .set({ active: parsed.data.active })
     .where(eq(newsletterSubscriptions.id, parsed.data.id))

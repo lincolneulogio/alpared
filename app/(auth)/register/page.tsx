@@ -71,20 +71,20 @@ export default function RegisterPage() {
           <p className="mt-1.5 text-[15px] leading-relaxed text-[#475467]">Completa tus datos para crear tu cuenta en AlpaRed.</p>
         </div>
 
-        <form className="space-y-2.5" onSubmit={handleSubmit}>
+        <form noValidate className="space-y-2.5" onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-2">
-            <AuthInput id="firstName" name="firstName" label="Nombres" placeholder="Lincoln" autoComplete="given-name" required icon={<User size={16} />} />
-            <AuthInput id="lastName" name="lastName" label="Apellidos" placeholder="Eulogio Huanca" autoComplete="family-name" required icon={<User size={16} />} />
+            <AuthInput id="firstName" name="firstName" label="Nombres" placeholder="Lincoln" autoComplete="given-name" icon={<User size={16} />} />
+            <AuthInput id="lastName" name="lastName" label="Apellidos" placeholder="Eulogio Huanca" autoComplete="family-name" icon={<User size={16} />} />
           </div>
-          <AuthInput id="email" name="email" label="Correo electrónico" placeholder="tu@email.com" type="email" autoComplete="email" required icon={<Mail size={16} />} />
+          <AuthInput id="email" name="email" label="Correo electrónico" placeholder="tu@email.com" type="email" autoComplete="email" icon={<Mail size={16} />} />
           <PhoneInput id="phoneNumber" label="Teléfono" required />
           <div className="grid grid-cols-1 gap-2">
-            <PasswordInput id="password" name="password" label="Contraseña" autoComplete="new-password" required onChange={(event) => setPassword(event.target.value)} />
-            <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar contraseña" autoComplete="new-password" required />
+            <PasswordInput id="password" name="password" label="Contraseña" autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
+            <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar contraseña" autoComplete="new-password" />
           </div>
           <PasswordRequirements password={password} />
           <label className="flex items-start gap-2.5 pt-1 text-[13px] leading-relaxed text-[#475467]">
-            <input name="terms" type="checkbox" required className="mt-0.5 size-[18px] shrink-0 accent-[#064B38]" />
+            <input name="terms" type="checkbox" className="mt-0.5 size-[18px] shrink-0 accent-[#064B38]" />
             <span>Acepto los <Link href="/terminos" className="font-semibold text-[#064B38]">Términos y condiciones</Link> y la <Link href="/privacidad" className="font-semibold text-[#064B38]">Política de privacidad</Link>.</span>
           </label>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

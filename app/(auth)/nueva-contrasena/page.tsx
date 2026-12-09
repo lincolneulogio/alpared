@@ -64,12 +64,12 @@ function ResetPasswordForm() {
         <h1 className="font-outfit text-[26px] font-bold leading-tight tracking-tight text-[#064B38] sm:text-[30px]">Nueva contraseña</h1>
         <p className="mt-2 text-[14.5px] leading-relaxed text-[#475467]">Crea una nueva contraseña para tu cuenta.</p>
       </div>
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form noValidate className="space-y-4" onSubmit={handleSubmit}>
         <div className="space-y-2">
-          <PasswordInput id="newPassword" name="newPassword" label="Nueva contraseña" autoComplete="new-password" required onChange={(event) => setPassword(event.target.value)} />
+          <PasswordInput id="newPassword" name="newPassword" label="Nueva contraseña" autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
           <PasswordRequirements password={password} />
         </div>
-        <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar nueva contraseña" autoComplete="new-password" required />
+        <PasswordInput id="confirmPassword" name="confirmPassword" label="Confirmar nueva contraseña" autoComplete="new-password" />
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <Button type="submit" disabled={loading} className="mt-1 h-[52px] w-full rounded-xl bg-[#064B38] text-[14.5px] font-semibold text-white hover:bg-[#103B23] disabled:opacity-70">
           {loading ? <>Actualizando <Loader2 size={18} className="ml-1.5 animate-spin" /></> : <>Actualizar contraseña <ArrowRight size={18} className="ml-1.5" /></>}

@@ -51,7 +51,7 @@ export function LeadsConsultasTab({ messages, query, onQueryChange, busy, reply,
               </div>
             ) : null}
             {reply.id === item.id ? (
-              <form
+              <form noValidate
                 className="mt-3 space-y-2"
                 onSubmit={async (event) => {
                   event.preventDefault();
@@ -59,7 +59,7 @@ export function LeadsConsultasTab({ messages, query, onQueryChange, busy, reply,
                 }}
               >
                 <label className="block text-[12px] font-bold" htmlFor={`reply-${item.id}`}>Respuesta por correo</label>
-                <textarea id={`reply-${item.id}`} className={`${adminInput} min-h-28 resize-y`} maxLength={5000} required value={reply.text} onChange={(event) => onReplyChange({ id: item.id, text: event.target.value })} placeholder="Escribe tu respuesta…" />
+                <textarea id={`reply-${item.id}`} className={`${adminInput} min-h-28 resize-y`} maxLength={5000} value={reply.text} onChange={(event) => onReplyChange({ id: item.id, text: event.target.value })} placeholder="Escribe tu respuesta…" />
                 <div className="flex justify-end gap-2">
                   <GhostButton onClick={() => onReplyChange({ id: null, text: "" })}>Cancelar</GhostButton>
                   <PrimaryButton type="submit" disabled={busy === item.id || reply.text.trim().length < 2}><Send size={13} />{busy === item.id ? "Enviando…" : "Enviar respuesta"}</PrimaryButton>

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireCustomerSession } from "@/app/api/account/auth";
 import { db } from "@/lib/db";
 import { orders } from "@/lib/db/schema/orders";
+import { invalidInput } from "@/lib/validations/errors";
 
 const input = z.object({ reference: z.string().trim().min(1).max(120) }).strict();
 
@@ -11,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { session, error } = await requireCustomerSession();
   if (error) return error;
   const parsed = input.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Ingresa una referencia válida." }, { status: 400 });
+  if (!parsed.success) return invalidInput(parsed.error);
   const { id } = await params;
   const result = await db.transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update").limit(1);
