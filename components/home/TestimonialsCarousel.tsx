@@ -90,14 +90,14 @@ export function TestimonialsCarousel() {
                     {/* Logo y Rating */}
                     <div className="mb-4 flex items-start justify-between gap-3">
                       {testimonial.companyLogo ? (
-                        <div className="relative h-12 w-24 flex-shrink-0">
+                        <div className="relative size-12 shrink-0 overflow-hidden rounded-full bg-[#eef3ec] ring-1 ring-[#e5e7eb] dark:bg-[#267747]/20 dark:ring-[#2a3f2e]">
                           <Image
                             src={testimonial.companyLogo}
                             alt={testimonial.companyName || testimonial.contactName}
                             fill
-                            sizes="96px"
+                            sizes="48px"
                             unoptimized={testimonial.companyLogo.startsWith("https://")}
-                            className="object-contain object-left"
+                            className="object-cover"
                           />
                         </div>
                       ) : (
