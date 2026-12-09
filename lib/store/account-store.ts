@@ -90,6 +90,13 @@ export interface AccountOrder {
   paymentReference: string | null;
   paymentRejectReason: string | null;
   paidAt: string | null;
+  /** Adelanto del 50 %; null en pedidos antiguos pagados al 100 %. */
+  deposit?: number | null;
+  balanceStatus?: "pendiente" | "confirmado";
+  balanceReference?: string | null;
+  balancePaidAt?: string | null;
+  /** Solo para el equipo: flete y SENASA reales del pedido. */
+  logisticsCost?: number | null;
   internalNotes?: string;
   shipmentCarrier: string | null;
   shipmentTracking: string | null;
@@ -110,6 +117,8 @@ export interface AccountOrder {
     categorySlug: string;
     /** Solo para el equipo: costo unitario acordado con el proveedor. */
     supplierUnitCostCents?: number | null;
+    supplierPurchasedAt?: string | null;
+    supplierBalancePaidAt?: string | null;
   }[];
 }
 

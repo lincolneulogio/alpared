@@ -1,5 +1,6 @@
 import {
   Bell,
+  Calculator,
   ClipboardList,
   FileQuestion,
   Globe,
@@ -16,7 +17,6 @@ import {
   Truck,
   Users,
   Wallet,
-  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,17 +53,16 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     routes: [
       { path: "", label: "Dashboard", icon: LayoutDashboard, access: { module: "dashboard" }, title: "Panel de control", subtitle: "Estado general de la operación y del negocio." },
       { path: "/estadisticas", label: "Estadísticas", icon: LineChart, access: { module: "orders" }, title: "Estadísticas", subtitle: "Ventas, categorías, artículos y métodos de pago." },
+      { path: "/finanzas", label: "Finanzas", icon: Calculator, access: { module: "finance" }, title: "Finanzas", subtitle: "Resultado del mes, punto de equilibrio, caja y simulador de escenarios." },
     ],
   },
   {
     title: "Comercial",
     routes: [
-      { path: "/catalogo", label: "Catálogo", icon: Package, access: { module: "products" }, title: "Catálogo", subtitle: "Ejemplares y productos: registro, edición, publicación y archivo." },
+      { path: "/catalogo", label: "Catálogo", icon: Package, access: { module: "products" }, title: "Catálogo", subtitle: "Ejemplares que ofrecen los productores: edición, precios y publicación." },
       { path: "/categorias", label: "Categorías", icon: Shapes, access: { module: "categories" }, title: "Categorías", subtitle: "Organiza el catálogo por líneas: Ovinos y Camélidos." },
-      { path: "/inventario", label: "Inventario", icon: Warehouse, access: { module: "inventory" }, title: "Inventario", subtitle: "Existencias, movimientos y alertas de stock." },
-      { path: "/pedidos", label: "Pedidos", icon: ClipboardList, access: { module: "orders" }, title: "Pedidos", subtitle: "Consulta, filtra y actualiza el estado de cada pedido." },
-      { path: "/cupones", label: "Cupones", icon: Wallet, access: { module: "orders" }, title: "Cupones", subtitle: "Descuentos validados en el servidor al crear el pedido." },
-      { path: "/pagos", label: "Pagos", icon: Wallet, access: { module: "orders" }, title: "Pagos", subtitle: "Verificación de pagos con Yape, transferencia y tarjeta." },
+      { path: "/pedidos", label: "Pedidos", icon: ClipboardList, access: { module: "orders" }, title: "Pedidos", subtitle: "Confirmación, adelanto, compra al productor, entrega y cierre de cada pedido." },
+      { path: "/pagos", label: "Pagos", icon: Wallet, access: { module: "orders" }, title: "Pagos", subtitle: "Adelantos del 50 % (Yape, transferencia y tarjeta) y saldos contra entrega." },
       { path: "/envios", label: "Envíos", icon: Truck, access: { module: "orders" }, title: "Envíos y entregas", subtitle: "Zonas, transportistas y seguimiento por pedido." },
     ],
   },
@@ -71,7 +70,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     title: "Relaciones",
     routes: [
       { path: "/clientes", label: "Clientes", icon: ShoppingBag, access: { module: "clients" }, title: "Clientes", subtitle: "Perfiles, historial e incidencias de compra." },
-      { path: "/proveedores", label: "Proveedores", icon: Users, access: { module: "suppliers" }, title: "Proveedores", subtitle: "Proveedores y contactos gestionados por el equipo de AlpaRed." },
+      { path: "/proveedores", label: "Proveedores", icon: Users, access: { module: "suppliers" }, title: "Proveedores", subtitle: "Productores ganaderos que ofrecen sus animales a AlpaRed." },
       { path: "/consultas", label: "Consultas y newsletter", icon: MailQuestion, access: { module: "leads" }, title: "Consultas y newsletter", subtitle: "Responde mensajes, administra suscriptores y prepara campañas." },
       { path: "/personal", label: "Personal y usuarios", icon: Users, access: "superadmin", title: "Personal y usuarios", subtitle: "Registro, roles, accesos y actividad del equipo." },
     ],
@@ -88,7 +87,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     title: "Sistema",
     routes: [
-      { path: "/notificaciones", label: "Notificaciones", icon: Bell, access: { module: "notifications" }, title: "Notificaciones", subtitle: "Avisos de pedidos, pagos y stock del negocio." },
+      { path: "/notificaciones", label: "Notificaciones", icon: Bell, access: { module: "notifications" }, title: "Notificaciones", subtitle: "Avisos de pedidos y pagos del negocio." },
       { path: "/auditoria", label: "Auditoría", icon: ShieldCheck, access: "superadmin", title: "Auditoría", subtitle: "Quién hizo qué, cuándo y en qué módulo." },
       { path: "/configuracion", label: "Configuración", icon: Settings, access: "superadmin", title: "Configuración", subtitle: "Datos comerciales, pagos, notificaciones y seguridad." },
       { path: "/roles", label: "Roles y permisos", icon: ShieldCheck, access: "superadmin", title: "Roles y permisos", subtitle: "Matriz de accesos de los tres roles." },

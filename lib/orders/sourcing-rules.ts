@@ -46,16 +46,16 @@ export function assertCanConfirmSourcing(order: SourcingOrderState): void {
   }
 }
 
-/** La compra al proveedor se registra una sola vez y después del pago confirmado. */
+/** El anticipo al productor se registra una sola vez y después del adelanto confirmado. */
 export function assertCanRegisterPurchase(
   order: SourcingOrderState,
   line: { supplierId: string | null; supplierPurchasedAt: Date | null },
 ): void {
   if (order.sourcingStatus !== "confirmado" || order.paymentStatus !== "confirmado" || order.status === "cancelado") {
-    throw new SourcingRuleError("La compra solo se registra después del pago confirmado.", 409);
+    throw new SourcingRuleError("El anticipo al productor se registra después de confirmar el adelanto del cliente.", 409);
   }
   if (!line.supplierId) throw new SourcingRuleError("La línea no tiene un proveedor asignado.", 409);
-  if (line.supplierPurchasedAt) throw new SourcingRuleError("La compra de esta línea ya está registrada.", 409);
+  if (line.supplierPurchasedAt) throw new SourcingRuleError("El anticipo de esta línea ya está registrado.", 409);
 }
 
 /**

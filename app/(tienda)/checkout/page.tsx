@@ -39,7 +39,9 @@ import { cn } from "@/lib/utils";
 import { useSiteSnapshot } from "@/lib/site/use-site";
 import { PERU_DEPARTMENTS } from "@/lib/site/types";
 import { env } from "@/lib/env";
-import { splitInclusiveIgv } from "@/lib/checkout/tax";
+import { IGV_EXEMPT_LABEL } from "@/lib/checkout/tax";
+import { totalAnimals, wholesaleDiscountCents } from "@/lib/checkout/wholesale";
+import { splitInTwo } from "@/lib/orders/payment-plan";
 import { parseCartLineKey } from "@/lib/checkout/stock-policy";
 import { listDistricts, listProvinces } from "@/lib/geo/ubigeo";
 import { useAccountAddresses, useAccountProfile, type AccountAddress } from "@/lib/store/account-store";
@@ -128,7 +130,6 @@ export default function CheckoutPage() {
   const [district, setDistrict] = useState("");
   const [documentKind, setDocumentKind] = useState<"boleta" | "factura">("boleta");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [couponCode, setCouponCode] = useState("");
   const [processing, setProcessing] = useState(false);
   const [processingStage, setProcessingStage] = useState<ProcessingStage>("idle");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -190,8 +191,14 @@ export default function CheckoutPage() {
     settings.paymentMethods[id] && (id !== "tarjeta" || (Boolean(culqiKey) && culqiAvailable === true)),
   );
   const productIdsKey = JSON.stringify(rawLines.map((line) => line.id).sort());
-  const estimatedTotalCents = Math.round((subtotal + shippingCost) * 100);
-  const estimatedTax = splitInclusiveIgv(estimatedTotalCents);
+  const animals = totalAnimals(lines.map(({ qty }) => ({ qty })));
+  const subtotalCents = Math.round(subtotal * 100);
+  const wholesaleCents = wholesaleDiscountCents(animals, subtotalCents, settings.wholesale);
+  const estimatedTotalCents = subtotalCents - wholesaleCents + Math.round(shippingCost * 100);
+  const paymentSplit = splitInTwo(Math.max(0, estimatedTotalCents));
+  const animalsToWholesale = settings.wholesale.minAnimals > 0 && settings.wholesale.discountPerAnimalCents > 0
+    ? Math.max(0, settings.wholesale.minAnimals - animals)
+    : 0;
   const provinces = listProvinces(shippingDepartment);
   const districts = listDistricts(shippingDepartment, province);
   const isAccountCustomer = Boolean(accountUser.id);
@@ -318,7 +325,6 @@ export default function CheckoutPage() {
           },
           payment,
           paymentReference: "",
-          couponCode,
           acceptedTerms: true,
         },
       }).json<CheckoutOrder>();
@@ -402,7 +408,7 @@ export default function CheckoutPage() {
             slot="Checkout"
           crumbs={[{ label: "Inicio", href: "/" }, { label: "Carrito", href: "/carrito" }, { label: "Checkout" }]}
           title="Finaliza tu compra"
-          subtitle="Envía tu solicitud. Confirmaremos la disponibilidad y el total antes de solicitar el pago."
+          subtitle="Envía tu solicitud. Confirmaremos la disponibilidad con el productor antes de pedirte el adelanto del 50 %."
         />
 
         {/* Pasos */}
@@ -787,7 +793,7 @@ export default function CheckoutPage() {
                   <section className="rounded-xl bg-white p-5 shadow-[0_1px_8px_rgba(0,0,0,0.08)] sm:p-6 dark:bg-card" aria-label="Método de pago">
                     <SectionTitle icon={Wallet} step="4" title="Método de pago" subtitle="Elige tu forma de pago preferida para procesar el pedido." />
                     <p className="mt-2 text-[12px] text-[#66736a] dark:text-[#a4b0a7]">
-                      No pagues todavía. Te avisaremos cuando confirmemos la disponibilidad y el total.
+                      No pagues todavía. Cuando confirmemos la disponibilidad pagarás el adelanto del 50 % con este método; el saldo se paga contra entrega.
                     </p>
                     {settings.paymentMethods.tarjeta && culqiAvailable === false ? (
                       <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
@@ -855,7 +861,7 @@ export default function CheckoutPage() {
                     </button>
                   </div>
                   <p className="text-center text-[11.5px] leading-relaxed text-[#66736a] dark:text-[#a4b0a7]">
-                    La solicitud no reserva animales. Después de confirmar disponibilidad podrás pagar desde Mi cuenta.
+                    La solicitud no reserva animales. Después de confirmar disponibilidad pagarás el adelanto desde Mi cuenta.
                   </p>
                 </motion.div>
               )}
@@ -899,24 +905,35 @@ export default function CheckoutPage() {
                   <dt className="text-[#66736a] dark:text-[#a4b0a7]">Envío</dt>
                   <dd className="font-semibold text-[#17251c] dark:text-[#e8efe9]">Incluido</dd>
                 </div>
+                {wholesaleCents > 0 ? (
+                  <div className="flex justify-between">
+                    <dt className="text-[#66736a] dark:text-[#a4b0a7]">Descuento mayorista ({animals} animales)</dt>
+                    <dd className="font-semibold text-primary">−{formatPEN(wholesaleCents / 100)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
-                  <dt className="text-[#66736a] dark:text-[#a4b0a7]">Base imponible</dt>
-                  <dd className="font-semibold text-[#17251c] dark:text-[#e8efe9]">{formatPEN(estimatedTax.baseCents / 100)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#66736a] dark:text-[#a4b0a7]">IGV 18%</dt>
-                  <dd className="font-semibold text-[#17251c] dark:text-[#e8efe9]">{formatPEN(estimatedTax.igvCents / 100)}</dd>
+                  <dt className="text-[#66736a] dark:text-[#a4b0a7]">IGV</dt>
+                  <dd className="font-semibold text-[#17251c] dark:text-[#e8efe9]">Exonerado</dd>
                 </div>
                 <div className="flex justify-between rounded-lg bg-[#faf8f1] px-3 py-2 text-[13.5px] font-bold dark:bg-muted">
-                  <dt className="text-[#17251c] dark:text-[#e8efe9]">Total a pagar</dt>
-                  <dd className="text-primary">{formatPEN(subtotal + shippingCost)}</dd>
+                  <dt className="text-[#17251c] dark:text-[#e8efe9]">Total del pedido</dt>
+                  <dd className="text-primary">{formatPEN(estimatedTotalCents / 100)}</dd>
+                </div>
+                <div className="flex justify-between pt-1">
+                  <dt className="text-[#66736a] dark:text-[#a4b0a7]">Adelanto (50 %) tras confirmar</dt>
+                  <dd className="font-bold text-[#17251c] dark:text-[#e8efe9]">{formatPEN(paymentSplit.firstCents / 100)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#66736a] dark:text-[#a4b0a7]">Saldo contra entrega</dt>
+                  <dd className="font-semibold text-[#17251c] dark:text-[#e8efe9]">{formatPEN(paymentSplit.secondCents / 100)}</dd>
                 </div>
               </dl>
-              <p className="mt-2 text-[11px] text-[#66736a]">El IGV mostrado es referencial y está pendiente de validación contable. Los cupones se calculan al registrar la solicitud.</p>
-              <label className="mt-3 block text-[12.5px] font-bold">
-                Cupón
-                <input value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase())} maxLength={40} placeholder="Código" className={cn(inputClass, "mt-1.5 font-normal")} />
-              </label>
+              <p className="mt-2 text-[11px] text-[#66736a] dark:text-[#a4b0a7]">{IGV_EXEMPT_LABEL}: venta de animales vivos. El total final se confirma al registrar la solicitud.</p>
+              {animalsToWholesale > 0 && animals > 0 ? (
+                <p className="mt-2 rounded-lg bg-primary/5 px-3 py-2 text-[11.5px] text-[#344054] dark:text-[#a4b0a7]">
+                  Desde {settings.wholesale.minAnimals} animales por pedido descontamos {formatPEN(settings.wholesale.discountPerAnimalCents / 100)} por animal. Te faltan {animalsToWholesale}.
+                </p>
+              ) : null}
             </section>
           </div>
 
@@ -924,7 +941,8 @@ export default function CheckoutPage() {
           <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start" aria-label="Compra protegida">
             {[
               { icon: ShieldCheck, title: "Compra segura y confiable", text: "Tu información está protegida y tus datos se utilizan solo para procesar tu pedido." },
-              { icon: Package, title: "Disponibilidad confirmada", text: "Verificamos tu pedido con el proveedor antes de cobrarte." },
+              { icon: Package, title: "Disponibilidad confirmada", text: "Verificamos tu pedido con el productor antes de cobrarte." },
+              { icon: Wallet, title: "Pago en dos partes", text: "50 % de adelanto al confirmar y 50 % contra entrega." },
               { icon: Truck, title: "Flete incluido", text: "Envío a todo el Perú sin costo adicional." },
               { icon: Leaf, title: "Asesoría personalizada", text: "Te orientamos en tu compra." },
               { icon: HeartHandshake, title: "Proveedores seleccionados", text: "Ovinos y camélidos de los Andes peruanos." },

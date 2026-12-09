@@ -5,10 +5,11 @@ import { orders } from "@/lib/db/schema/orders";
 import { sendConfiguredAdminAlert } from "@/lib/site/alerts";
 import { notifyOrderCustomer } from "@/lib/admin/orders/common";
 import { lockOrderForPatch } from "@/lib/admin/orders/current";
+import { applyBalancePayment } from "@/lib/admin/orders/balance";
 import { applyPaymentChange } from "@/lib/admin/orders/payment";
 import type { OrderPatchInput } from "@/lib/admin/orders/schemas";
 import { applyShipmentChange } from "@/lib/admin/orders/shipment";
-import { sendPaymentResultEmail, sendShipmentEmail } from "@/lib/orders/customer-mail";
+import { sendBalanceReceivedEmail, sendPaymentResultEmail, sendShipmentEmail } from "@/lib/orders/customer-mail";
 import type { LowStockChange, StockShortage } from "@/lib/orders/inventory";
 import { notifyLowStock, notifyStockShortages } from "@/lib/orders/stock-alerts";
 
@@ -18,7 +19,7 @@ interface PatchEffects {
   shortages: StockShortage[];
 }
 
-/** Aplica notas internas, pago o envío; devuelve `null` si el pedido no existe. */
+/** Aplica notas internas, flete, adelanto, saldo o envío; devuelve `null` si el pedido no existe. */
 export async function patchOrder(input: OrderPatchInput, actor: string) {
   const effects: PatchEffects = { paymentStatusChanged: false, lowStock: [], shortages: [] };
   const result = await db.transaction(async (tx) => {
@@ -28,6 +29,14 @@ export async function patchOrder(input: OrderPatchInput, actor: string) {
         .set({ internalNotes: input.internalNotes })
         .where(eq(orders.id, input.id))
         .returning({ id: orders.id, internalNotes: orders.internalNotes });
+      return order ?? null;
+    }
+    if ("logisticsCostCents" in input) {
+      const [order] = await tx
+        .update(orders)
+        .set({ logisticsCostCents: input.logisticsCostCents })
+        .where(eq(orders.id, input.id))
+        .returning({ id: orders.id, logisticsCostCents: orders.logisticsCostCents });
       return order ?? null;
     }
 
@@ -41,6 +50,8 @@ export async function patchOrder(input: OrderPatchInput, actor: string) {
       effects.lowStock = paymentChange.lowStock;
       effects.shortages = paymentChange.shortages;
       change = paymentChange;
+    } else if ("balance" in input) {
+      change = await applyBalancePayment(tx, current, input.id, input.balance);
     } else {
       change = await applyShipmentChange(tx, current, input.id, input.shipment, input.notifyCustomer);
     }
@@ -69,6 +80,7 @@ export async function dispatchPatchEffects(input: OrderPatchInput, effects: Patc
         totalCents: mailed.totalCents,
         paymentStatus: mailed.paymentStatus,
         isSourcingOrder: mailed.sourcingStatus !== null,
+        depositCents: mailed.depositCents,
         accessPath: `/mi-cuenta/pedidos/${mailed.id}`,
       });
     }
@@ -84,6 +96,19 @@ export async function dispatchPatchEffects(input: OrderPatchInput, effects: Patc
         ].filter(Boolean).join("\n"),
       );
     }
+  }
+
+  if (mailed && "balance" in input) {
+    await sendBalanceReceivedEmail({
+      number: mailed.number,
+      buyerName: mailed.buyerName,
+      buyerEmail: mailed.buyerEmail,
+      totalCents: mailed.totalCents,
+      paymentStatus: mailed.paymentStatus,
+      accessPath: `/mi-cuenta/pedidos/${mailed.id}`,
+    });
+    await sendConfiguredAdminAlert("payments", `Saldo cobrado del pedido ${mailed.number}`,
+      `Pedido: ${mailed.number}\nSaldo: ${input.balance.method} · ${input.balance.reference}\nYa puedes pagar el saldo a los productores.`);
   }
 
   if (mailed && "shipment" in input && (input.notifyCustomer || input.shipment.tracking)) {

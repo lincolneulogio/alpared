@@ -8,29 +8,8 @@ import { AdminCard } from "@/components/admin";
 import { adminHref } from "@/lib/admin/navigation";
 import { formatPEN } from "@/lib/currency";
 import { api, readApiError } from "@/lib/http";
-
-type SourcingLine = {
-  id: string;
-  productId: string;
-  productName: string;
-  variantName: string;
-  quantity: number;
-  supplierName: string | null;
-  supplierUnitCostCents: number | null;
-  supplierPurchasedAt: string | null;
-};
-
-type Sourcing = {
-  sourcingStatus: "pendiente" | "confirmado" | null;
-  paymentStatus: string;
-  lines: SourcingLine[];
-  defaults: { productId: string; supplierId: string | null; costPriceCents: number | null }[];
-  suppliers: { id: string; name: string }[];
-};
-
-function sourcingUrl(orderId: string): string {
-  return `admin/orders/${encodeURIComponent(orderId)}/sourcing`;
-}
+import { SupplierPaymentsCard } from "./orders/abastecimiento/SupplierPaymentsCard";
+import { solesInputToCents, sourcingUrl, type Sourcing } from "./orders/abastecimiento/types";
 
 type Draft = { supplierId: string; cost: string };
 
@@ -43,12 +22,6 @@ function initialDrafts(data: Sourcing): Record<string, Draft> {
     const cost = fallback?.costPriceCents ? (fallback.costPriceCents / 100).toFixed(2) : "";
     return [line.id, { supplierId, cost }];
   }));
-}
-
-function costToCents(value: string): number | null {
-  const amount = Number(value.replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return Math.round(amount * 100);
 }
 
 export function AbastecimientoPedido({ orderId }: { orderId: string }) {
@@ -71,18 +44,24 @@ export function AbastecimientoPedido({ orderId }: { orderId: string }) {
 
   return data.sourcingStatus === "pendiente"
     ? <ConfirmSourcingForm key={data.lines.map((line) => line.id).join()} orderId={orderId} data={data} onConfirmed={onChanged} />
-    : <SupplierPurchases orderId={orderId} data={data} onChanged={onChanged} />;
+    : <SupplierPaymentsCard orderId={orderId} data={data} onChanged={onChanged} />;
 }
 
 function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; data: Sourcing; onConfirmed: () => Promise<void> }) {
+  const animals = data.lines.reduce((sum, line) => sum + line.quantity, 0);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() => initialDrafts(data));
+  const [logistics, setLogistics] = useState(() => ((animals * data.logisticsPerAnimalCents) / 100).toFixed(2));
   const [verified, setVerified] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const update = (itemId: string, patch: Partial<Draft>) =>
     setDrafts((current) => ({ ...current, [itemId]: { ...current[itemId], ...patch } }));
-  const complete = data.lines.length > 0 && data.lines.every((line) => drafts[line.id]?.supplierId && costToCents(drafts[line.id]?.cost ?? "") !== null);
+  const costOf = (itemId: string) => solesInputToCents(drafts[itemId]?.cost ?? "");
+  const complete = data.lines.length > 0 && data.lines.every((line) => drafts[line.id]?.supplierId && costOf(line.id) !== null);
+  const logisticsCents = solesInputToCents(logistics, { allowZero: true });
+  const supplierTotal = data.lines.reduce((sum, line) => sum + (costOf(line.id) ?? 0) * line.quantity, 0);
+  const contribution = data.totalCents - supplierTotal - (logisticsCents ?? 0);
 
   async function submit() {
     setSaving(true); setError("");
@@ -92,8 +71,9 @@ function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; 
           lines: data.lines.map((line) => ({
             itemId: line.id,
             supplierId: drafts[line.id].supplierId,
-            unitCostCents: costToCents(drafts[line.id].cost),
+            unitCostCents: costOf(line.id),
           })),
+          ...(logisticsCents === null ? {} : { logisticsCostCents: logisticsCents }),
         },
       });
       await onConfirmed();
@@ -103,66 +83,44 @@ function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; 
   }
 
   return (
-    <AdminCard title="Abastecimiento con proveedores">
+    <AdminCard title="Confirmar con los productores">
       {error ? <p role="alert" className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
-      <p className="mb-3 text-sm text-muted-foreground">Confirma con cada proveedor la cantidad, variante, costo y entrega. El proveedor y el costo se proponen desde la ficha del catálogo; ajústalos si el proveedor acordó otro.</p>
+      <p className="mb-3 text-sm text-muted-foreground">Verifica con cada productor que aún tiene los animales, la cantidad y el precio. El productor y el costo se proponen desde la ficha del catálogo; ajústalos si acordaron otro.</p>
       {data.suppliers.length === 0 ? (
-        <p className="mb-3 text-sm">No hay proveedores activos. Regístralos en <Link href={adminHref("/proveedores")} className="underline">Proveedores</Link>.</p>
+        <p className="mb-3 text-sm">No hay productores activos. Regístralos en <Link href={adminHref("/proveedores")} className="underline">Proveedores</Link>.</p>
       ) : null}
       <ul className="space-y-4">
         {data.lines.map((line) => (
           <li key={line.id} className="text-sm">
-            <p className="font-bold">{line.productName}{line.variantName ? ` · ${line.variantName}` : ""} · {line.quantity} unidades</p>
+            <p className="font-bold">{line.productName}{line.variantName ? ` · ${line.variantName}` : ""} · {line.quantity} animales</p>
             <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_10rem]">
               <label className="block">
-                <span className="sr-only">Proveedor</span>
+                <span className="sr-only">Productor</span>
                 <select value={drafts[line.id]?.supplierId ?? ""} onChange={(event) => update(line.id, { supplierId: event.target.value })} className="w-full rounded border p-2 dark:bg-input">
-                  <option value="">Selecciona un proveedor</option>
+                  <option value="">Selecciona un productor</option>
                   {data.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
                 </select>
               </label>
               <label className="block">
-                <span className="sr-only">Costo unitario (S/)</span>
-                <input inputMode="decimal" placeholder="Costo unitario S/" value={drafts[line.id]?.cost ?? ""} onChange={(event) => update(line.id, { cost: event.target.value })} className="w-full rounded border p-2 dark:bg-input" />
+                <span className="sr-only">Precio del productor por animal (S/)</span>
+                <input inputMode="decimal" placeholder="Precio por animal S/" value={drafts[line.id]?.cost ?? ""} onChange={(event) => update(line.id, { cost: event.target.value })} className="w-full rounded border p-2 dark:bg-input" />
               </label>
             </div>
           </li>
         ))}
       </ul>
-      <label className="mt-4 flex gap-2 text-sm"><input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} /> Confirmé con los proveedores cada línea y acepto el total del pedido sin cambios.</label>
-      <button type="button" disabled={saving || !verified || !complete} onClick={() => void submit()} className="mt-3 rounded bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar disponibilidad y total</button>
-    </AdminCard>
-  );
-}
-
-function SupplierPurchases({ orderId, data, onChanged }: { orderId: string; data: Sourcing; onChanged: () => Promise<void> }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function markPurchased(itemId: string) {
-    setSaving(true); setError("");
-    try {
-      await api.patch(sourcingUrl(orderId), { json: { itemId } });
-      await onChanged();
-    } catch (cause) {
-      setError(await readApiError(cause, "No se pudo registrar la compra al proveedor."));
-    } finally { setSaving(false); }
-  }
-
-  return (
-    <AdminCard title="Abastecimiento con proveedores">
-      {error ? <p role="alert" className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
-      <ul className="space-y-3">
-        {data.lines.map((line) => (
-          <li key={line.id} className="text-sm">
-            <p className="font-bold">{line.productName}{line.variantName ? ` · ${line.variantName}` : ""} · {line.quantity}</p>
-            <p>{line.supplierName} · Costo acordado: {line.supplierUnitCostCents === null ? "No registrado" : formatPEN(line.supplierUnitCostCents / 100)} por unidad</p>
-            {line.supplierPurchasedAt ? <p>Compra registrada: {new Date(line.supplierPurchasedAt).toLocaleString("es-PE")}</p> : data.paymentStatus === "confirmado" ? (
-              <button disabled={saving} onClick={() => void markPurchased(line.id)} className="mt-1 rounded border px-3 py-1 font-bold disabled:opacity-50">Registrar compra al proveedor</button>
-            ) : <p className="text-muted-foreground">Compra pendiente: espera la confirmación del pago.</p>}
-          </li>
-        ))}
-      </ul>
+      <label className="mt-4 block text-sm font-bold">
+        Flete y SENASA estimados del lote (S/)
+        <input inputMode="decimal" value={logistics} onChange={(event) => setLogistics(event.target.value)} aria-invalid={logisticsCents === null} className="mt-1 w-full rounded border p-2 font-normal dark:bg-input sm:w-48" />
+        <span className="mt-1 block text-[12px] font-normal text-muted-foreground">Propuesto: {formatPEN(data.logisticsPerAnimalCents / 100)} por animal. Podrás corregirlo con el costo real.</span>
+      </label>
+      {complete ? (
+        <p className={`mt-3 rounded-lg p-2 text-sm ${contribution > 0 ? "bg-primary/5" : "bg-red-50 text-red-700"}`}>
+          Venta {formatPEN(data.totalCents / 100)} − productores {formatPEN(supplierTotal / 100)} − flete {formatPEN((logisticsCents ?? 0) / 100)} = <strong>margen de contribución {formatPEN(contribution / 100)}</strong>
+        </p>
+      ) : null}
+      <label className="mt-4 flex gap-2 text-sm"><input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} /> Confirmé con los productores cada línea y acepto el total del pedido sin cambios.</label>
+      <button type="button" disabled={saving || !verified || !complete || logisticsCents === null} onClick={() => void submit()} className="mt-3 rounded bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar y habilitar el adelanto</button>
     </AdminCard>
   );
 }

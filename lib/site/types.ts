@@ -1,4 +1,6 @@
 import type { CatalogProduct } from "@/components/catalog/data";
+import { DEFAULT_WHOLESALE_POLICY, type WholesalePolicy } from "@/lib/checkout/wholesale";
+import type { FinanceSettings } from "@/lib/finance/settings";
 
 import presentationCopy from "./presentation-copy.json";
 
@@ -43,6 +45,13 @@ export interface StoreSettings {
   /** Ubicación anterior de los testimonios; ahora viven en SiteContent. */
   testimonials?: Testimonial[];
   whatsappMessages?: { greeting: string; product: string; general: string };
+  /** Descuento mayorista por animal (público: lo ve el comprador). */
+  wholesale: WholesalePolicy;
+  /**
+   * Parámetros financieros privados. Solo los leen y escriben
+   * `lib/finance/store.ts`; nunca viajan en el snapshot del sitio.
+   */
+  finance?: FinanceSettings;
 }
 
 export interface Testimonial {
@@ -138,7 +147,7 @@ export interface SiteSnapshot {
   featuredProducts: CatalogProduct[];
 }
 
-export type PublicStoreSettings = Omit<StoreSettings, "mailAlerts" | "notificationEmail">;
+export type PublicStoreSettings = Omit<StoreSettings, "mailAlerts" | "notificationEmail" | "finance">;
 export type PublicSiteSnapshot = Omit<SiteSnapshot, "settings"> & { settings: PublicStoreSettings };
 
 export const DEFAULT_SHIPPING_ZONES: ShippingZone[] = [
@@ -175,6 +184,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   facturaSeries: "F001",
   mailAlerts: { orders: true, payments: true, stock: false },
   notificationEmail: "notificaciones@alpared.pe",
+  wholesale: DEFAULT_WHOLESALE_POLICY,
 };
 
 /**

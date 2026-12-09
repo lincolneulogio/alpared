@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { after } from "next/server";
 import { ulid } from "ulid";
 import { z } from "zod";
@@ -7,12 +7,12 @@ import { z } from "zod";
 import { requireCustomerSession } from "@/app/api/account/auth";
 import { db } from "@/lib/db";
 import { categories, productVariants, products } from "@/lib/db/schema/catalog";
-import { coupons } from "@/lib/db/schema/commerce";
 import { orderItems, orders } from "@/lib/db/schema/orders";
 import { userNotifications, userPrefs } from "@/lib/db/schema/account";
 import { formatPEN, solesFromCents } from "@/lib/currency";
-import { couponDiscountCents } from "@/lib/checkout/coupons";
-import { splitInclusiveIgv } from "@/lib/checkout/tax";
+import { exemptTaxSplit } from "@/lib/checkout/tax";
+import { totalAnimals, wholesaleDiscountCents } from "@/lib/checkout/wholesale";
+import { depositCentsFor } from "@/lib/orders/payment-plan";
 import { orderQuantityRange } from "@/lib/checkout/stock-policy";
 import { isValidUbigeo } from "@/lib/geo/ubigeo";
 import { getStoreSettings } from "@/lib/site/queries";
@@ -91,14 +91,13 @@ const orderInput = z
       ),
     payment: z.enum(["yape", "transferencia", "efectivo", "tarjeta"]),
     paymentReference: z.string().trim().max(120).optional().default(""),
-    couponCode: z.string().trim().max(40).optional().default(""),
     acceptedTerms: z.literal(true),
   })
   .strict();
 
 class UnavailableProductError extends Error {}
 class QuantityOutOfRangeError extends Error {}
-class CouponError extends Error {}
+class EmptyTotalError extends Error {}
 
 function formatOrderDate(date: Date) {
   return date.toLocaleString("es-PE", {
@@ -132,7 +131,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "La entrega se coordina en la dirección indicada." }, { status: 400 });
   }
   if (input.payment === "efectivo") {
-    return Response.json({ error: "El pago debe realizarse antes de la compra al proveedor. Elige otro método." }, { status: 400 });
+    return Response.json({ error: "El adelanto debe pagarse antes de la compra al productor. Elige otro método." }, { status: 400 });
   }
   if (input.paymentReference) {
     return Response.json({ error: "No realices el pago hasta que confirmemos la disponibilidad." }, { status: 400 });
@@ -212,35 +211,16 @@ export async function POST(request: Request) {
         };
       });
       const subtotalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
-      let discountCents = 0;
-      let appliedCoupon: string | null = null;
-      const couponCode = input.couponCode.trim().toUpperCase();
-      if (couponCode) {
-        const [coupon] = await tx
-          .select()
-          .from(coupons)
-          .where(sql`upper(${coupons.code}) = ${couponCode}`)
-          .for("update")
-          .limit(1);
-        if (!coupon || !coupon.active || (coupon.expiresAt && coupon.expiresAt.getTime() < createdAt.getTime())) {
-          throw new CouponError("El cupón no está disponible.");
-        }
-        if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses) {
-          throw new CouponError("El cupón ya alcanzó su límite de usos.");
-        }
-        discountCents = couponDiscountCents(subtotalCents, {
-          kind: coupon.kind === "fixed" ? "fixed" : "percent",
-          value: coupon.value,
-          minSubtotalCents: coupon.minSubtotalCents,
-        });
-        if (discountCents === 0) throw new CouponError("El cupón no aplica a este subtotal.");
-        await tx.update(coupons).set({ usedCount: coupon.usedCount + 1 }).where(eq(coupons.id, coupon.id));
-        appliedCoupon = coupon.code;
-      }
+      // Descuento mayorista automático (S/ 8 por animal desde 600 animales, configurable).
+      const animals = totalAnimals(lines);
+      const discountCents = wholesaleDiscountCents(animals, subtotalCents, settings.wholesale);
       const shippingCents = 0;
       const totalCents = subtotalCents - discountCents + shippingCents;
-      if (totalCents <= 0) throw new CouponError("El total del pedido debe ser mayor que cero.");
-      const tax = splitInclusiveIgv(totalCents);
+      if (totalCents <= 0) throw new EmptyTotalError();
+      // Animales vivos: venta exonerada de IGV.
+      const tax = exemptTaxSplit(totalCents);
+      // 50 % de adelanto al confirmar; el saldo se paga contra entrega.
+      const depositCents = depositCentsFor(totalCents);
 
       await tx.insert(orders).values({
         id,
@@ -268,7 +248,8 @@ export async function POST(request: Request) {
         acceptedTerms: true,
         subtotalCents,
         discountCents,
-        couponCode: appliedCoupon,
+        couponCode: null,
+        depositCents,
         shippingCents,
         taxBaseCents: tax.baseCents,
         igvCents: tax.igvCents,
@@ -289,7 +270,7 @@ export async function POST(request: Request) {
             userId,
             orderId: id,
             title: "Pedido recibido",
-            text: `Recibimos tu solicitud ${number}. Confirmaremos la disponibilidad con el proveedor antes de habilitar el pago.`,
+            text: `Recibimos tu solicitud ${number}. Confirmaremos la disponibilidad con el productor antes de habilitar el adelanto del 50 %.`,
             type: "pedidos",
           });
         }
@@ -354,6 +335,9 @@ export async function POST(request: Request) {
         taxBase: solesFromCents(tax.baseCents),
         igv: solesFromCents(tax.igvCents),
         total: solesFromCents(totalCents),
+        deposit: solesFromCents(depositCents),
+        balance: solesFromCents(totalCents - depositCents),
+        animals,
         amountCents: totalCents,
         buyer: input.buyer,
         shipping: input.shipping,
@@ -391,6 +375,7 @@ export async function POST(request: Request) {
         buyerEmail: order.buyer.email,
         totalCents: order.amountCents,
         paymentStatus: order.paymentStatus,
+        depositCents: Math.round(order.deposit * 100),
         accessPath: `/mi-cuenta/pedidos/${encodeURIComponent(order.id)}`,
       });
     });
@@ -414,8 +399,8 @@ export async function POST(request: Request) {
     if (error instanceof QuantityOutOfRangeError) {
       return Response.json({ error: error.message }, { status: 409 });
     }
-    if (error instanceof CouponError) {
-      return Response.json({ error: error.message }, { status: 400 });
+    if (error instanceof EmptyTotalError) {
+      return Response.json({ error: "El total del pedido debe ser mayor que cero." }, { status: 400 });
     }
     throw error;
   }

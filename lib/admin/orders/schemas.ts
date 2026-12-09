@@ -17,7 +17,15 @@ export const shipmentInput = z.object({
   status: z.enum(["pendiente", "preparando", "en-ruta", "entregado", "incidencia"]),
 }).strict();
 
+/** Saldo contra entrega: se cobra al entregar (efectivo, Yape o transferencia). */
+export const balanceInput = z.object({
+  method: z.enum(["efectivo", "yape", "transferencia"]),
+  reference: z.string().trim().min(1).max(120),
+}).strict();
+
 export const orderPatchInput = z.union([
+  z.object({ id: z.string().min(1), balance: balanceInput }).strict(),
+  z.object({ id: z.string().min(1), logisticsCostCents: z.number().int().min(0).max(1_000_000_000).nullable() }).strict(),
   z.object({ id: z.string().min(1), payment: paymentInput }).strict(),
   z.object({ id: z.string().min(1), shipment: shipmentInput, notifyCustomer: z.boolean().default(false) }).strict(),
   z.object({ id: z.string().min(1), internalNotes: z.string().trim().max(5000) }).strict(),
@@ -34,5 +42,6 @@ export const STATUS_LABEL: Record<z.infer<typeof statusInput>["status"], string>
 
 export type OrderPatchInput = z.infer<typeof orderPatchInput>;
 export type PaymentInput = z.infer<typeof paymentInput>;
+export type BalanceInput = z.infer<typeof balanceInput>;
 export type ShipmentInput = z.infer<typeof shipmentInput>;
 export type StatusInput = z.infer<typeof statusInput>;

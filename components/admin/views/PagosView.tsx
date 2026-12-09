@@ -39,7 +39,7 @@ export function PagosView() {
         <FilterSelect label="Filtrar pagos" value={filter} onChange={(value) => void setFilter(value)} options={PAY_LABEL} />
         <GhostButton
           className="px-3 py-2 text-[12px]"
-          onClick={() => downloadExcel("pagos", ["Pedido", "Cliente", "Método", "Monto", "Referencia", "Estado"], rows.map((order) => [`#${order.number}`, order.buyerName, order.payment, order.total, order.paymentReference ?? "", order.paymentStatus]))}
+          onClick={() => downloadExcel("pagos", ["Pedido", "Cliente", "Método", "Monto", "Referencia", "Estado"], rows.map((order) => [`#${order.number}`, order.buyerName, order.payment, order.deposit ?? order.total, order.paymentReference ?? "", order.paymentStatus]))}
         >
           <Download size={13} /> Exportar
         </GhostButton>
@@ -47,7 +47,7 @@ export function PagosView() {
 
       <AdminCard title={`Pagos (${rows.length})`}>
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">
-          La revisión y confirmación de pagos es manual. Guardar una referencia no confirma el pago.
+          Aquí se verifica el adelanto del 50 % (o el pago total en pedidos antiguos). El saldo contra entrega se registra en el detalle del pedido. Guardar una referencia no confirma el pago.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-[12.5px]">

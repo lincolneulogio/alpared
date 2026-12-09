@@ -115,6 +115,10 @@ export const settingsInput = z.object({
   notificationEmail: z.string().trim().email().max(254),
   testimonials: z.array(testimonialInput).max(20).optional(),
   whatsappMessages: whatsappMessagesInput.optional(),
+  wholesale: z.object({
+    minAnimals: z.number().int().min(0).max(1_000_000),
+    discountPerAnimalCents: z.number().int().min(0).max(10_000_000),
+  }).strict(),
 }).strict().refine(
   (settings) => Object.values(settings.paymentMethods).some(Boolean),
   { message: "Debe quedar habilitado al menos un método de pago", path: ["paymentMethods"] },

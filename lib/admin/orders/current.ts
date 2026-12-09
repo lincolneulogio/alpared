@@ -18,7 +18,10 @@ export async function lockOrderForPatch(tx: DbTransaction, orderId: string) {
       sourcingStatus: orders.sourcingStatus,
       cardAttemptStatus: orders.cardAttemptStatus,
       paymentMethod: orders.paymentMethod,
-      couponCode: orders.couponCode,
+      depositCents: orders.depositCents,
+      balanceStatus: orders.balanceStatus,
+      balanceReference: orders.balanceReference,
+      totalCents: orders.totalCents,
     })
     .from(orders)
     .where(eq(orders.id, orderId))

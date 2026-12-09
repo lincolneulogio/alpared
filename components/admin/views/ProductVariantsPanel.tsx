@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 
 import { AdminCard } from "@/components/admin";
@@ -9,7 +8,6 @@ import { VariantForm } from "@/components/admin/views/catalog/VariantForm";
 import { VariantTable } from "@/components/admin/views/catalog/VariantTable";
 import { errorMessage, jsonInit, noStore, requestJson } from "@/lib/admin/client-request";
 import { EMPTY_DRAFT, draftError, type ProductVariantRow, type VariantDraft } from "@/components/admin/views/catalog/variants";
-import { adminHref } from "@/lib/admin/navigation";
 import { centsFromSoles } from "@/lib/currency";
 
 export type { ProductVariantRow } from "@/components/admin/views/catalog/variants";
@@ -99,8 +97,8 @@ export function ProductVariantsPanel({ productId, onSellableChange }: ProductVar
   return (
     <AdminCard title={`Variantes (${variants.length})`}>
       <p className="mb-4 text-[12.5px] text-[#66736a] dark:text-muted-foreground">
-        Si hay variantes activas, la tienda vende y descuenta ese stock. El precio se escribe en soles.
-        Los ajustes posteriores se hacen en <Link href={adminHref("/inventario")} className="font-bold text-primary hover:underline">Inventario</Link>.
+        El precio se escribe en soles. La cantidad es la que ofrece el productor (0 = sin tope);
+        se vende bajo pedido y la disponibilidad real se confirma con el productor antes del adelanto.
       </p>
       {error ? <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
       <VariantForm draft={draft} busy={busy} onChange={setDraft} onSubmit={(event) => void createVariant(event)} />

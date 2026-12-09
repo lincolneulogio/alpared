@@ -3,7 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowRight, ClipboardList, ExternalLink, Moon, Plus, Shapes, Sun, Warehouse, type LucideIcon } from "lucide-react";
+import { ArrowRight, ClipboardList, ExternalLink, Moon, Plus, Calculator, Shapes, Sun, type LucideIcon } from "lucide-react";
 
 import {
   CommandDialog,
@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/command";
 import { adminHref } from "@/lib/admin/navigation";
 import { useAdminAccess } from "./AdminAccessProvider";
-import { CategoryResults, LowStockResults, OrderResults, ProductResults } from "./command-palette/PaletteResults";
+import { CategoryResults, OrderResults, ProductResults } from "./command-palette/PaletteResults";
 import { usePaletteData } from "./command-palette/usePaletteData";
 import { useVisibleAdminSections } from "./useAdminNavigation";
 
@@ -37,7 +37,7 @@ export function AdminCommandPalette({ open, onOpenChange }: { open: boolean; onO
   const isDark = resolvedTheme === "dark";
   const { can } = useAdminAccess();
   const sections = useVisibleAdminSections();
-  const { orders, products, categories, lowStock } = usePaletteData(open);
+  const { orders, products, categories } = usePaletteData(open);
 
   // Atajo de teclado global: Cmd + K / Ctrl + K
   useEffect(() => {
@@ -62,7 +62,7 @@ export function AdminCommandPalette({ open, onOpenChange }: { open: boolean; onO
     { label: "Ver todos los pedidos", href: adminHref("/pedidos"), icon: ClipboardList, shortcut: "G P", allowed: can({ module: "orders" }) },
     { label: "Crear nuevo artículo", href: adminHref("/proveedores"), icon: Plus, shortcut: "N P", allowed: can({ module: "suppliers" }) && can({ module: "products" }) },
     { label: "Crear nueva categoría", href: `${adminHref("/categorias")}?action=new`, icon: Shapes, shortcut: "N C", allowed: can({ module: "categories" }) },
-    { label: "Revisar inventario y alertas de stock", href: adminHref("/inventario"), icon: Warehouse, shortcut: "G I", allowed: can({ module: "inventory" }) },
+    { label: "Ver finanzas y punto de equilibrio", href: adminHref("/finanzas"), icon: Calculator, shortcut: "G F", allowed: can({ module: "finance" }) },
   ];
 
   return (
@@ -92,7 +92,6 @@ export function AdminCommandPalette({ open, onOpenChange }: { open: boolean; onO
         <OrderResults orders={orders} go={go} />
         <ProductResults products={products} go={go} />
         <CategoryResults categories={categories} go={go} />
-        <LowStockResults products={lowStock} go={go} />
 
         <CommandSeparator />
         <CommandGroup heading="Módulos y Navegación">

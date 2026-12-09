@@ -59,8 +59,8 @@ describe("transiciones de abastecimiento", () => {
   it("registra la compra solo tras el pago y una única vez", () => {
     const paid = { status: "confirmado", paymentStatus: "confirmado", sourcingStatus: "confirmado" as const };
     expect(() => assertCanRegisterPurchase(paid, { supplierId: "s1", supplierPurchasedAt: null })).not.toThrow();
-    expect(() => assertCanRegisterPurchase(paid, { supplierId: "s1", supplierPurchasedAt: new Date() })).toThrow("ya está registrada");
+    expect(() => assertCanRegisterPurchase(paid, { supplierId: "s1", supplierPurchasedAt: new Date() })).toThrow("ya está registrado");
     expect(() => assertCanRegisterPurchase(paid, { supplierId: null, supplierPurchasedAt: null })).toThrow("proveedor");
-    expect(() => assertCanRegisterPurchase({ ...paid, paymentStatus: "pendiente" }, { supplierId: "s1", supplierPurchasedAt: null })).toThrow("pago");
+    expect(() => assertCanRegisterPurchase({ ...paid, paymentStatus: "pendiente" }, { supplierId: "s1", supplierPurchasedAt: null })).toThrow("adelanto del cliente");
   });
 });

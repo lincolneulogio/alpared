@@ -1,8 +1,7 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { ulid } from "ulid";
 
 import { userNotifications, userPrefs } from "@/lib/db/schema/account";
-import { coupons } from "@/lib/db/schema/commerce";
 import { orderItems } from "@/lib/db/schema/orders";
 import { InsufficientStockError } from "@/lib/orders/inventory";
 import { OrderOperationError } from "@/lib/orders/order-rules";
@@ -22,13 +21,7 @@ export function orderErrorResponse(error: unknown): Response | null {
 export async function assertSupplierPurchasesRecorded(tx: DbTransaction, orderId: string): Promise<void> {
   const [unrecorded] = await tx.select({ id: orderItems.id }).from(orderItems)
     .where(and(eq(orderItems.orderId, orderId), isNull(orderItems.supplierPurchasedAt))).limit(1);
-  if (unrecorded) throw new OrderOperationError("Registra la compra de todas las líneas al proveedor antes de enviar el pedido.", 409);
-}
-
-export async function releaseCoupon(tx: DbTransaction, couponCode: string | null): Promise<void> {
-  if (!couponCode) return;
-  await tx.update(coupons).set({ usedCount: sql`greatest(${coupons.usedCount} - 1, 0)` })
-    .where(sql`upper(${coupons.code}) = upper(${couponCode})`);
+  if (unrecorded) throw new OrderOperationError("Registra el anticipo al productor de todas las líneas antes de enviar el pedido.", 409);
 }
 
 /** Crea la notificación en la cuenta del cliente, salvo que haya desactivado los avisos de estado. */

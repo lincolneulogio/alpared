@@ -169,7 +169,7 @@ export default function ConfirmacionPage() {
           slot="Checkout"
           crumbs={[{ label: "Inicio", href: "/" }, { label: "Confirmación de pedido" }]}
           title="¡Recibimos tu pedido!"
-          subtitle={paymentConfirmed ? "Tu pedido quedó registrado y el pago está confirmado." : order.sourcingStatus === "pendiente" ? "Tu solicitud quedó registrada. Confirmaremos disponibilidad y total antes del pago." : "Tu pedido quedó registrado. Revisa el estado desde tu cuenta."}
+          subtitle={paymentConfirmed ? "Tu pedido quedó registrado y el pago está confirmado." : order.sourcingStatus === "pendiente" ? "Tu solicitud quedó registrada. Confirmaremos la disponibilidad con el productor antes de pedirte el adelanto del 50 %." : "Tu pedido quedó registrado. Revisa el estado desde tu cuenta."}
         />
 
         <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_340px]">
@@ -191,7 +191,7 @@ export default function ConfirmacionPage() {
                 <div>
                   <h2 className="font-heading text-[20px] font-bold text-[#17251c] dark:text-[#e8efe9]">¡Pedido recibido!</h2>
                   <p className="text-[12.5px] text-[#66736a] dark:text-[#a4b0a7]">
-                    {paymentConfirmed ? "Hemos recibido tu pedido y el pago fue confirmado." : order.sourcingStatus === "pendiente" ? "Confirmaremos la disponibilidad con nuestros proveedores. No realices el pago todavía." : "Hemos recibido tu pedido. El pago queda pendiente de confirmación."}
+                    {paymentConfirmed ? "Hemos recibido tu pedido y el pago fue confirmado." : order.sourcingStatus === "pendiente" ? "Confirmaremos la disponibilidad con los productores. No realices ningún pago todavía: después pagarás un adelanto del 50 % y el saldo contra entrega." : "Hemos recibido tu pedido. El pago queda pendiente de confirmación."}
                   </p>
                   <p className="mt-2 text-[12.5px] text-[#66736a] dark:text-[#a4b0a7]">
                     Puedes revisar el estado en <Link href={`/mi-cuenta/pedidos/${order.id}`} className="font-bold text-primary underline">Mi cuenta</Link>.
@@ -280,8 +280,8 @@ export default function ConfirmacionPage() {
               <ol className="mt-4 space-y-0">
                 {[
                   { icon: Check, title: "Pedido recibido", text: `${order.date}. Hemos registrado tu pedido.`, done: true },
-                  { icon: CreditCard, title: paymentConfirmed ? "Pago confirmado" : order.sourcingStatus === "pendiente" ? "Confirmando disponibilidad" : order.paymentStatus === "rechazado" ? "Pago rechazado" : order.paymentStatus === "reembolso" ? "Pago reembolsado" : "Pago pendiente", text: paymentConfirmed ? "El pago de tu pedido fue confirmado." : order.sourcingStatus === "pendiente" ? "Te avisaremos cuando puedas pagar." : "Revisa las instrucciones de pago en Mi cuenta.", done: paymentConfirmed, current: !paymentConfirmed && order.paymentStatus === "pendiente" },
-                  { icon: Box, title: "Preparando tu envío", text: "Comenzaremos a preparar tus artículos después de validar el pago." },
+                  { icon: CreditCard, title: paymentConfirmed ? "Pago confirmado" : order.sourcingStatus === "pendiente" ? "Confirmando disponibilidad" : order.paymentStatus === "rechazado" ? "Pago rechazado" : order.paymentStatus === "reembolso" ? "Pago reembolsado" : "Pago pendiente", text: paymentConfirmed ? "El pago de tu pedido fue confirmado." : order.sourcingStatus === "pendiente" ? "Te avisaremos cuando puedas pagar el adelanto del 50 %." : "Revisa las instrucciones de pago en Mi cuenta.", done: paymentConfirmed, current: !paymentConfirmed && order.paymentStatus === "pendiente" },
+                  { icon: Box, title: "Preparando tu envío", text: "Compramos tus animales al productor y preparamos la documentación sanitaria tras validar el adelanto." },
                   { icon: Truck, title: "En camino", text: "Te notificaremos cuando tu pedido sea emitido." },
                   { icon: PackageCheck, title: "Entregado", text: "Tu pedido llegará a la dirección indicada." },
                 ].map(({ icon: Icon, title, text, done, current }, i) => (

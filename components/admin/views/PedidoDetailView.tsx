@@ -12,6 +12,8 @@ import { adminHref } from "@/lib/admin/navigation";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { AbastecimientoPedido } from "./AbastecimientoPedido";
 import { CustomerCard } from "./orders/detalle/CustomerCard";
+import { CustomerPaymentsCard } from "./orders/detalle/CustomerPaymentsCard";
+import { OrderStageCard } from "./orders/detalle/OrderStageCard";
 import { InternalNotesCard } from "./orders/detalle/InternalNotesCard";
 import { OrderSummaryCard } from "./orders/detalle/OrderSummaryCard";
 
@@ -69,6 +71,8 @@ export function PedidoDetailView({ orderId }: { orderId: string }) {
         </div>
 
         <div className="space-y-5">
+          <OrderStageCard order={order} />
+          <CustomerPaymentsCard order={order} />
           <AdminCard title="Estado del pedido">
             <p><StatusBadge status={order.status} /></p>
             <div className="mt-3">

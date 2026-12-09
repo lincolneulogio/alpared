@@ -10,8 +10,7 @@ import { userNotifications } from "@/lib/db/schema/account";
 import { orders } from "@/lib/db/schema/orders";
 import { logger } from "@/lib/logger";
 import { sendPaymentResultEmail } from "@/lib/orders/customer-mail";
-import { commitOrderInventory } from "@/lib/orders/inventory";
-import { minStockOf, notifyLowStock, notifyStockShortages } from "@/lib/orders/stock-alerts";
+import { firstChargeCents } from "@/lib/orders/payment-plan";
 import { getCulqiChargeForReconciliation } from "@/lib/payments/culqi";
 
 const input = z.object({ chargeId: z.string().trim().regex(/^chr_(test|live)_[a-zA-Z0-9]+$/).max(80) }).strict();
@@ -41,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     return Response.json({ error: "No se pudo verificar un cargo exitoso y sin reembolsos en Culqi. El pedido permanece bloqueado." }, { status: 409 });
   }
-  if (charge.metadata.order_id !== id || charge.amount !== order.totalCents) {
+  if (charge.metadata.order_id !== id || charge.amount !== firstChargeCents(order)) {
     return Response.json({ error: "El cargo no corresponde a este pedido o su importe no coincide." }, { status: 409 });
   }
 
@@ -51,12 +50,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (current.paymentStatus === "confirmado" && current.culqiChargeId === charge.id) return { alreadyConfirmed: true } as const;
     if (current.sourcingStatus !== "confirmado" || current.paymentMethod !== "tarjeta" ||
         current.paymentStatus !== "pendiente" || current.status !== "pendiente" || !current.cardAttemptStatus ||
-        current.totalCents !== charge.amount) {
+        firstChargeCents(current) !== charge.amount) {
       return { error: "El pedido cambió durante la conciliación.", status: 409 } as const;
     }
-    const stock = await commitOrderInventory(tx, id, session.user.name || session.user.email, await minStockOf(tx), {
-      allowShortage: true,
-    });
     await tx.update(orders).set({
       paymentStatus: "confirmado", paymentReference: charge.id, culqiChargeId: charge.id,
       paidAt: new Date(), status: "confirmado", cardAttemptStatus: null,
@@ -68,24 +64,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     if (current.userId) await tx.insert(userNotifications).values({
       id: ulid(), userId: current.userId, orderId: id, title: "Pago confirmado",
-      text: `Confirmamos el pago de tu pedido ${current.number}.`,
+      text: `Confirmamos el ${current.depositCents === null ? "pago" : "adelanto"} de tu pedido ${current.number}.`,
       type: "pedidos", href: `/mi-cuenta/pedidos/${id}`,
     });
-    return { order: current, stock } as const;
+    return { order: current } as const;
   });
   if ("error" in result) return Response.json({ error: result.error }, { status: result.status });
   if ("order" in result && result.order) {
     const confirmedOrder = result.order;
-    const stock = result.stock;
-    after(async () => {
-      await notifyLowStock(stock.lowStock);
-      await notifyStockShortages(confirmedOrder.number, stock.shortages);
-    });
     after(async () => sendPaymentResultEmail({
       number: confirmedOrder.number, buyerName: confirmedOrder.buyerName,
       buyerEmail: confirmedOrder.buyerEmail, totalCents: confirmedOrder.totalCents,
       paymentStatus: "confirmado", accessPath: `/mi-cuenta/pedidos/${id}`,
-      isSourcingOrder: true,
+      isSourcingOrder: true, depositCents: confirmedOrder.depositCents,
     }));
   }
   return Response.json({ ok: true });

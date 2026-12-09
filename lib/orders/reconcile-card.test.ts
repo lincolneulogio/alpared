@@ -50,8 +50,8 @@ const params = { params: Promise.resolve({ id: "order" }) };
 beforeEach(() => {
   state.authorization = true;
   state.order = { id: "order", number: "#123", sourcingStatus: "confirmado", paymentMethod: "tarjeta",
-    status: "pendiente", paymentStatus: "pendiente", cardAttemptStatus: "revision", totalCents: 7000000, userId: "customer" };
-  state.charge = { id: "chr_test_123", amount: 7000000, metadata: { order_id: "order" } };
+    status: "pendiente", paymentStatus: "pendiente", cardAttemptStatus: "revision", totalCents: 7000000, depositCents: 3500000, userId: "customer" };
+  state.charge = { id: "chr_test_123", amount: 3500000, metadata: { order_id: "order" } };
   state.updates = []; state.entries = [];
   state.verify.mockReset().mockImplementation(async () => state.charge);
   state.fiscal.mockReset();
@@ -67,7 +67,8 @@ describe("conciliación de cargos", () => {
   });
 
   it.each([
-    ["otro pedido", { id: "chr_test_123", amount: 7000000, metadata: { order_id: "other" } }],
+    ["otro pedido", { id: "chr_test_123", amount: 3500000, metadata: { order_id: "other" } }],
+    ["el total en vez del adelanto", { id: "chr_test_123", amount: 7000000, metadata: { order_id: "order" } }],
     ["otro importe", { id: "chr_test_123", amount: 1, metadata: { order_id: "order" } }],
   ])("rechaza un cargo con %s", async (_label, charge) => {
     state.charge = charge;
@@ -76,14 +77,14 @@ describe("conciliación de cargos", () => {
     expect(state.updates).toHaveLength(0);
   });
 
-  it("confirma un cargo coincidente y registra auditoría y descuenta el stock disponible", async () => {
+  it("confirma el adelanto coincidente y registra auditoría sin tocar inventario", async () => {
     const { POST } = await import("@/app/api/admin/orders/[id]/reconcile-card/route");
     expect((await POST(request(), params)).status).toBe(200);
     expect(state.updates).toEqual([expect.objectContaining({
       paymentStatus: "confirmado", culqiChargeId: "chr_test_123", cardAttemptStatus: null,
     })]);
     expect(state.fiscal).not.toHaveBeenCalled();
-    expect(state.commitInventory).toHaveBeenCalledWith(expect.anything(), "order", "Super", 7, { allowShortage: true });
+    expect(state.commitInventory).not.toHaveBeenCalled();
     expect(state.entries).toEqual(expect.arrayContaining([expect.objectContaining({ actorId: "super" })]));
     expect((await POST(request(), params)).status).toBe(200);
     expect(state.verify).toHaveBeenCalledTimes(1);

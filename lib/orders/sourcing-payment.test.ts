@@ -60,7 +60,7 @@ beforeEach(() => {
   state.order = {
     id: "order", userId: "customer", number: "#123", buyerName: "Cliente Prueba",
     buyerEmail: "cliente@example.com", buyerPhone: "987654321", shippingAddress: "Dirección",
-    shippingDistrict: "Huayllay", totalCents: 7000000, paymentMethod: "tarjeta",
+    shippingDistrict: "Huayllay", totalCents: 7000000, depositCents: 3500000, paymentMethod: "tarjeta",
     paymentStatus: "pendiente", status: "pendiente", sourcingStatus: "pendiente", cardAttemptStatus: null,
   };
   state.charge.mockReset();
@@ -78,7 +78,7 @@ describe("pago de pedidos bajo abastecimiento", () => {
     expect(state.charge).not.toHaveBeenCalled();
   });
 
-  it("admite un único intento concurrente y descuenta el stock disponible sin bloquear el cobro", async () => {
+  it("admite un único intento concurrente y cobra solo el adelanto del 50 %", async () => {
     state.order.sourcingStatus = "confirmado";
     let finish!: (value: string) => void;
     state.charge.mockReturnValue(new Promise<string>((resolve) => { finish = resolve; }));
@@ -89,13 +89,14 @@ describe("pago de pedidos bajo abastecimiento", () => {
     expect(second.status).toBe(409);
     finish("chr_123");
     expect((await first).status).toBe(200);
-    expect(state.charge).toHaveBeenCalledWith(expect.anything(), { retries: 0 });
+    expect(state.charge).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 3500000 }), { retries: 0 });
     expect(state.order.paymentStatus).toBe("confirmado");
-    expect(state.commitInventory).toHaveBeenCalledWith(expect.anything(), "order", "Culqi", 7, { allowShortage: true });
+    expect(state.commitInventory).not.toHaveBeenCalled();
     expect(state.fiscal).not.toHaveBeenCalled();
     await state.after.mock.calls[0][0]();
     expect(state.mail).toHaveBeenCalledWith(expect.objectContaining({
       isSourcingOrder: true,
+      depositCents: 3500000,
       accessPath: "/mi-cuenta/pedidos/order",
     }));
   });

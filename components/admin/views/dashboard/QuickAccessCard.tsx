@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Boxes, ClipboardList, Flame, Plus } from "lucide-react";
+import { Calculator, ClipboardList, Flame, Plus } from "lucide-react";
 import { AdminCard } from "@/components/admin/ui";
 import { adminHref } from "@/lib/admin/navigation";
 import { StatusItem } from "./DashboardBits";
@@ -7,17 +7,17 @@ import type { YearlyState } from "./useYearlyReport";
 
 interface QuickAccessCardProps {
   canOrders: boolean;
-  canInventory: boolean;
+  canFinance: boolean;
   canProducts: boolean;
   yearly: YearlyState;
 }
 
-export function QuickAccessCard({ canOrders, canInventory, canProducts, yearly }: QuickAccessCardProps) {
+export function QuickAccessCard({ canOrders, canFinance, canProducts, yearly }: QuickAccessCardProps) {
   const { report, loading, error } = yearly;
   const quickLinks = [
     { allowed: canProducts, href: adminHref("/proveedores"), icon: <Plus size={15} />, label: "Crear artículo" },
     { allowed: canOrders, href: adminHref("/pedidos"), icon: <ClipboardList size={15} />, label: "Revisar pedidos" },
-    { allowed: canInventory, href: adminHref("/inventario"), icon: <Boxes size={15} />, label: "Registrar stock" },
+    { allowed: canFinance, href: adminHref("/finanzas"), icon: <Calculator size={15} />, label: "Ver finanzas del mes" },
   ].filter(({ allowed }) => allowed);
   const ready = !loading && !error;
 
@@ -45,7 +45,7 @@ export function QuickAccessCard({ canOrders, canInventory, canProducts, yearly }
           {ready ? (report?.productSales ?? []).slice(0, 3).map((product, i) => (
             <li key={product.id} className="flex items-center justify-between gap-2">
               <span className="truncate">{i + 1}. {product.name}</span>
-              <span className="font-bold">{product.quantity} uds</span>
+              <span className="font-bold">{product.quantity} animales</span>
             </li>
           )) : null}
           {ready && (report?.productSales.length ?? 0) === 0 ? <StatusItem>Sin ventas este año.</StatusItem> : null}

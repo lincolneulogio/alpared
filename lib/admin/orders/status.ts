@@ -2,11 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { orders } from "@/lib/db/schema/orders";
-import {
-  assertSupplierPurchasesRecorded,
-  notifyOrderCustomer,
-  releaseCoupon,
-} from "@/lib/admin/orders/common";
+import { assertSupplierPurchasesRecorded, notifyOrderCustomer } from "@/lib/admin/orders/common";
 import { STATUS_LABEL, type StatusInput } from "@/lib/admin/orders/schemas";
 import { commitOrderInventory, releaseOrderInventory, type LowStockChange } from "@/lib/orders/inventory";
 import { planStatusChange } from "@/lib/orders/order-rules";
@@ -23,7 +19,8 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
         paymentStatus: orders.paymentStatus,
         sourcingStatus: orders.sourcingStatus,
         cardAttemptStatus: orders.cardAttemptStatus,
-        couponCode: orders.couponCode,
+        depositCents: orders.depositCents,
+        balanceStatus: orders.balanceStatus,
       })
       .from(orders)
       .where(eq(orders.id, input.id))
@@ -33,7 +30,6 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
 
     const nextStatus = input.status;
     const plan = planStatusChange(current, nextStatus);
-    if (plan.releaseCoupon) await releaseCoupon(tx, current.couponCode);
     if (plan.requireSupplierPurchases) await assertSupplierPurchasesRecorded(tx, input.id);
 
     let lowStock: LowStockChange[] = [];

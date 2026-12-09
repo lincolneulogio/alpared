@@ -16,7 +16,8 @@ const sourcingOrder: OrderSnapshot = {
   cardAttemptStatus: null,
   paymentMethod: "yape",
   paymentReference: null,
-  couponCode: "BIENVENIDA",
+  depositCents: 2_850_000,
+  balanceStatus: "pendiente",
 };
 const legacyOrder: OrderSnapshot = { ...sourcingOrder, sourcingStatus: null };
 
@@ -35,8 +36,8 @@ describe("planStatusChange", () => {
     expect(plan.inventory).toBe("none");
   });
 
-  it("devuelve el cupón al cancelar una solicitud sin pagar y no la deja reabrir", () => {
-    expect(planStatusChange(sourcingOrder, "cancelado").releaseCoupon).toBe(true);
+  it("cancela una solicitud sin pagar y no la deja reabrir", () => {
+    expect(planStatusChange(sourcingOrder, "cancelado").inventory).toBe("none");
     expect(() => planStatusChange({ ...sourcingOrder, status: "cancelado" }, "pendiente")).toThrow("no se puede reabrir");
   });
 
@@ -46,7 +47,14 @@ describe("planStatusChange", () => {
 
   it("mueve inventario propio solo en pedidos legados", () => {
     expect(planStatusChange({ ...legacyOrder, paymentStatus: "confirmado" }, "preparando").inventory).toBe("commit");
-    expect(planStatusChange(legacyOrder, "cancelado")).toMatchObject({ inventory: "release", releaseCoupon: false });
+    expect(planStatusChange(legacyOrder, "cancelado")).toMatchObject({ inventory: "release" });
+  });
+
+  it("no entrega un pedido con pago en dos partes sin cobrar el saldo", () => {
+    const inRoute = { ...sourcingOrder, status: "en-camino" as const, paymentStatus: "confirmado" as const };
+    expect(() => planStatusChange(inRoute, "entregado")).toThrow("saldo contra entrega");
+    expect(planStatusChange({ ...inRoute, balanceStatus: "confirmado" }, "entregado").requireSupplierPurchases).toBe(true);
+    expect(() => planStatusChange({ ...inRoute, depositCents: null }, "entregado")).not.toThrow();
   });
 });
 
@@ -62,13 +70,12 @@ describe("planPaymentChange", () => {
       .toThrow("pasarela");
   });
 
-  it("confirma el pago, descuenta stock y pasa el pedido a confirmado sin emitir comprobante", () => {
+  it("confirma el adelanto y pasa el pedido a confirmado sin tocar inventario ni emitir comprobante", () => {
     expect(planPaymentChange(sourcingOrder, { status: "confirmado", reference: "OP-1" })).toEqual({
       changes: true,
       nextStatus: "confirmado",
-      inventory: "commit",
+      inventory: "none",
       releaseReason: "",
-      releaseCoupon: false,
       issueFiscalDocument: false,
     });
   });
@@ -77,9 +84,9 @@ describe("planPaymentChange", () => {
     expect(planPaymentChange(legacyOrder, { status: "confirmado" })).toMatchObject({ inventory: "commit", issueFiscalDocument: true });
   });
 
-  it("un pago rechazado cancela la solicitud y libera el cupón", () => {
+  it("un pago rechazado cancela la solicitud", () => {
     expect(planPaymentChange(sourcingOrder, { status: "rechazado", rejectReason: "Monto incorrecto" }))
-      .toMatchObject({ nextStatus: "cancelado", releaseCoupon: true, inventory: "release" });
+      .toMatchObject({ nextStatus: "cancelado", inventory: "none" });
   });
 
   it("solo reembolsa pagos confirmados", () => {
@@ -101,12 +108,18 @@ describe("planShipmentChange", () => {
       .toEqual({ requireSupplierPurchases: true });
     expect(planShipmentChange(sourcingOrder, "preparando")).toEqual({ requireSupplierPurchases: false });
   });
+
+  it("no marca entregado el envío sin el saldo cobrado", () => {
+    const paid = { ...sourcingOrder, paymentStatus: "confirmado" as const, status: "en-camino" as const };
+    expect(() => planShipmentChange(paid, "entregado")).toThrow("saldo contra entrega");
+    expect(planShipmentChange({ ...paid, balanceStatus: "confirmado" }, "entregado")).toEqual({ requireSupplierPurchases: true });
+  });
 });
 
 describe("planCustomerCancel", () => {
-  it("cancela un pedido pendiente sin pagar y libera el cupón", () => {
-    expect(planCustomerCancel(sourcingOrder)).toEqual({ releaseCoupon: true });
-    expect(planCustomerCancel({ ...sourcingOrder, sourcingStatus: "pendiente", couponCode: null })).toEqual({ releaseCoupon: false });
+  it("cancela un pedido pendiente sin pagar", () => {
+    expect(() => planCustomerCancel(sourcingOrder)).not.toThrow();
+    expect(() => planCustomerCancel({ ...sourcingOrder, sourcingStatus: "pendiente" })).not.toThrow();
   });
 
   it("no cancela pedidos pagados, en proceso o ya cancelados", () => {

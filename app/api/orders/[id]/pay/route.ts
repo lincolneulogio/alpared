@@ -14,6 +14,7 @@ import { issueFiscalDocument } from "@/lib/orders/fiscal";
 import { sendPaymentResultEmail } from "@/lib/orders/customer-mail";
 import { createCulqiCharge, refundCulqiCharge } from "@/lib/payments/culqi";
 import { logger } from "@/lib/logger";
+import { firstChargeCents } from "@/lib/orders/payment-plan";
 
 const payInput = z.object({ token: z.string().trim().min(8).max(80) }).strict();
 
@@ -58,14 +59,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!reserved) return Response.json({ error: "La disponibilidad no está confirmada o existe un cobro pendiente de revisión. Contacta a AlpaRed antes de volver a pagar." }, { status: 409 });
   }
 
+  // Bajo pedido se cobra el adelanto del 50 %; los pedidos antiguos, el total.
+  const chargeCents = order.sourcingStatus === null ? order.totalCents : firstChargeCents(order);
   const [firstName, ...rest] = order.buyerName.split(" ");
   let chargeId: string;
   try {
     chargeId = await createCulqiCharge({
-      amountCents: order.totalCents,
+      amountCents: chargeCents,
       email: order.buyerEmail,
       token: parsed.data.token,
-      description: `Pedido ${order.number}`,
+      description: order.depositCents === null ? `Pedido ${order.number}` : `Adelanto 50 % del pedido ${order.number}`,
       orderId: order.id,
       firstName: firstName || order.buyerName,
       lastName: rest.join(" ") || firstName || "Cliente",
@@ -93,10 +96,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         if (current.culqiChargeId !== chargeId) throw new Error("El pedido ya tiene otro cargo confirmado.");
         return null;
       }
-      // Los pedidos bajo pedido ya fueron cobrados: descuentan lo disponible y avisan del faltante.
-      const committed = await commitOrderInventory(tx, order.id, "Culqi", await minStockOf(tx), {
-        allowShortage: current.sourcingStatus !== null,
-      });
+      // Solo los pedidos antiguos consumen inventario propio; bajo pedido no hay stock.
+      const committed = current.sourcingStatus === null
+        ? await commitOrderInventory(tx, order.id, "Culqi", await minStockOf(tx))
+        : null;
       await tx.update(orders).set({
         paymentStatus: "confirmado",
         paymentReference: chargeId,
@@ -161,6 +164,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       totalCents: order.totalCents,
       paymentStatus: "confirmado",
       isSourcingOrder: order.sourcingStatus !== null,
+      depositCents: order.depositCents,
       accessPath: order.sourcingStatus !== null
         ? `/mi-cuenta/pedidos/${encodeURIComponent(order.id)}`
         : `/checkout/confirmacion?id=${encodeURIComponent(order.id)}#${encodeURIComponent(bearer ?? "")}`,

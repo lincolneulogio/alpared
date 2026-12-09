@@ -8,10 +8,13 @@ import { AdminCard, GhostButton, useAdminModuleAccess } from "@/components/admin
 import { TYPE_META } from "@/components/cuenta";
 import { useAccountOrders } from "@/lib/store/account-store";
 import { cn } from "@/lib/utils";
-import { formatPEN } from "@/lib/currency";
 import { adminHref } from "@/lib/admin/navigation";
 import { api } from "@/lib/http";
-import { useInventorySummary } from "./inventory/useInventorySummary";
+import { PIPELINE_STAGES, pipelineStage, type PipelineStage } from "@/lib/orders/pipeline";
+
+/** Etapas que requieren una acción del equipo. */
+const ACTIONABLE = new Set<PipelineStage>(["por-confirmar", "adelanto-por-verificar", "anticipo-productor", "en-transporte", "saldo-productor"]);
+const STAGE_BY_ID = new Map(PIPELINE_STAGES.map((stage) => [stage.id, stage]));
 
 interface NotificationItem {
   id: string;
@@ -23,9 +26,7 @@ interface NotificationItem {
 
 export function NotificacionesAdminView() {
   const canOrders = useAdminModuleAccess("orders");
-  const canInventory = useAdminModuleAccess("inventory");
   const { orders, isLoading: ordersLoading } = useAccountOrders({ enabled: canOrders });
-  const { products, minStock, loading: inventoryLoading, error: inventoryError } = useInventorySummary(canInventory);
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [readsLoading, setReadsLoading] = useState(true);
   const [savingReads, setSavingReads] = useState(false);
@@ -45,26 +46,21 @@ export function NotificacionesAdminView() {
     return () => { cancelled = true; };
   }, []);
 
-  const pendingPay = canOrders ? orders.filter((order) => order.paymentStatus === "pendiente") : [];
-  const lowStock = canInventory ? (products ?? []).filter((product) => product.stock <= minStock) : [];
-  const items: NotificationItem[] = [
-    ...pendingPay.slice(0, 3).map((order) => ({
-      id: `pay-${order.id}`,
-      type: "pedidos" as const,
-      title: `Pago pendiente · ${order.number}`,
-      text: `${order.buyerName} · ${formatPEN(order.total)} · pago pendiente de revisión.`,
+  const actionable = canOrders
+    ? orders.map((order) => ({ order, stage: pipelineStage(order) })).filter(({ stage }) => ACTIONABLE.has(stage))
+    : [];
+  const items: NotificationItem[] = actionable.map(({ order, stage }) => {
+    const meta = STAGE_BY_ID.get(stage);
+    return {
+      // La etapa forma parte del id: al avanzar, el aviso vuelve a quedar sin leer.
+      id: `${stage}-${order.id}`,
+      type: stage === "por-confirmar" ? "pedidos" as const : "sistema" as const,
+      title: `${meta?.label ?? stage} · ${order.number}`,
+      text: `${order.buyerName} · ${meta?.action ?? ""}`,
       href: `${adminHref("/pedidos")}/${order.id}`,
-    })),
-    ...lowStock.map((product) => ({
-      id: `stock-${product.id}-${product.stock}`,
-      type: "sistema" as const,
-      title: product.stock === 0 ? `Sin stock · ${product.name}` : `Stock bajo · ${product.name}`,
-      text: product.stock === 0
-        ? `Sin unidades disponibles. El umbral de alerta es ${minStock}.`
-        : `Quedan ${product.stock} unidades. El umbral de alerta es ${minStock}.`,
-      href: `${adminHref("/inventario")}?q=${encodeURIComponent(product.name)}`,
-    })),
-  ];
+    };
+  });
+  const countStage = (stage: PipelineStage) => actionable.filter((item) => item.stage === stage).length;
   const unreadIds = items.filter((item) => !readIds.has(item.id)).map((item) => item.id);
   const allRead = items.length > 0 && unreadIds.length === 0;
 
@@ -91,11 +87,6 @@ export function NotificacionesAdminView() {
           </GhostButton>
         }
       >
-        {canInventory && inventoryError ? (
-          <p role="alert" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            No se pudo cargar el inventario; las alertas de stock pueden estar incompletas.
-          </p>
-        ) : null}
         <ul className="divide-y divide-[#eef0ec] dark:divide-[#304036]">
           {items.map((notification) => {
             const meta = TYPE_META[notification.type];
@@ -117,27 +108,24 @@ export function NotificacionesAdminView() {
             );
           })}
           {canOrders && ordersLoading ? <li className="px-2 py-4 text-[12.5px] text-text-secondary dark:text-muted-foreground">Cargando alertas de pedidos…</li> : null}
-          {canInventory && inventoryLoading ? <li className="px-2 py-4 text-[12.5px] text-text-secondary dark:text-muted-foreground">Cargando alertas de inventario…</li> : null}
-          {!inventoryLoading && !ordersLoading && items.length === 0 ? (
+          {!ordersLoading && items.length === 0 ? (
             <li className="px-2 py-4 text-[12.5px] text-text-secondary dark:text-muted-foreground">
-              {!canOrders || !canInventory
-                ? "Algunas alertas están ocultas por los permisos asignados."
-                : inventoryError
-                  ? "No hay pagos pendientes; no se pudo comprobar el stock."
-                  : "No hay notificaciones pendientes."}
+              {canOrders ? "No hay operaciones pendientes." : "Las alertas de pedidos están ocultas por los permisos asignados."}
             </li>
           ) : null}
         </ul>
         <p className="mt-3 flex items-center gap-2 text-[12px] text-text-secondary dark:text-muted-foreground">
-          <Bell size={13} /> Los avisos de pedidos e inventario dependen de los permisos asignados.
+          <Bell size={13} /> Cada aviso corresponde a una etapa del pedido que requiere una acción del equipo.
         </p>
       </AdminCard>
 
       <AdminCard title="Resumen">
         <ul className="space-y-2 text-[12.5px]">
-          <li className="flex justify-between"><span><strong>Pagos pendientes</strong></span><span>{!canOrders || ordersLoading ? "—" : pendingPay.length}</span></li>
+          <li className="flex justify-between"><span><strong>Por confirmar disponibilidad</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("por-confirmar")}</span></li>
+          <li className="flex justify-between"><span><strong>Adelantos por verificar</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("adelanto-por-verificar")}</span></li>
+          <li className="flex justify-between"><span><strong>Pagos a productores</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("anticipo-productor") + countStage("saldo-productor")}</span></li>
+          <li className="flex justify-between"><span><strong>Saldos por cobrar</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("en-transporte")}</span></li>
           <li className="flex justify-between"><span><strong>Pedidos activos</strong></span><span>{!canOrders || ordersLoading ? "—" : orders.filter((order) => order.status !== "entregado" && order.status !== "cancelado").length}</span></li>
-          <li className="flex justify-between"><span><strong>Artículos con stock bajo</strong></span><span>{!canInventory || inventoryLoading || inventoryError ? "—" : lowStock.length}</span></li>
           <li className="flex justify-between"><span><strong>Sin leer</strong></span><span>{readsLoading ? "—" : unreadIds.length}</span></li>
         </ul>
       </AdminCard>

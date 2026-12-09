@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 
 import { orders } from "@/lib/db/schema/orders";
-import { releaseCoupon } from "@/lib/admin/orders/common";
 import type { LockedOrder } from "@/lib/admin/orders/current";
 import type { PaymentInput } from "@/lib/admin/orders/schemas";
 import { issueFiscalDocument } from "@/lib/orders/fiscal";
@@ -36,17 +35,14 @@ export async function applyPaymentChange(
   let stockNote = "";
 
   if (plan.inventory === "commit") {
-    const committed = await commitOrderInventory(tx, orderId, actor, await minStockOf(tx), {
-      allowShortage: current.sourcingStatus !== null,
-    });
+    const committed = await commitOrderInventory(tx, orderId, actor, await minStockOf(tx));
     lowStock = committed.lowStock;
     shortages = committed.shortages;
-    if (current.sourcingStatus === null) stockNote = " El stock de los artículos ya fue descontado.";
+    stockNote = " El stock de los artículos ya fue descontado.";
   } else if (plan.inventory === "release") {
     const released = await releaseOrderInventory(tx, orderId, actor, plan.releaseReason);
-    if (released && current.sourcingStatus === null) stockNote = " Las unidades volvieron al inventario.";
+    if (released) stockNote = " Las unidades volvieron al inventario.";
   }
-  if (plan.releaseCoupon) await releaseCoupon(tx, current.couponCode);
 
   const [updated] = await tx
     .update(orders)
@@ -82,7 +78,7 @@ export async function applyPaymentChange(
   const notification = plan.changes && payment.status
     ? {
         title: "Pago actualizado",
-        text: `El pago de tu pedido ${current.number} fue ${PAYMENT_LABEL[payment.status]}.${stockNote}`,
+        text: `El ${current.depositCents === null ? "pago" : "adelanto"} de tu pedido ${current.number} fue ${PAYMENT_LABEL[payment.status]}.${stockNote}`,
       }
     : null;
   return { updated, notification, paymentStatusChanged, lowStock, shortages };

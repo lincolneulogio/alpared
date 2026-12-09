@@ -24,7 +24,7 @@ import { api, readApiError } from "@/lib/http";
 import { env } from "@/lib/env";
 import { openCulqiCheckout } from "@/components/checkout/culqi-browser";
 
-const ORDER_STAGES = ["Pedido confirmado", "Preparando pedido", "En camino", "Entregado"];
+const ORDER_STAGES = ["Adelanto confirmado", "Preparación y documentos", "En camino", "Entregado"];
 const STAGE_ICONS = [BadgeCheck, Box, Truck, PackageCheck];
 const PAYMENT_STATUS_LABEL = {
   pendiente: "Pendiente",
@@ -80,13 +80,13 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     let sent = false;
     try {
       const token = await openCulqiCheckout({
-        publicKey: env.NEXT_PUBLIC_CULQI_PUBLIC_KEY, amountCents: Math.round(current.total * 100),
+        publicKey: env.NEXT_PUBLIC_CULQI_PUBLIC_KEY, amountCents: Math.round((current.deposit ?? current.total) * 100),
         title: settings.storeName, email: user.email,
       });
       sent = true;
       setSubmittedCharge(true);
       await api.post(`orders/${encodeURIComponent(current.id)}/pay`, { json: { token }, timeout: 30000 });
-      setPaymentMessage("Pago confirmado.");
+      setPaymentMessage(current.deposit == null ? "Pago confirmado." : "Adelanto confirmado.");
     } catch (cause) {
       setPaymentMessage(sent
         ? await readApiError(cause, "No se pudo verificar el pago. No vuelvas a pagar; contacta a AlpaRed.")
@@ -143,6 +143,9 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const canCancel = order.status === "pendiente" && order.paymentStatus === "pendiente"
     && !order.cardAttemptStatus && !order.paymentReference && !submittedCharge && !paying;
   const showEnCamino = order.status === "en-camino";
+  const twoPart = order.deposit != null && Boolean(order.sourcingStatus);
+  const firstCharge = order.deposit ?? order.total;
+  const balance = twoPart ? Math.round((order.total - firstCharge) * 100) / 100 : 0;
 
   return (
     <AccountShell
@@ -167,9 +170,11 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
             ) : order.status === "pendiente" ? (
               <p className="mt-3 rounded-lg bg-amber-50 p-4 text-[13px] text-amber-800">
                 {order.sourcingStatus === "pendiente"
-                  ? "Estamos confirmando la disponibilidad y el total con nuestros proveedores. No realices el pago todavía."
+                  ? "Estamos confirmando la disponibilidad y el precio con los productores. No realices ningún pago todavía."
                   : order.sourcingStatus === "confirmado"
-                    ? "La disponibilidad y el total están confirmados. Puedes realizar el pago indicado abajo."
+                    ? twoPart
+                      ? `La disponibilidad está confirmada. Paga el adelanto del 50 % (${formatPEN(firstCharge)}) para que compremos tus animales al productor.`
+                      : "La disponibilidad y el total están confirmados. Puedes realizar el pago indicado abajo."
                     : "El pago sigue pendiente de confirmación."}
               </p>
             ) : (
@@ -218,7 +223,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   </div>
                 ) : (
                   <p className="flex flex-wrap items-center justify-between gap-2 text-[#66736a]">
-                    Puedes cancelar sin costo mientras no hayas pagado.
+                    Puedes cancelar sin costo mientras no hayas pagado el adelanto.
                     <button type="button" onClick={() => setConfirmingCancel(true)} className="rounded-lg border border-red-200 px-3 py-1.5 font-bold text-red-700 hover:bg-red-50">
                       Cancelar pedido
                     </button>
@@ -234,7 +239,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   <Truck size={22} className="shrink-0 text-primary" />
                   <span>
                     <strong className="block text-[13px] text-[#17251c]">Tu pedido está en camino</strong>
-                    Tu pedido ha sido enviado y está en ruta a la dirección indicada. Te notificaremos cuando llegue.
+                    Tu pedido está en ruta a la dirección indicada.{twoPart && order.balanceStatus !== "confirmado" ? ` Al recibirlo pagarás el saldo de ${formatPEN(balance)}.` : " Te notificaremos cuando llegue."}
                   </span>
                 </p>
                 <p className="rounded-lg bg-[#faf3e3] p-4 text-[12px] text-[#475467]">
@@ -278,10 +283,22 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 <dt className="text-[#66736a]">Subtotal</dt>
                 <dd className="font-semibold">{formatPEN(order.subtotal)}</dd>
               </div>
+              {order.discount ? (
+                <div className="flex justify-between">
+                  <dt className="text-[#66736a]">Descuento mayorista</dt>
+                  <dd className="font-semibold text-primary">−{formatPEN(order.discount)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between">
-                <dt className="text-[#66736a]">Envío</dt>
+                <dt className="text-[#66736a]">Flete</dt>
                 <dd className="font-semibold">{order.shipping === 0 ? order.sourcingStatus ? "Incluido" : "Gratis" : formatPEN(order.shipping)}</dd>
               </div>
+              {twoPart ? (
+                <div className="flex justify-between">
+                  <dt className="text-[#66736a]">IGV</dt>
+                  <dd className="font-semibold">Exonerado</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between rounded-lg bg-[#eef7f0] px-3 py-2 text-[13.5px] font-bold">
                 <dt>Total del pedido</dt>
                 <dd>{formatPEN(order.total)}</dd>
@@ -321,23 +338,29 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 {order.payment}
               </span>
               <span className="rounded-md bg-amber-500/10 px-2 py-1 text-[11px] font-bold capitalize text-amber-700">
-                Pago {PAYMENT_STATUS_LABEL[order.paymentStatus]}
+                {twoPart ? "Adelanto" : "Pago"} {PAYMENT_STATUS_LABEL[order.paymentStatus]}
               </span>
             </p>
+            {twoPart ? (
+              <dl className="mt-3 space-y-1 text-[12px]">
+                <div className="flex justify-between"><dt className="text-[#66736a]">Adelanto (50 %)</dt><dd className="font-bold">{formatPEN(firstCharge)} · {PAYMENT_STATUS_LABEL[order.paymentStatus]}</dd></div>
+                <div className="flex justify-between"><dt className="text-[#66736a]">Saldo contra entrega</dt><dd className="font-bold">{formatPEN(balance)} · {order.balanceStatus === "confirmado" ? "Pagado" : "Pendiente"}</dd></div>
+              </dl>
+            ) : null}
             {order.paymentReference ? <p className="mt-2 text-[12px] text-[#66736a]">Referencia: {order.paymentReference}</p> : null}
             {order.sourcingStatus === "confirmado" && order.status === "pendiente" && order.paymentStatus === "pendiente" ? (
               order.payment === "tarjeta" ? (
                 order.cardAttemptStatus || submittedCharge ? (
                   <p className="mt-3 text-[12px] text-amber-800">Si el pago no aparece confirmado, no vuelvas a pagar. Contacta a AlpaRed para verificarlo.</p>
-                ) : <button disabled={paying} onClick={() => void payCard(order)} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white disabled:opacity-50">{paying ? "Procesando…" : "Pagar con tarjeta"}</button>
+                ) : <button disabled={paying} onClick={() => void payCard(order)} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white disabled:opacity-50">{paying ? "Procesando…" : `Pagar ${twoPart ? "adelanto" : ""} ${formatPEN(firstCharge)} con tarjeta`}</button>
               ) : (
                 <div className="mt-3 space-y-2 text-[12px]">
-                  <p>{order.payment === "yape" ? <>Yape: <strong>{settings.yapeNumber}</strong> · {settings.yapeHolder}</> : <>Cuenta BCP: <strong>{settings.bcpAccount}</strong></>}</p>
+                  <p>Paga <strong>{formatPEN(firstCharge)}</strong>{twoPart ? " (adelanto del 50 %)" : ""} a {order.payment === "yape" ? <>Yape: <strong>{settings.yapeNumber}</strong> · {settings.yapeHolder}</> : <>la cuenta BCP: <strong>{settings.bcpAccount}</strong></>}</p>
                   <label className="block font-bold">Número de operación
                     <input value={reference} onChange={(event) => setReference(event.target.value)} maxLength={120} className="mt-1 w-full rounded border p-2 font-normal" />
                   </label>
                   <button disabled={paying || !reference.trim()} onClick={() => void sendReference(order)} className="w-full rounded-lg bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">Registrar referencia</button>
-                  <p>El pago será verificado manualmente.</p>
+                  <p>Verificaremos el pago manualmente.{twoPart ? " El saldo se paga al recibir los animales." : ""}</p>
                 </div>
               )
             ) : null}

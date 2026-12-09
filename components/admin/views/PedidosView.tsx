@@ -18,6 +18,7 @@ import { ORDER_STATUSES, type OrderStatusValue } from "./orders/orderStatuses";
 import { ORDER_COLUMNS } from "./orders/pedidos/orderColumns";
 import { OrdersTable } from "./orders/pedidos/OrdersTable";
 import { SORTING_PARSER } from "./orders/pedidos/sortingParser";
+import { PIPELINE_STAGES, pipelineStage, type PipelineStage } from "@/lib/orders/pipeline";
 
 const PAGE_SIZE = 8;
 
@@ -27,6 +28,13 @@ const STATUS_OPTIONS: Record<StatusFilter, string> = {
   todos: "Todos los estados",
   ...Object.fromEntries(ORDER_STATUSES.map((s) => [s, ORDER_STATUS_META[s].label])),
 } as Record<StatusFilter, string>;
+
+type StageFilter = "todas" | PipelineStage;
+
+const STAGE_OPTIONS = {
+  todas: "Todas las etapas",
+  ...Object.fromEntries(PIPELINE_STAGES.map((stage) => [stage.id, stage.label])),
+} as Record<StageFilter, string>;
 
 export function PedidosView() {
   const { orders } = useAccount();
@@ -40,6 +48,10 @@ export function PedidosView() {
     "estado",
     parseAsStringEnum<StatusFilter>(["todos", ...ORDER_STATUSES]).withDefault("todos")
   );
+  const [stage, setStage] = useQueryState(
+    "etapa",
+    parseAsStringEnum<StageFilter>(["todas", ...PIPELINE_STAGES.map(({ id }) => id)]).withDefault("todas")
+  );
   const [pageIndex, setPageIndex] = useQueryState("page", parseAsInteger.withDefault(0));
   const [sorting, setSorting] = useQueryState("sort", SORTING_PARSER);
 
@@ -47,13 +59,14 @@ export function PedidosView() {
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
       if (status !== "todos" && o.status !== status) return false;
+      if (stage !== "todas" && pipelineStage(o) !== stage) return false;
       if (department && (o.shippingDepartment ?? "") !== department) return false;
       if (province && (o.shippingProvince ?? "") !== province) return false;
       if (district && (o.shippingDistrict ?? "") !== district) return false;
       if (q && !`${o.id} ${o.number} ${o.buyerName} ${o.shippingDepartment ?? ""} ${o.shippingProvince ?? ""} ${o.shippingDistrict ?? ""}`.toLowerCase().includes(q.replace("#", ""))) return false;
       return true;
     });
-  }, [orders, query, status, department, province, district]);
+  }, [orders, query, status, stage, department, province, district]);
 
   const table = useReactTable({
     data: filtered,
@@ -79,13 +92,19 @@ export function PedidosView() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl bg-white p-4 shadow-[0_1px_8px_rgba(0,0,0,0.08)] dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)] sm:grid-cols-[1fr_220px_auto]">
+      <div className="grid gap-3 rounded-xl bg-white p-4 shadow-[0_1px_8px_rgba(0,0,0,0.08)] dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)] sm:grid-cols-[1fr_200px_220px_auto]">
         <AdminSearch value={query} onChange={setQuery} placeholder="Buscar por número o cliente..." />
         <FilterSelect
           label="Filtrar por estado"
           value={status}
           onChange={(value) => { setStatus(value); setPageIndex(0); }}
           options={STATUS_OPTIONS}
+        />
+        <FilterSelect
+          label="Filtrar por etapa de la operación"
+          value={stage}
+          onChange={(value) => { setStage(value); setPageIndex(0); }}
+          options={STAGE_OPTIONS}
         />
         <GhostButton className="px-3 py-2 text-[12px]" onClick={exportRows}>
           <Download size={13} /> Excel

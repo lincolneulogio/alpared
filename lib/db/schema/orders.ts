@@ -51,6 +51,14 @@ export const orders = pgTable("orders", {
   paymentReference: text("payment_reference"),
   paymentRejectReason: text("payment_reject_reason"),
   paidAt: timestamp("paid_at"),
+  /** Adelanto (50 %) que el cliente paga al confirmarse el pedido; null en pedidos antiguos pagados al 100 %. */
+  depositCents: bigint("deposit_cents", { mode: "number" }),
+  /** Saldo contra entrega. */
+  balanceStatus: text("balance_status").$type<"pendiente" | "confirmado">().notNull().default("pendiente"),
+  balanceReference: text("balance_reference"),
+  balancePaidAt: timestamp("balance_paid_at"),
+  /** Flete y SENASA reales pagados por AlpaRed; null mientras no se registren. */
+  logisticsCostCents: bigint("logistics_cost_cents", { mode: "number" }),
   shipmentCarrier: text("shipment_carrier"),
   shipmentTracking: text("shipment_tracking"),
   shipmentStatus: orderShipmentStatus("shipment_status").notNull().default("pendiente"),
@@ -103,5 +111,8 @@ export const orderItems = pgTable("order_items", {
   supplierId: text("supplier_id").references(() => suppliers.id, { onDelete: "restrict" }),
   supplierName: text("supplier_name"),
   supplierUnitCostCents: integer("supplier_unit_cost_cents"),
+  /** Anticipo (50 %) pagado al productor. */
   supplierPurchasedAt: timestamp("supplier_purchased_at"),
+  /** Saldo (50 %) pagado al productor tras cobrar el saldo al cliente. */
+  supplierBalancePaidAt: timestamp("supplier_balance_paid_at"),
 });

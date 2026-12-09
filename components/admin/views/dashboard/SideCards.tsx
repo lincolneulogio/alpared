@@ -2,28 +2,9 @@ import { AdminCard } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/cuenta";
 import type { AuditEntry } from "@/components/admin/data";
 import type { AccountOrder } from "@/lib/store/account-store";
-import type { LowStockLine } from "@/lib/admin/inventory-stock";
 import { adminHref } from "@/lib/admin/navigation";
 import { CardLink, StatusItem } from "./DashboardBits";
 import type { YearlyState } from "./useYearlyReport";
-
-export function InventoryAlertsCard({ lowStock }: { lowStock: LowStockLine[] }) {
-  return (
-    <AdminCard title="Alertas de inventario">
-      <ul className="space-y-2.5">
-        {lowStock.slice(0, 5).map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-2 text-[12.5px]">
-            <span className="truncate font-semibold">{p.name}</span>
-            <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">
-              {p.stock} disp.
-            </span>
-          </li>
-        ))}
-        {lowStock.length === 0 ? <StatusItem>Sin alertas.</StatusItem> : null}
-      </ul>
-    </AdminCard>
-  );
-}
 
 export function StaffActivityCard({ audit }: { audit: AuditEntry[] }) {
   return (

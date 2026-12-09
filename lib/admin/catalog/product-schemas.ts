@@ -24,7 +24,8 @@ export const productInput = z.object({
   costPrice: z.number().finite().min(0).max(2_000_000).nullable().optional(),
   unit: z.string().trim().max(40).nullable().optional(),
   minOrderQuantity: z.number().int().min(1).max(10_000).optional(),
-  availability: z.enum(["disponible", "bajo-pedido"]),
+  // AlpaRed no tiene inventario propio: todo se vende bajo pedido y se confirma con el productor.
+  availability: z.enum(["disponible", "bajo-pedido"]).transform(() => "bajo-pedido" as const),
   type: z.enum(SELLABLE_PRODUCT_TYPES, { message: "AlpaRed solo vende ovinos y camélidos: elige un tipo vigente." }),
   imageSrc: z.string().trim().min(1).max(1000).refine(isSafeImageSource),
   imageGallery: z

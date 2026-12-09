@@ -47,6 +47,11 @@ export async function listOrdersForAdmin() {
     paymentReference: order.paymentReference,
     paymentRejectReason: order.paymentRejectReason,
     paidAt: order.paidAt?.toISOString() ?? null,
+    deposit: order.depositCents === null ? null : solesFromCents(order.depositCents),
+    balanceStatus: order.balanceStatus,
+    balanceReference: order.balanceReference,
+    balancePaidAt: order.balancePaidAt?.toISOString() ?? null,
+    logisticsCost: order.logisticsCostCents === null ? null : solesFromCents(order.logisticsCostCents),
     internalNotes: order.internalNotes,
     shipmentCarrier: order.shipmentCarrier,
     shipmentTracking: order.shipmentTracking,
@@ -66,6 +71,8 @@ export async function listOrdersForAdmin() {
       imageSrc: item.imageSrc,
       categorySlug: item.categorySlug,
       supplierUnitCostCents: item.supplierUnitCostCents,
+      supplierPurchasedAt: item.supplierPurchasedAt?.toISOString() ?? null,
+      supplierBalancePaidAt: item.supplierBalancePaidAt?.toISOString() ?? null,
     })),
   }));
 }

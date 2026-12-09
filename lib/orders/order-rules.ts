@@ -4,10 +4,9 @@
  * Hay dos modelos de pedido:
  * - Legado (`sourcingStatus === null`): consume inventario propio y emite
  *   numeración fiscal al confirmar el pago.
- * - Bajo pedido (`sourcingStatus !== null`): se confirma con el proveedor antes
- *   del pago y se registra la compra al proveedor antes de enviarlo. Al
- *   confirmar el pago descuenta el stock de sus artículos "disponibles" (los
- *   "bajo pedido" no tocan inventario).
+ * - Bajo pedido (`sourcingStatus !== null`): se confirma con el productor antes
+ *   del adelanto (50 %), se registra el anticipo al productor antes de enviarlo
+ *   y el saldo se cobra contra entrega. No usa inventario propio.
  */
 
 export type OrderStatus = "pendiente" | "confirmado" | "preparando" | "en-camino" | "entregado" | "cancelado";
@@ -31,7 +30,9 @@ export interface OrderSnapshot {
   cardAttemptStatus: "procesando" | "revision" | null;
   paymentMethod?: PaymentMethod;
   paymentReference?: string | null;
-  couponCode: string | null;
+  /** Pago en dos partes: null en pedidos antiguos pagados al 100 %. */
+  depositCents?: number | null;
+  balanceStatus?: "pendiente" | "confirmado";
 }
 
 /** Qué hacer con el inventario propio. */
@@ -40,8 +41,15 @@ export type InventoryAction = "commit" | "release" | "none";
 export interface StatusChangePlan {
   inventory: InventoryAction;
   releaseReason: string;
-  releaseCoupon: boolean;
   requireSupplierPurchases: boolean;
+}
+
+/** El pedido bajo pedido con pago en dos partes solo se entrega con el saldo cobrado. */
+function assertBalanceSettledForDelivery(order: OrderSnapshot): void {
+  const twoPart = isSourcingOrder(order) && order.depositCents != null;
+  if (twoPart && order.balanceStatus !== "confirmado") {
+    throw new OrderOperationError("Registra el saldo contra entrega antes de marcar el pedido como entregado.", 409);
+  }
 }
 
 function isSourcingOrder(order: OrderSnapshot): boolean {
@@ -72,6 +80,7 @@ export function planStatusChange(current: OrderSnapshot, nextStatus: OrderStatus
   if (nextStatus === "pendiente" && current.paymentStatus === "confirmado") {
     throw new OrderOperationError("Revierte el pago antes de marcar el pedido como pendiente.", 409);
   }
+  if (nextStatus === "entregado") assertBalanceSettledForDelivery(current);
 
   let inventory: InventoryAction = "none";
   if (!sourcing && (nextStatus === "cancelado" || nextStatus === "pendiente")) inventory = "release";
@@ -80,7 +89,6 @@ export function planStatusChange(current: OrderSnapshot, nextStatus: OrderStatus
   return {
     inventory,
     releaseReason: nextStatus === "cancelado" ? "Pedido cancelado" : "Pedido devuelto a pago pendiente",
-    releaseCoupon: sourcing && nextStatus === "cancelado" && current.status !== "cancelado" && Boolean(current.couponCode),
     requireSupplierPurchases: sourcing && (nextStatus === "en-camino" || nextStatus === "entregado"),
   };
 }
@@ -97,7 +105,6 @@ export interface PaymentChangePlan {
   nextStatus: OrderStatus;
   inventory: InventoryAction;
   releaseReason: string;
-  releaseCoupon: boolean;
   issueFiscalDocument: boolean;
 }
 
@@ -121,7 +128,6 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
     nextStatus: current.status,
     inventory: "none",
     releaseReason: "",
-    releaseCoupon: false,
     issueFiscalDocument: false,
   };
   if (!changes || !payment.status) return plan;
@@ -139,13 +145,13 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
     if (sourcing && !(payment.reference ?? current.paymentReference)?.trim()) {
       throw new OrderOperationError("Registra la referencia de pago antes de confirmarlo.", 409);
     }
-    plan.inventory = "commit";
+    plan.inventory = sourcing ? "none" : "commit";
     plan.issueFiscalDocument = !sourcing;
     if (current.status === "pendiente") plan.nextStatus = "confirmado";
     return plan;
   }
 
-  plan.inventory = "release";
+  plan.inventory = sourcing ? "none" : "release";
   plan.releaseReason = PAYMENT_RELEASE_REASON[payment.status];
   if ((payment.status === "rechazado" || payment.status === "reembolso")
     && (current.status === "pendiente" || current.status === "confirmado")) {
@@ -154,7 +160,6 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
   if (payment.status === "pendiente" && current.paymentStatus === "confirmado" && current.status === "confirmado") {
     plan.nextStatus = "pendiente";
   }
-  plan.releaseCoupon = sourcing && plan.nextStatus === "cancelado" && current.status !== "cancelado" && Boolean(current.couponCode);
   return plan;
 }
 
@@ -166,11 +171,8 @@ export function planShipmentChange(current: OrderSnapshot, shipmentStatus: Shipm
   if (current.paymentStatus !== "confirmado" || current.status === "cancelado") {
     throw new OrderOperationError("Confirma el pago antes de registrar el envío.", 409);
   }
+  if (shipmentStatus === "entregado") assertBalanceSettledForDelivery(current);
   return { requireSupplierPurchases: true };
-}
-
-export interface CustomerCancelPlan {
-  releaseCoupon: boolean;
 }
 
 /**
@@ -178,7 +180,7 @@ export interface CustomerCancelPlan {
  * pago: ni confirmado, ni con referencia registrada, ni con un cobro con
  * tarjeta en curso.
  */
-export function planCustomerCancel(current: OrderSnapshot): CustomerCancelPlan {
+export function planCustomerCancel(current: OrderSnapshot): void {
   if (current.status === "cancelado") {
     throw new OrderOperationError("El pedido ya está cancelado.", 409);
   }
@@ -191,5 +193,4 @@ export function planCustomerCancel(current: OrderSnapshot): CustomerCancelPlan {
   if (current.paymentReference?.trim()) {
     throw new OrderOperationError("Ya registraste un pago para este pedido. Contáctanos para cancelarlo.", 409);
   }
-  return { releaseCoupon: Boolean(current.couponCode) };
 }

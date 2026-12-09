@@ -8,6 +8,10 @@ import {
 } from "@/lib/email";
 import { sendConfiguredAdminAlert } from "@/lib/site/alerts";
 
+function igvNote(igv: number): string {
+  return igv > 0 ? `Incluye IGV ${formatPEN(igv)}` : "Operación exonerada de IGV (animales vivos)";
+}
+
 const PAYMENT_LABELS = {
   yape: "Yape",
   transferencia: "Transferencia",
@@ -136,7 +140,7 @@ export async function notifyAdminNewOrder(order: NewOrderAlert): Promise<void> {
     ),
     ...totals.map((row) => `${row.label}: ${row.value}`),
     `Total: ${totalLabel}`,
-    `Incluye IGV ${formatPEN(order.igv)}`,
+    igvNote(order.igv),
     `Revisar pedido: ${panelUrl}`,
   ];
 
@@ -157,7 +161,7 @@ export async function notifyAdminNewOrder(order: NewOrderAlert): Promise<void> {
       })),
       details,
       totals,
-      igvNote: `Incluye IGV ${formatPEN(order.igv)}. El stock se descuenta cuando confirmes el pago.`,
+      igvNote: `${igvNote(order.igv)}. Confirma la disponibilidad con los productores para habilitar el adelanto del 50 %.`,
       panelUrl,
     }),
   );

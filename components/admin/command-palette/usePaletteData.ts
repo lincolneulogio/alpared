@@ -20,8 +20,6 @@ export interface CategoryQuickItem {
   slug: string;
 }
 
-const LOW_STOCK_THRESHOLD = 5;
-
 async function fetchList<T>(url: string): Promise<T[]> {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) return [];
@@ -37,7 +35,6 @@ export function usePaletteData(open: boolean) {
   const canOrders = useAdminModuleAccess("orders");
   const canProducts = useAdminModuleAccess("products");
   const canCategories = useAdminModuleAccess("categories");
-  const canInventory = useAdminModuleAccess("inventory");
 
   const { orders = [] } = useAccountOrders({ enabled: open && canOrders });
 
@@ -59,8 +56,5 @@ export function usePaletteData(open: boolean) {
     orders: canOrders ? orders.slice(0, 10) : [],
     products: canProducts ? products.slice(0, 12) : [],
     categories: canCategories ? categories : [],
-    lowStock: canProducts && canInventory
-      ? products.filter((product) => product.stock <= LOW_STOCK_THRESHOLD).slice(0, 5)
-      : [],
   };
 }

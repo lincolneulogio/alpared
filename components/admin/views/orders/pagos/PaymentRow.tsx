@@ -21,7 +21,17 @@ export function PaymentRow({ order, reference, busy, onReferenceChange, onSaveRe
       <td className="px-3 py-3 font-bold whitespace-nowrap">#{order.number}</td>
       <td className="px-3 py-3">{order.buyerName}</td>
       <td className="px-3 py-3 capitalize">{order.payment}</td>
-      <td className="px-3 py-3 font-bold whitespace-nowrap">{formatPEN(order.total)}</td>
+      <td className="px-3 py-3 whitespace-nowrap">
+        <span className="font-bold">{formatPEN(order.deposit ?? order.total)}</span>
+        <span className="block text-[10.5px] text-[#66736a] dark:text-gray-400">
+          {order.deposit == null ? "Pago total" : `Adelanto 50 % de ${formatPEN(order.total)}`}
+        </span>
+        {order.deposit != null ? (
+          <span className="block text-[10.5px] text-[#66736a] dark:text-gray-400">
+            Saldo {order.balanceStatus === "confirmado" ? "cobrado" : "contra entrega"}
+          </span>
+        ) : null}
+      </td>
       <td className="px-3 py-3">
         <input
           value={reference}

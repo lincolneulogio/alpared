@@ -35,7 +35,7 @@ export function CamelidosCatalog({ products }: { products: CatalogProduct[] }) {
               Camélidos disponibles
             </h2>
             <p className="mt-1 text-[13.5px] text-[#475467] dark:text-[#a4b0a7]" aria-live="polite">
-              {visible.length} resultado{visible.length === 1 ? "" : "s"} · precios con IGV y flete incluido.
+              {visible.length} resultado{visible.length === 1 ? "" : "s"} · precios con flete incluido, exonerados de IGV.
             </p>
           </div>
           <div className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-white p-1 shadow-sm sm:w-auto dark:bg-card" role="tablist" aria-label="Filtrar por disponibilidad">

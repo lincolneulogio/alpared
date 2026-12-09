@@ -105,23 +105,3 @@ export function CategoryResults({ categories, go }: { categories: CategoryQuickI
     </>
   );
 }
-
-export function LowStockResults({ products, go }: { products: ProductQuickItem[]; go: Go }) {
-  if (products.length === 0) return null;
-  return (
-    <>
-      <CommandSeparator />
-      <CommandGroup heading="Alertas de Inventario (Stock Bajo)">
-        {products.map((product) => (
-          <CommandItem key={`low-${product.id}`} value={`stock critico bajo ${product.name}`} onSelect={() => go(adminHref("/inventario"))}>
-            <AlertTriangle className="mr-2 h-4 w-4 text-amber-600" />
-            <span className="truncate">{product.name}</span>
-            <span className="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950/60 dark:text-red-300">
-              Solo {product.stock} unid.
-            </span>
-          </CommandItem>
-        ))}
-      </CommandGroup>
-    </>
-  );
-}

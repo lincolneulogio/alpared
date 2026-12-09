@@ -130,7 +130,8 @@ export function invoiceBottom(context: InvoiceContext, qrDataUrl?: string): Reac
         {totalRow("Subtotal:", formatPEN(order.subtotal))}
         {order.discount ? totalRow("Descuento:", `-${formatPEN(order.discount)}`) : null}
         {totalRow("Envío:", order.shipping === 0 ? (isInternal ? "Incluido" : "Gratis") : formatPEN(order.shipping))}
-        {order.taxBase !== undefined && order.igv !== undefined ? (
+        {order.taxBase !== undefined && order.igv === 0 ? totalRow("IGV:", "Exonerado") : null}
+        {order.taxBase !== undefined && order.igv !== undefined && order.igv > 0 ? (
           <>
             {totalRow("Base Imponible:", formatPEN(order.taxBase))}
             {totalRow(isInternal ? "IGV referencial (18%):" : "IGV (18%):", formatPEN(order.igv))}

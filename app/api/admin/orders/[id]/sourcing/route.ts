@@ -10,19 +10,22 @@ import { products } from "@/lib/db/schema/catalog";
 import { orderItems, orders } from "@/lib/db/schema/orders";
 import { suppliers } from "@/lib/db/schema/suppliers";
 import { sendAvailabilityConfirmedEmail } from "@/lib/orders/customer-mail";
+import { registerSupplierPayment } from "@/lib/admin/orders/supplier-payments";
+import { getFinanceSettings } from "@/lib/finance/store";
+import { orderErrorResponse } from "@/lib/admin/orders/common";
 import {
   SourcingRuleError,
   assertCanConfirmSourcing,
-  assertCanRegisterPurchase,
   resolveSourcingAssignments,
 } from "@/lib/orders/sourcing-rules";
 
 /**
  * Abastecimiento de pedidos bajo pedido:
- * 1. GET: líneas del pedido con el proveedor y costo sugeridos desde la ficha del catálogo.
- * 2. POST: el equipo confirma con los proveedores; se copia proveedor y costo a
- *    cada línea y el pedido queda listo para el pago.
- * 3. PATCH: tras el pago, se registra la compra al proveedor de cada línea.
+ * 1. GET: líneas del pedido con el productor y costo sugeridos desde la ficha del catálogo.
+ * 2. POST: el equipo confirma con los productores; se copia productor y costo a
+ *    cada línea, se estima el flete y el pedido queda listo para el adelanto.
+ * 3. PATCH: pagos al productor en dos partes: anticipo tras el adelanto del
+ *    cliente y saldo tras cobrar el saldo contra entrega.
  */
 
 const confirmationInput = z.object({
@@ -31,12 +34,19 @@ const confirmationInput = z.object({
     supplierId: z.string().min(1).max(128),
     unitCostCents: z.number().int().positive().max(1_000_000_000),
   }).strict()).min(1).max(50),
+  /** Flete y SENASA estimados del lote; se puede corregir después. */
+  logisticsCostCents: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 
-const purchaseInput = z.object({ itemId: z.string().min(1).max(128) }).strict();
+const purchaseInput = z.object({
+  itemId: z.string().min(1).max(128),
+  kind: z.enum(["advance", "balance"]).default("advance"),
+}).strict();
 
 function ruleErrorResponse(error: unknown): Response {
   if (error instanceof SourcingRuleError) return Response.json({ error: error.message }, { status: error.statusCode });
+  const orderError = orderErrorResponse(error);
+  if (orderError) return orderError;
   throw error;
 }
 
@@ -44,7 +54,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { error } = await getSiteStaffSession({ module: "orders" });
   if (error) return error;
   const { id } = await params;
-  const [order] = await db.select({ sourcingStatus: orders.sourcingStatus, paymentStatus: orders.paymentStatus })
+  const [order] = await db.select({
+    sourcingStatus: orders.sourcingStatus,
+    paymentStatus: orders.paymentStatus,
+    balanceStatus: orders.balanceStatus,
+    depositCents: orders.depositCents,
+    totalCents: orders.totalCents,
+    logisticsCostCents: orders.logisticsCostCents,
+  })
     .from(orders).where(eq(orders.id, id)).limit(1);
   if (!order) return Response.json({ error: "Pedido no encontrado" }, { status: 404 });
 
@@ -57,6 +74,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     supplierName: orderItems.supplierName,
     supplierUnitCostCents: orderItems.supplierUnitCostCents,
     supplierPurchasedAt: orderItems.supplierPurchasedAt,
+    supplierBalancePaidAt: orderItems.supplierBalancePaidAt,
   }).from(orderItems).where(eq(orderItems.orderId, id));
 
   const productIds = [...new Set(lines.map((line) => line.productId))];
@@ -66,8 +84,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     : [];
   const activeSuppliers = await db.select({ id: suppliers.id, name: suppliers.name })
     .from(suppliers).where(eq(suppliers.isActive, true)).orderBy(suppliers.name);
+  const { logisticsPerAnimalCents } = await getFinanceSettings();
 
-  return Response.json({ ...order, lines, defaults, suppliers: activeSuppliers }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...order, lines, defaults, suppliers: activeSuppliers, logisticsPerAnimalCents }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -98,16 +117,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           supplierUnitCostCents: line.unitCostCents,
         }).where(eq(orderItems.id, line.itemId));
       }
-      await tx.update(orders).set({ sourcingStatus: "confirmado" }).where(eq(orders.id, id));
+      await tx.update(orders).set({
+        sourcingStatus: "confirmado",
+        ...(parsed.data.logisticsCostCents === undefined ? {} : { logisticsCostCents: parsed.data.logisticsCostCents }),
+      }).where(eq(orders.id, id));
       await tx.insert(auditLog).values({
         id: ulid(), actorId: session.user.id, actorName: session.user.name,
-        action: `Confirmó con proveedores la disponibilidad y el total del pedido ${order.number}`,
+        action: `Confirmó con los productores la disponibilidad y el total del pedido ${order.number}`,
         module: "Pedidos",
       });
       if (order.userId) {
         await tx.insert(userNotifications).values({
           id: ulid(), userId: order.userId, orderId: id, title: "Disponibilidad confirmada",
-          text: `La disponibilidad y el total de ${order.number} están confirmados. Ya puedes realizar el pago.`,
+          text: `La disponibilidad y el total de ${order.number} están confirmados. Ya puedes pagar el adelanto del 50 %.`,
           type: "pedidos", href: `/mi-cuenta/pedidos/${id}`,
         });
       }
@@ -124,6 +146,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     buyerEmail: confirmed.buyerEmail,
     totalCents: confirmed.totalCents,
     paymentStatus: confirmed.paymentStatus,
+    depositCents: confirmed.depositCents,
     accessPath: `/mi-cuenta/pedidos/${id}`,
   });
   return Response.json({ ok: true });
@@ -133,25 +156,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { session, error } = await getSiteStaffSession({ module: "orders" });
   if (error) return error;
   const parsed = purchaseInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Artículo inválido." }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "Pago al productor inválido." }, { status: 400 });
   const { id } = await params;
 
   try {
-    const found = await db.transaction(async (tx) => {
-      const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update").limit(1);
-      if (!order) return false;
-      const [line] = await tx.select().from(orderItems)
-        .where(and(eq(orderItems.orderId, id), eq(orderItems.id, parsed.data.itemId))).for("update").limit(1);
-      if (!line) return false;
-      assertCanRegisterPurchase(order, line);
-      await tx.update(orderItems).set({ supplierPurchasedAt: new Date() }).where(eq(orderItems.id, line.id));
-      await tx.insert(auditLog).values({
-        id: ulid(), actorId: session.user.id, actorName: session.user.name,
-        action: `Registró la compra al proveedor de ${line.productName} del pedido ${order.number}`,
-        module: "Pedidos",
-      });
-      return true;
-    });
+    const actor = { id: session.user.id, name: session.user.name };
+    const found = await registerSupplierPayment(id, parsed.data.itemId, parsed.data.kind, actor);
     if (!found) return Response.json({ error: "Pedido no encontrado." }, { status: 404 });
   } catch (cause) {
     return ruleErrorResponse(cause);

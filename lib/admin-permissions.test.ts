@@ -18,7 +18,7 @@ describe("hasModuleAccess", () => {
     const permissions = { orders: true, suppliers: false };
     expect(hasModuleAccess("ADMIN", permissions, "orders")).toBe(true);
     expect(hasModuleAccess("ADMIN", permissions, "suppliers")).toBe(false);
-    expect(hasModuleAccess("ADMIN", permissions, "inventory")).toBe(false);
+    expect(hasModuleAccess("ADMIN", permissions, "finance")).toBe(false);
   });
 
   it("con varios módulos basta con que uno esté habilitado", () => {
@@ -46,7 +46,7 @@ describe("withDefaultModuleAccess", () => {
     const access = withDefaultModuleAccess(new Map([["suppliers", true], ["orders", false]]));
     expect(access.suppliers).toBe(true);
     expect(access.orders).toBe(false);
-    expect(access.inventory).toBe(DEFAULT_STAFF_MODULE_ACCESS.inventory);
+    expect(access.finance).toBe(DEFAULT_STAFF_MODULE_ACCESS.finance);
     expect(Object.keys(access)).toHaveLength(ADMIN_PERMISSION_MODULES.length);
   });
 });

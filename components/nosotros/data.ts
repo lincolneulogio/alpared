@@ -32,7 +32,7 @@ export interface EssenceCard {
 }
 
 export const ESSENCE_CARDS: EssenceCard[] = [
-  { icon: Sprout, title: "Catálogo claro", subtitle: "Precios con IGV, fichas y fotos de cada artículo." },
+  { icon: Sprout, title: "Catálogo claro", subtitle: "Precios finales con flete, fichas y fotos de cada ejemplar." },
   { icon: Dna, title: "Proveedores seleccionados", subtitle: "Elegimos con quién trabajar y verificamos cada pedido." },
   { icon: Leaf, title: "Ovinos y camélidos", subtitle: "Ejemplares seleccionados para reproducción y crianza." },
   { icon: HandCoins, title: "Compra segura", subtitle: "Pagas solo cuando confirmamos la disponibilidad." },
@@ -46,7 +46,7 @@ export interface Milestone {
 }
 
 export const MILESTONES: Milestone[] = [
-  { year: "01", title: "Seleccionamos", text: "Publicamos cada ejemplar y producto con su ficha, fotos y precio con IGV." },
+  { year: "01", title: "Seleccionamos", text: "Publicamos cada ejemplar con su ficha, fotos y precio final con flete incluido." },
   { year: "02", title: "Confirmamos", text: "Verificamos con el proveedor la disponibilidad y el total antes de pedirte el pago." },
   { year: "03", title: "Entregamos", text: "Con tu pago confirmado compramos al proveedor y enviamos con flete incluido." },
 ];
