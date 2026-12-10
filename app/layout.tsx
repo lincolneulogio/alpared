@@ -49,7 +49,7 @@ export default function RootLayout({
   const organizationSchema = {
     name: "AlpaRed",
     url: env.NEXT_PUBLIC_APP_URL,
-    logo: `${env.NEXT_PUBLIC_APP_URL}/emblema-alpared.png`,
+    logo: `${env.NEXT_PUBLIC_APP_URL}/icon-512.png`,
     description:
       "AlpaRed, comercializadora en línea de ovinos y camélidos de los Andes, de proveedores seleccionados y con flete incluido a todo el Perú.",
     address: {

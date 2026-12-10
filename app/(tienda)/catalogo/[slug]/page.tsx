@@ -28,9 +28,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await getActiveCatalogProductBySlug(slug);
   if (!product) return { title: "Artículo no encontrado | AlpaRed" };
   const url = `${env.NEXT_PUBLIC_APP_URL}/catalogo/${product.slug}`;
-  const imageUrl = product.imageSrc.startsWith("http")
-    ? product.imageSrc
-    : `${env.NEXT_PUBLIC_APP_URL}${product.imageSrc.startsWith("/") ? "" : "/"}${product.imageSrc}`;
 
   return {
     title: `${product.name} ${product.price} | AlpaRed`,
@@ -42,8 +39,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${product.name} ${product.price} | AlpaRed`,
       description: product.description,
       url,
-      images: [{ url: imageUrl, alt: product.name }],
+      type: "website",
+      locale: "es_PE",
+      siteName: "AlpaRed",
     },
+    // La imagen la genera opengraph-image.tsx (1200×630, con foto, precio y disponibilidad).
+    twitter: { card: "summary_large_image" },
   };
 }
 
