@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bell, LogOut, UserRound } from "lucide-react";
 
 import { NotificationsPanel } from "@/components/cuenta/NotificationsPanel";
 import { ROLE_META, useSession } from "@/components/cuenta/SessionContext";
 import { adminHref } from "@/lib/admin/navigation";
+import { api } from "@/lib/http";
 import { useAccountNotifications } from "@/lib/store/account-store";
 
 const iconButton = "relative rounded-lg p-2 text-[#344054] transition-colors hover:bg-[#f4f6f0] hover:text-primary dark:text-gray-200 dark:hover:bg-[#1b3427] dark:hover:text-[#78c895]";
@@ -77,12 +80,19 @@ export function AdminNotificationsBell() {
 export function AdminUserMenu() {
   const router = useRouter();
   const { role, user, logout } = useSession();
+  const profile = useQuery({
+    queryKey: ["admin", user?.id, "profile"],
+    queryFn: () => api.get("admin/profile").json<{ image: string | null }>(),
+    enabled: Boolean(user?.id && (role === "ADMIN" || role === "SUPERADMIN")),
+    staleTime: 30_000,
+  });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
   const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Usuario";
   const roleLabel = role ? ROLE_META[role].label : "";
+  const profileImage = profile.isSuccess ? profile.data.image : user?.image;
 
   return (
     <div ref={ref} className="relative">
@@ -94,8 +104,10 @@ export function AdminUserMenu() {
         aria-haspopup="menu"
         className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-[#f4f6f0] dark:hover:bg-[#1b3427]"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-heading text-[12px] font-bold text-white">
-          {displayName.charAt(0).toUpperCase()}
+        <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary font-heading text-[12px] font-bold text-white">
+          {profileImage ? (
+            <Image src={profileImage} alt="" fill sizes="32px" unoptimized className="object-cover" />
+          ) : displayName.charAt(0).toUpperCase()}
         </span>
         <span className="hidden text-left leading-tight md:block">
           <span className="block max-w-52 truncate text-[12px] font-bold text-[#17251c] dark:text-white">{displayName}</span>
