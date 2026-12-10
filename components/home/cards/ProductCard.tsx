@@ -70,7 +70,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             {product.unit ? <span className="font-medium text-[#66736a] dark:text-[#a4b0a7]">{product.unit}</span> : null}
           </p>
         </div>
-        <AddToCartButton productId={product.id} variant="icon-round" label={`Agregar ${product.name} al carrito`} />
+        <AddToCartButton productId={product.id} productName={product.name} variant="icon-round" label={`Agregar ${product.name} al carrito`} />
       </div>
     </article>
   );

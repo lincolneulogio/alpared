@@ -6,6 +6,8 @@ import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { useFavorites } from "@/components/cuenta/FavoritesContext";
+import { useCartStore } from "@/lib/store/cart-store";
+import { parseCartLineKey } from "@/lib/checkout/stock-policy";
 import type { CatalogProduct, ViewMode } from "./data";
 
 interface CatalogCardProps {
@@ -19,6 +21,9 @@ export function CatalogCard({ product, layout = "grid", className }: CatalogCard
   const { isFavorite, toggle } = useFavorites();
   const favorite = isFavorite(product.id);
   const outOfStock = product.availability !== "bajo-pedido" && product.stock === 0;
+  const variantsInCart = useCartStore((state) => state.rawLines
+    .filter((line) => parseCartLineKey(line.id).productId === product.id && parseCartLineKey(line.id).variantId !== null)
+    .reduce((total, line) => total + line.qty, 0));
 
   return (
     <article
@@ -75,10 +80,14 @@ export function CatalogCard({ product, layout = "grid", className }: CatalogCard
             {product.unit ? <span className="font-medium text-[#66736a]"> {product.unit}</span> : null}
           </p>
           {product.variants?.length ? (
-            <Link href={product.href} className="rounded-lg bg-primary px-3 py-2 text-[12px] font-bold text-white" aria-label={`Elegir presentación de ${product.name}`}>
-              Ver opciones
+            <Link
+              href={product.href}
+              className={cn("rounded-lg px-3 py-2 text-[12px] font-bold text-white", variantsInCart > 0 ? "bg-[#1a7f4b]" : "bg-primary")}
+              aria-label={variantsInCart > 0 ? `Elegir presentación de ${product.name} (${variantsInCart} en el carrito)` : `Elegir presentación de ${product.name}`}
+            >
+              {variantsInCart > 0 ? `En carrito · ${variantsInCart}` : "Ver opciones"}
             </Link>
-          ) : <AddToCartButton productId={product.id} disabled={outOfStock} label={outOfStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`} />}
+          ) : <AddToCartButton productId={product.id} productName={product.name} disabled={outOfStock} label={outOfStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`} />}
         </div>
       </div>
     </article>
