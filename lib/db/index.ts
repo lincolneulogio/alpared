@@ -15,6 +15,7 @@ import { siteBanners, siteConfig, siteFaqs } from "@/lib/db/schema/site";
 import { contactMessages, newsletterCampaigns, newsletterSubscriptions } from "@/lib/db/schema/leads";
 import { cartItems, carts, coupons, fiscalSeries, newsletterDeliveries } from "@/lib/db/schema/commerce";
 import { supplierProducts, suppliers } from "@/lib/db/schema/suppliers";
+import { rateLimitBuckets } from "@/lib/db/schema/rate-limit";
 
 // En Vercel (Fluid Compute) cada instancia mantiene su propio pool: pocas
 // conexiones, cerradas al quedar inactivas; el pooler de Neon hace el resto.
@@ -60,6 +61,7 @@ export const db = drizzle(client, {
     fiscalSeries,
     suppliers,
     supplierProducts,
+    rateLimitBuckets,
   },
 });
 export type Database = typeof db;

@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 export const userAddresses = pgTable("user_addresses", {
@@ -31,7 +31,7 @@ export const userNotifications = pgTable("user_notifications", {
   type: text("type").notNull().default("info"),
   unread: boolean("unread").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => [index("user_notifications_user_id_idx").on(table.userId, table.createdAt)]);
 
 export const adminNotificationReads = pgTable("admin_notification_reads", {
   id: text("id").primaryKey(),

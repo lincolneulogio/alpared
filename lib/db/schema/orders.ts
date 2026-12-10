@@ -127,4 +127,4 @@ export const orderItems = pgTable("order_items", {
   supplierBalanceDestination: text("supplier_balance_destination"),
   supplierBalanceReference: text("supplier_balance_reference"),
   supplierBalanceReceiptKey: text("supplier_balance_receipt_key"),
-});
+}, (table) => [index("order_items_order_id_idx").on(table.orderId)]);
