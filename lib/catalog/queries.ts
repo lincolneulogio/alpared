@@ -5,6 +5,8 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { CatalogProduct, CatalogVariant, CatalogCertificate } from "@/components/catalog/data";
 import { db } from "@/lib/db";
 import { categories, productVariants, products, productCertificates } from "@/lib/db/schema/catalog";
+import { suppliers } from "@/lib/db/schema/suppliers";
+import { regionFromLocation, specificationValue } from "@/lib/catalog/storefront-attributes";
 import type { StorefrontCategory } from "@/lib/site/types";
 import { formatPEN, solesFromCents } from "@/lib/currency";
 
@@ -13,6 +15,7 @@ function toCatalogProduct(
   category: typeof categories.$inferSelect,
   variants: CatalogVariant[] = [],
   certificates: CatalogCertificate[] = [],
+  originRegion: string | null = null,
 ): CatalogProduct {
   const priceValue = solesFromCents(product.priceCents);
   const stock = variants.length > 0 ? variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock;
@@ -39,7 +42,25 @@ function toCatalogProduct(
     href: `/catalogo/${product.slug}`,
     variants,
     certificates,
+    species: specificationValue(product.specifications, "Especie") ?? undefined,
+    breed: specificationValue(product.specifications, "Raza") ?? undefined,
+    originRegion: originRegion ?? undefined,
   };
+}
+
+/** Región de cada proveedor; su nombre y contacto no salen del servidor. */
+async function regionsFor(supplierIds: string[]): Promise<Map<string, string>> {
+  const regions = new Map<string, string>();
+  if (supplierIds.length === 0) return regions;
+  const rows = await db
+    .select({ id: suppliers.id, location: suppliers.location })
+    .from(suppliers)
+    .where(inArray(suppliers.id, supplierIds));
+  for (const row of rows) {
+    const region = regionFromLocation(row.location);
+    if (region) regions.set(row.id, region);
+  }
+  return regions;
 }
 
 async function variantsFor(productIds: string[]): Promise<Map<string, CatalogVariant[]>> {
@@ -90,9 +111,21 @@ async function certificatesFor(productIds: string[]): Promise<Map<string, Catalo
 
 async function mapRows(rows: { product: typeof products.$inferSelect; category: typeof categories.$inferSelect }[]) {
   const productIds = rows.map((row) => row.product.id);
-  const variants = await variantsFor(productIds);
-  const certificates = await certificatesFor(productIds);
-  return rows.map(({ product, category }) => toCatalogProduct(product, category, variants.get(product.id) ?? [], certificates.get(product.id) ?? []));
+  const supplierIds = [...new Set(rows.flatMap((row) => (row.product.supplierId ? [row.product.supplierId] : [])))];
+  const [variants, certificates, regions] = await Promise.all([
+    variantsFor(productIds),
+    certificatesFor(productIds),
+    regionsFor(supplierIds),
+  ]);
+  return rows.map(({ product, category }) =>
+    toCatalogProduct(
+      product,
+      category,
+      variants.get(product.id) ?? [],
+      certificates.get(product.id) ?? [],
+      product.supplierId ? (regions.get(product.supplierId) ?? null) : null,
+    ),
+  );
 }
 
 export async function getActiveCatalogCategoriesBySlugs(slugs: string[]): Promise<StorefrontCategory[]> {

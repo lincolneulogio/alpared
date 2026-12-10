@@ -5,8 +5,8 @@ import { ChevronDown, RotateCcw, Search, SlidersHorizontal } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { formatPEN } from "@/lib/currency";
-import { PRICE_LIMITS, type Availability, type CatalogCategory, type FacetOption, type ProductType } from "./data";
-import { activeFilterCount, PRICE_STEP, type CatalogFilters } from "./filters";
+import { PRICE_LIMITS, type CatalogCategory, type FacetOption } from "./data";
+import { activeFilterCount, PRICE_STEP, type AttributeFacetGroup, type CatalogFilters } from "./filters";
 
 export { createEmptyFilters, EMPTY_FILTERS, type CatalogFilters } from "./filters";
 
@@ -15,8 +15,7 @@ interface FilterSidebarProps {
   onChange: (next: CatalogFilters) => void;
   onClear: () => void;
   categoryFacets: FacetOption<CatalogCategory>[];
-  availabilityFacets: FacetOption<Availability>[];
-  typeFacets: FacetOption<ProductType>[];
+  attributeFacets: AttributeFacetGroup[];
   priceCeiling: number;
   className?: string;
 }
@@ -106,8 +105,7 @@ export function FilterSidebar({
   onChange,
   onClear,
   categoryFacets,
-  availabilityFacets,
-  typeFacets,
+  attributeFacets,
   priceCeiling,
   className,
 }: FilterSidebarProps) {
@@ -168,7 +166,7 @@ export function FilterSidebar({
               type="search"
               value={filters.query}
               onChange={(e) => onChange({ ...filters, query: e.target.value })}
-              placeholder="Nombre o raza..."
+              placeholder="Nombre, raza o procedencia..."
               aria-label="Buscar en el catálogo"
               className="w-full rounded-lg border border-[#e5e8e3] bg-[#fafafa] py-2 pr-3 pl-9 text-[13px] text-[#17251c] placeholder:text-[#929b94] focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:border-[#304036] dark:bg-input dark:text-[#e8efe9] dark:placeholder:text-[#a4b0a7]"
             />
@@ -218,37 +216,22 @@ export function FilterSidebar({
           </p>
         </FilterSection>
 
-        {/* Disponibilidad */}
-        <FilterSection>
-          <FilterTitle>Disponibilidad</FilterTitle>
-          {availabilityFacets.map((facet) => (
-            <FilterRow
-              key={facet.value}
-              id={`av-${facet.value}`}
-              label={facet.label}
-              count={facet.count}
-              checked={filters.availabilities.includes(facet.value)}
-              onCheckedChange={() => onChange({ ...filters, availabilities: toggle(filters.availabilities, facet.value) })}
-            />
-          ))}
-        </FilterSection>
-
-        {/* Tipo */}
-        {typeFacets.length > 0 ? (
-          <FilterSection>
-            <FilterTitle>Tipo</FilterTitle>
-            {typeFacets.map((facet) => (
+        {/* Especie, raza y procedencia: solo si hay más de una opción */}
+        {attributeFacets.map((group) => (
+          <FilterSection key={group.key}>
+            <FilterTitle>{group.title}</FilterTitle>
+            {group.options.map((facet) => (
               <FilterRow
                 key={facet.value}
-                id={`type-${facet.value}`}
+                id={`${group.key}-${facet.value}`}
                 label={facet.label}
                 count={facet.count}
-                checked={filters.types.includes(facet.value)}
-                onCheckedChange={() => onChange({ ...filters, types: toggle(filters.types, facet.value) })}
+                checked={filters[group.key].includes(facet.value)}
+                onCheckedChange={() => onChange({ ...filters, [group.key]: toggle(filters[group.key], facet.value) })}
               />
             ))}
           </FilterSection>
-        ) : null}
+        ))}
 
         <button
           type="button"

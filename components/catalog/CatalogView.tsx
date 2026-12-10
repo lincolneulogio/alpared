@@ -5,11 +5,11 @@ import { SearchX, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { formatPEN } from "@/lib/currency";
 import { cn } from "@/lib/utils";
-import { AVAILABILITY_FACETS, PAGE_SIZE, PRICE_LIMITS, TYPE_FACETS, type CatalogProduct, type ViewMode } from "./data";
+import { PAGE_SIZE, PRICE_LIMITS, type CatalogProduct, type ViewMode } from "./data";
 import { CatalogCard } from "./CatalogCard";
 import { CatalogToolbar } from "./CatalogToolbar";
 import { FilterSidebar } from "./FilterSidebar";
-import { applyFilters, applySort, buildFacets, priceCeilingOf, type CatalogFilters, type CategoryOption } from "./filters";
+import { applyFilters, applySort, ATTRIBUTE_FILTERS, buildFacets, priceCeilingOf, type CatalogFilters, type CategoryOption } from "./filters";
 import { Pagination } from "./Pagination";
 import { useCatalogFilters } from "./useCatalogFilters";
 
@@ -19,7 +19,12 @@ interface ActiveChip {
   remove: (filters: CatalogFilters) => CatalogFilters;
 }
 
-function activeChips(filters: CatalogFilters, categoryLabels: Map<string, string>, priceCeiling: number): ActiveChip[] {
+function activeChips(
+  filters: CatalogFilters,
+  categoryLabels: Map<string, string>,
+  attributeLabels: Map<string, string>,
+  priceCeiling: number,
+): ActiveChip[] {
   const chips: ActiveChip[] = [];
   const query = filters.query.trim();
   if (query) chips.push({ key: "q", label: `“${query}”`, remove: (f) => ({ ...f, query: "" }) });
@@ -30,19 +35,14 @@ function activeChips(filters: CatalogFilters, categoryLabels: Map<string, string
       remove: (f) => ({ ...f, categories: f.categories.filter((value) => value !== category) }),
     });
   }
-  for (const availability of filters.availabilities) {
-    chips.push({
-      key: `av-${availability}`,
-      label: AVAILABILITY_FACETS.find((facet) => facet.value === availability)?.label ?? availability,
-      remove: (f) => ({ ...f, availabilities: f.availabilities.filter((value) => value !== availability) }),
-    });
-  }
-  for (const type of filters.types) {
-    chips.push({
-      key: `type-${type}`,
-      label: TYPE_FACETS.find((facet) => facet.value === type)?.label ?? type,
-      remove: (f) => ({ ...f, types: f.types.filter((value) => value !== type) }),
-    });
+  for (const { key } of ATTRIBUTE_FILTERS) {
+    for (const selected of filters[key]) {
+      chips.push({
+        key: `${key}-${selected}`,
+        label: attributeLabels.get(`${key}:${selected}`) ?? selected,
+        remove: (f) => ({ ...f, [key]: f[key].filter((value) => value !== selected) }),
+      });
+    }
   }
   if (filters.minPrice !== PRICE_LIMITS.min || filters.maxPrice !== priceCeiling) {
     chips.push({
@@ -73,7 +73,11 @@ export function CatalogView({
     () => new Map(facets.categories.map((facet) => [facet.value, facet.label])),
     [facets.categories],
   );
-  const chips = activeChips(filters, categoryLabels, priceCeiling);
+  const attributeLabels = useMemo(
+    () => new Map(facets.attributes.flatMap((group) => group.options.map((option) => [`${group.key}:${option.value}`, option.label] as const))),
+    [facets.attributes],
+  );
+  const chips = activeChips(filters, categoryLabels, attributeLabels, priceCeiling);
   const filtered = useMemo(() => applySort(applyFilters(filters, products), sort), [filters, products, sort]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -93,8 +97,7 @@ export function CatalogView({
         onChange={setFilters}
         onClear={clearFilters}
         categoryFacets={facets.categories}
-        availabilityFacets={facets.availabilities}
-        typeFacets={facets.types}
+        attributeFacets={facets.attributes}
         priceCeiling={priceCeiling}
         className="h-fit lg:sticky lg:top-24"
       />

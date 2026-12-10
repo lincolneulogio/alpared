@@ -20,7 +20,7 @@ export function SupplierFormCard({ form, editing, saving, onChange, onSubmit, on
         <TextField label="Nombre o razón social" className="mt-0" value={form.name} minLength={2} maxLength={160} onChange={(e) => onChange({ ...form, name: e.target.value })} />
         <TextField label="Teléfono" className="mt-0" value={form.phone} maxLength={40} onChange={(e) => onChange({ ...form, phone: e.target.value })} />
         <TextField label="Correo" type="email" className="mt-0" value={form.email} maxLength={254} onChange={(e) => onChange({ ...form, email: e.target.value })} />
-        <TextField label="Ubicación" className="mt-0" value={form.location} maxLength={300} onChange={(e) => onChange({ ...form, location: e.target.value })} />
+        <TextField label="Ubicación" hint="Incluye la región (p. ej. «Macusani, Puno»): la tienda muestra solo la región como procedencia, nunca el nombre del proveedor." className="mt-0" value={form.location} maxLength={300} onChange={(e) => onChange({ ...form, location: e.target.value })} />
         <TextAreaField label="Notas internas" labelClassName="sm:col-span-2" value={form.notes} maxLength={2000} onChange={(e) => onChange({ ...form, notes: e.target.value })} />
         <label className="flex items-center gap-2 text-[12.5px]">
           <input type="checkbox" checked={form.isActive} onChange={(e) => onChange({ ...form, isActive: e.target.checked })} />

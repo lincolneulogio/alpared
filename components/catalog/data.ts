@@ -48,6 +48,12 @@ export interface CatalogProduct {
   href: string;
   variants?: CatalogVariant[];
   certificates?: CatalogCertificate[];
+  /** De la ficha técnica (fila «Especie»). */
+  species?: string;
+  /** De la ficha técnica (fila «Raza»). */
+  breed?: string;
+  /** Región del productor (p. ej. «Puno»); nunca su nombre. */
+  originRegion?: string;
 }
 
 export interface FacetOption<T extends string> {
@@ -55,16 +61,6 @@ export interface FacetOption<T extends string> {
   label: string;
   count: number;
 }
-
-export const AVAILABILITY_FACETS: Omit<FacetOption<Availability>, "count">[] = [
-  { value: "disponible", label: "Disponible" },
-  { value: "bajo-pedido", label: "Bajo pedido" },
-];
-
-export const TYPE_FACETS: Omit<FacetOption<ProductType>, "count">[] = [
-  { value: "animal-vivo", label: "Animal vivo" },
-  { value: "otros", label: "Otros" },
-];
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "relevantes", label: "Más relevantes" },

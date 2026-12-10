@@ -7,7 +7,7 @@ import { createEmptyFilters, filtersFromParams, filtersToParams, type CatalogFil
 
 /**
  * Estado de filtros y orden del catálogo, sincronizado con la URL
- * (?q=&categoria=&disponibilidad=&tipo=&precio_min=&precio_max=&orden=).
+ * (?q=&categoria=&especie=&raza=&procedencia=&precio_min=&precio_max=&orden=).
  * La URL se actualiza con history.replaceState: no recarga datos del servidor.
  */
 export function useCatalogFilters(priceCeiling: number): {

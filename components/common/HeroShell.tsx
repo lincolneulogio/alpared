@@ -78,8 +78,8 @@ const HERO_PADDING: Record<HeroSize, string> = {
 };
 
 /**
- * Capas que dan lectura y profundidad a la foto: degradado lateral con tono
- * andino, base y techo, luz de atardecer, sombra interior, grano y filo dorado.
+ * Capas que dan lectura y profundidad a la foto: degradado lateral, base y
+ * techo, sombra interior y grano.
  * Va después de la imagen y antes del contenido.
  */
 export function HeroOverlays() {
@@ -87,7 +87,6 @@ export function HeroOverlays() {
     <>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#06140c]/88 via-[#06140c]/50 to-transparent sm:via-[#06140c]/35" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_90%_at_12%_70%,rgba(235,166,26,0.22),transparent_60%)] mix-blend-screen" />
       <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_10px_rgba(0,0,0,0.45),inset_0_-50px_70px_-30px_rgba(0,0,0,0.55)]" />
       <div aria-hidden className="hero-grain pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />

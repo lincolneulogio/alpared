@@ -70,9 +70,9 @@ export function InfoStep({ draft, set, noun, categories, suppliers, currentCateg
       </FormField>
       <FormField
         label="Especificaciones (una por línea: campo | valor)"
-        hint="Datos técnicos que se muestran en una tabla, como raza, edad, color o micraje. Separa el nombre del dato y su valor con una barra |. Opcional."
+        hint="Datos técnicos que se muestran en una tabla, como raza, edad, color o micraje. Separa el nombre del dato y su valor con una barra |. Las filas «Especie» y «Raza» alimentan los filtros del catálogo: escribe un valor corto y siempre igual (p. ej. «Alpaca», «Huacaya»)."
       >
-        <textarea maxLength={14400} rows={3} value={draft.specificationsText} onChange={(e) => set("specificationsText", e.target.value)} placeholder={"Raza | Corriedale\nEdad | 12 meses"} className={`${adminInput} mt-2 resize-y`} />
+        <textarea maxLength={14400} rows={3} value={draft.specificationsText} onChange={(e) => set("specificationsText", e.target.value)} placeholder={"Especie | Ovino\nRaza | Corriedale\nEdad | 12 meses"} className={`${adminInput} mt-2 resize-y`} />
       </FormField>
     </div>
   );

@@ -1,21 +1,25 @@
+import { attributeKey } from "@/lib/catalog/storefront-attributes";
 import {
-  AVAILABILITY_FACETS,
   PRICE_LIMITS,
   SORT_OPTIONS,
-  TYPE_FACETS,
-  type Availability,
   type CatalogCategory,
   type CatalogProduct,
   type FacetOption,
-  type ProductType,
   type SortKey,
 } from "./data";
 
-export interface CatalogFilters {
+/** Filtros por atributo del animal: se arman con los valores que traen los artículos. */
+export const ATTRIBUTE_FILTERS = [
+  { key: "species", param: "especie", title: "Especie", read: (product: CatalogProduct) => product.species },
+  { key: "breeds", param: "raza", title: "Raza", read: (product: CatalogProduct) => product.breed },
+  { key: "regions", param: "procedencia", title: "Región del proveedor", read: (product: CatalogProduct) => product.originRegion },
+] as const;
+
+export type AttributeFilterKey = (typeof ATTRIBUTE_FILTERS)[number]["key"];
+
+export interface CatalogFilters extends Record<AttributeFilterKey, string[]> {
   query: string;
   categories: CatalogCategory[];
-  availabilities: Availability[];
-  types: ProductType[];
   minPrice: number;
   maxPrice: number;
 }
@@ -23,8 +27,9 @@ export interface CatalogFilters {
 export const EMPTY_FILTERS: CatalogFilters = {
   query: "",
   categories: [],
-  availabilities: [],
-  types: [],
+  species: [],
+  breeds: [],
+  regions: [],
   minPrice: PRICE_LIMITS.min,
   maxPrice: PRICE_LIMITS.max,
 };
@@ -48,7 +53,8 @@ export function normalizeText(value: string): string {
 
 function matchesQuery(product: CatalogProduct, query: string): boolean {
   if (!query) return true;
-  const haystack = normalizeText(`${product.name} ${product.description} ${product.categoryLabel}`);
+  const attributes = ATTRIBUTE_FILTERS.map((filter) => filter.read(product) ?? "").join(" ");
+  const haystack = normalizeText(`${product.name} ${product.description} ${product.categoryLabel} ${attributes}`);
   return query.split(/\s+/).every((word) => haystack.includes(word));
 }
 
@@ -57,8 +63,12 @@ export function applyFilters(filters: CatalogFilters, products: readonly Catalog
   return products.filter((product) => {
     if (!matchesQuery(product, query)) return false;
     if (filters.categories.length > 0 && !filters.categories.includes(product.category)) return false;
-    if (filters.availabilities.length > 0 && !filters.availabilities.includes(product.availability)) return false;
-    if (filters.types.length > 0 && !filters.types.includes(product.type)) return false;
+    for (const filter of ATTRIBUTE_FILTERS) {
+      const selected = filters[filter.key];
+      if (selected.length === 0) continue;
+      const value = filter.read(product);
+      if (!value || !selected.includes(attributeKey(value))) return false;
+    }
     return product.priceValue >= filters.minPrice && product.priceValue <= filters.maxPrice;
   });
 }
@@ -86,18 +96,56 @@ export interface CategoryOption {
   name: string;
 }
 
+export interface AttributeFacetGroup {
+  key: AttributeFilterKey;
+  title: string;
+  options: FacetOption<string>[];
+}
+
+/** Opciones de un atributo según los artículos, ordenadas alfabéticamente. */
+function attributeFacet(
+  filters: CatalogFilters,
+  products: readonly CatalogProduct[],
+  filter: (typeof ATTRIBUTE_FILTERS)[number],
+): AttributeFacetGroup {
+  const others = applyFilters({ ...filters, [filter.key]: [] }, products);
+  const labels = new Map<string, string>();
+  // Ofrece opciones que todavía pueden devolver resultados con los demás filtros.
+  // Conserva también la selección actual para que siempre se pueda quitar.
+  for (const product of others) {
+    const value = filter.read(product);
+    if (value && !labels.has(attributeKey(value))) labels.set(attributeKey(value), value);
+  }
+  for (const selected of filters[filter.key]) {
+    const product = products.find((item) => {
+      const value = filter.read(item);
+      return value !== undefined && attributeKey(value) === selected;
+    });
+    const value = product ? filter.read(product) : undefined;
+    if (value && !labels.has(selected)) labels.set(selected, value);
+  }
+  const options = [...labels.entries()]
+    .map(([value, label]) => ({
+      value,
+      label,
+      count: others.filter((product) => {
+        const own = filter.read(product);
+        return own !== undefined && attributeKey(own) === value;
+      }).length,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "es"));
+  return { key: filter.key, title: filter.title, options };
+}
+
 export function buildFacets(
   filters: CatalogFilters,
   products: readonly CatalogProduct[],
   knownCategories: readonly CategoryOption[] = [],
 ): {
   categories: FacetOption<CatalogCategory>[];
-  availabilities: FacetOption<Availability>[];
-  types: FacetOption<ProductType>[];
+  attributes: AttributeFacetGroup[];
 } {
   const forCategories = applyFilters({ ...filters, categories: [] }, products);
-  const forAvailabilities = applyFilters({ ...filters, availabilities: [] }, products);
-  const forTypes = applyFilters({ ...filters, types: [] }, products);
 
   // Categorías activas en su orden del panel; después, cualquier otra que traigan los artículos.
   const labels = new Map<string, string>();
@@ -113,33 +161,26 @@ export function buildFacets(
     count: forCategories.filter((product) => product.category === value).length,
   }));
 
-  const availabilities = AVAILABILITY_FACETS.map((facet) => ({
-    ...facet,
-    count: forAvailabilities.filter((product) => product.availability === facet.value).length,
-  }));
+  // Un atributo con una sola opción no ayuda a elegir: se oculta salvo que esté marcado.
+  const attributes = ATTRIBUTE_FILTERS.map((filter) => attributeFacet(filters, products, filter)).filter(
+    (group) => group.options.length > 1 || filters[group.key].length > 0,
+  );
 
-  const types = TYPE_FACETS.map((facet) => ({
-    ...facet,
-    count: forTypes.filter((product) => product.type === facet.value).length,
-  }));
-
-  return { categories, availabilities, types };
+  return { categories, attributes };
 }
 
 export function activeFilterCount(filters: CatalogFilters, priceCeiling: number): number {
   return (
     (filters.query.trim() !== "" ? 1 : 0) +
     filters.categories.length +
-    filters.availabilities.length +
-    filters.types.length +
+    ATTRIBUTE_FILTERS.reduce((total, filter) => total + filters[filter.key].length, 0) +
     (filters.minPrice !== PRICE_LIMITS.min || filters.maxPrice !== priceCeiling ? 1 : 0)
   );
 }
 
 /* ─── Sincronización con la URL ─────────────────────────────── */
 
-const AVAILABILITY_VALUES = new Set<string>(AVAILABILITY_FACETS.map((facet) => facet.value));
-const TYPE_VALUES = new Set<string>(TYPE_FACETS.map((facet) => facet.value));
+const ATTRIBUTE_VALUE = /^[a-z0-9-]{1,60}$/;
 const SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
 
 function listParam(params: URLSearchParams, key: string): string[] {
@@ -169,8 +210,9 @@ export function filtersFromParams(
     filters: {
       query: params.get("q") ?? "",
       categories: listParam(params, "categoria"),
-      availabilities: listParam(params, "disponibilidad").filter((value): value is Availability => AVAILABILITY_VALUES.has(value)),
-      types: listParam(params, "tipo").filter((value): value is ProductType => TYPE_VALUES.has(value)),
+      species: listParam(params, "especie").filter((value) => ATTRIBUTE_VALUE.test(value)),
+      breeds: listParam(params, "raza").filter((value) => ATTRIBUTE_VALUE.test(value)),
+      regions: listParam(params, "procedencia").filter((value) => ATTRIBUTE_VALUE.test(value)),
       minPrice,
       maxPrice,
     },
@@ -184,8 +226,9 @@ export function filtersToParams(filters: CatalogFilters, sort: SortKey, priceCei
   const query = filters.query.trim();
   if (query) params.set("q", query);
   if (filters.categories.length > 0) params.set("categoria", filters.categories.join(","));
-  if (filters.availabilities.length > 0) params.set("disponibilidad", filters.availabilities.join(","));
-  if (filters.types.length > 0) params.set("tipo", filters.types.join(","));
+  for (const filter of ATTRIBUTE_FILTERS) {
+    if (filters[filter.key].length > 0) params.set(filter.param, filters[filter.key].join(","));
+  }
   if (filters.minPrice !== PRICE_LIMITS.min) params.set("precio_min", String(filters.minPrice));
   if (filters.maxPrice !== priceCeiling) params.set("precio_max", String(filters.maxPrice));
   if (sort !== "relevantes") params.set("orden", sort);
