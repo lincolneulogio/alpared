@@ -12,10 +12,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Activación obligatoria de la verificación en dos pasos para el personal del panel. */
+/** Activación de verificación en dos pasos para clientes y personal del panel. */
 export default async function TwoFactorSetupPage() {
-  const session = await requireRole(["ADMIN", "SUPERADMIN"]);
+  const session = await requireRole(["CUSTOMER", "ADMIN", "SUPERADMIN"]);
+  const isCustomer = session.user.role === "CUSTOMER";
   const enabled = await hasTwoFactorEnabled(session.user.id);
+  const returnTo = isCustomer ? "/mi-cuenta/perfil" : "/panel";
 
   return (
     <AuthLayout>
@@ -29,12 +31,16 @@ export default async function TwoFactorSetupPage() {
             Verificación en dos pasos
           </h1>
           <p className="mt-1.5 text-[15px] leading-relaxed text-[#475467]">
-            {enabled
-              ? `Hola ${session.user.name}, tu acceso al panel está protegido con un segundo factor.`
-              : `Hola ${session.user.name}, para proteger los pedidos, pagos y datos de clientes, el personal debe activar un segundo factor antes de usar el panel.`}
+            {isCustomer
+              ? enabled
+                ? `Hola ${session.user.name}, tu cuenta está protegida con un segundo factor. Puedes desactivarlo cuando quieras.`
+                : `Hola ${session.user.name}, puedes activar esta protección adicional de forma opcional para tu cuenta.`
+              : enabled
+                ? `Hola ${session.user.name}, tu acceso al panel está protegido con un segundo factor.`
+                : `Hola ${session.user.name}, para proteger los pedidos, pagos y datos de clientes, el personal debe activar un segundo factor antes de usar el panel.`}
           </p>
         </div>
-        <TwoFactorSetup enabled={enabled} />
+        <TwoFactorSetup enabled={enabled} returnTo={returnTo} allowDisable={isCustomer} />
       </AuthCard>
     </AuthLayout>
   );

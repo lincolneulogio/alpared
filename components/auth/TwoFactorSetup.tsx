@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 
@@ -36,7 +37,8 @@ function readPassword(event: FormEvent<HTMLFormElement>): string {
 }
 
 /** Activa la verificación en dos pasos (contraseña → QR → código) o regenera los códigos de respaldo. */
-export function TwoFactorSetup({ enabled }: { enabled: boolean }): React.JSX.Element {
+export function TwoFactorSetup({ enabled, returnTo, allowDisable = false }: { enabled: boolean; returnTo: string; allowDisable?: boolean }): React.JSX.Element {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>({ name: "password" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -97,6 +99,19 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }): React.JSX.Ele
     });
   };
 
+  const disableTwoFactor = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const password = readPassword(event);
+    void run(async () => {
+      const { error: disableError } = await authClient.twoFactor.disable({ password });
+      if (disableError) {
+        setError(twoFactorErrorMessage(disableError, "No se pudo desactivar la verificación."));
+        return;
+      }
+      router.push(returnTo);
+    });
+  };
+
   if (stage.name === "done") {
     return (
       <div className="space-y-5">
@@ -104,8 +119,8 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }): React.JSX.Ele
           <ShieldCheck size={18} aria-hidden="true" /> La verificación en dos pasos está activa.
         </p>
         <BackupCodesList codes={stage.backupCodes} />
-        <Link href="/panel" className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#064B38] text-[14.5px] font-semibold text-white hover:bg-[#103B23]">
-          Ir al panel <ArrowRight size={18} className="ml-1.5" />
+        <Link href={returnTo} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#064B38] text-[14.5px] font-semibold text-white hover:bg-[#103B23]">
+          {allowDisable ? "Volver a mi perfil" : "Ir al panel"} <ArrowRight size={18} className="ml-1.5" />
         </Link>
       </div>
     );
@@ -133,20 +148,34 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }): React.JSX.Ele
   }
 
   return (
-    <form noValidate className="space-y-4" onSubmit={enabled ? regenerateCodes : startSetup}>
-      <p className="text-[14px] leading-relaxed text-[#475467]">
-        {enabled
-          ? "Tu cuenta ya tiene la verificación en dos pasos activa. Si perdiste o usaste tus códigos de respaldo, genera unos nuevos: los anteriores dejarán de funcionar."
-          : "Confirma tu contraseña para empezar. Necesitarás una app autenticadora en tu teléfono."}
-      </p>
-      <PasswordInput id="password" name="password" autoComplete="current-password" />
-      <ErrorText message={error} />
-      <SubmitButton loading={loading} label={enabled ? "Generar nuevos códigos" : "Continuar"} />
-      {enabled ? (
-        <Link href="/panel" className="block text-center text-[13px] font-semibold text-[#064B38] hover:text-[#EBA61A]">
-          Volver al panel
-        </Link>
+    <div className="space-y-4">
+      <form noValidate className="space-y-4" onSubmit={enabled ? regenerateCodes : startSetup}>
+        <p className="text-[14px] leading-relaxed text-[#475467]">
+          {enabled
+            ? "Tu cuenta ya tiene la verificación en dos pasos activa. Si perdiste o usaste tus códigos de respaldo, genera unos nuevos: los anteriores dejarán de funcionar."
+            : "Confirma tu contraseña para empezar. Necesitarás una app autenticadora en tu teléfono."}
+        </p>
+        <PasswordInput id="password" name="password" autoComplete="current-password" />
+        <ErrorText message={error} />
+        <SubmitButton loading={loading} label={enabled ? "Generar nuevos códigos" : "Continuar"} />
+        {allowDisable || enabled ? (
+          <Link href={returnTo} className="block text-center text-[13px] font-semibold text-[#064B38] hover:text-[#EBA61A]">
+            {allowDisable ? "Volver a mi perfil" : "Volver al panel"}
+          </Link>
+        ) : null}
+      </form>
+      {enabled && allowDisable ? (
+        <form noValidate className="space-y-3 border-t border-[#e5e8e3] pt-4" onSubmit={disableTwoFactor}>
+          <p className="text-[13px] leading-relaxed text-[#475467]">
+            Si ya no quieres usar esta protección, confirma tu contraseña para desactivarla.
+          </p>
+          <PasswordInput id="disable-password" name="password" autoComplete="current-password" />
+          <ErrorText message={error} />
+          <Button type="submit" variant="outline" disabled={loading} className="h-[48px] w-full border-red-300 text-[14px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-70">
+            Desactivar verificación {loading ? <Loader2 size={17} className="ml-1.5 animate-spin" /> : null}
+          </Button>
+        </form>
       ) : null}
-    </form>
+    </div>
   );
 }

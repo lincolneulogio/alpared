@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
@@ -191,6 +192,16 @@ export default function PerfilPage() {
               <KeyRound size={14} />
               Cambiar contraseña →
             </a>
+            <p className="mt-3 text-[12px] text-[#475467] dark:text-[#a4b0a7]">
+              La verificación en dos pasos es opcional para tu cuenta.
+            </p>
+            <Link
+              href="/seguridad/dos-pasos"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-white px-4 py-2 text-[12.5px] font-bold text-primary hover:bg-primary hover:text-white dark:bg-card dark:text-[#78c895]"
+            >
+              <ShieldCheck size={14} />
+              Configurar o administrar verificación en dos pasos →
+            </Link>
           </section>
 
           {/* Cerrar sesión */}
