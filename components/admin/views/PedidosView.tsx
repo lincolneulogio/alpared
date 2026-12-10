@@ -70,7 +70,7 @@ export function PedidosView() {
     sort: sort ? SORT_FIELD[sort.id] : undefined,
     dir: sort ? (sort.desc ? "desc" : "asc") : undefined,
   };
-  const { orders, total } = useAdminOrderPage({ ...filters, page: pageIndex + 1, pageSize: PAGE_SIZE });
+  const { orders, total } = useAdminOrderPage({ ...filters, scope: "orders", page: pageIndex + 1, pageSize: PAGE_SIZE });
 
   const table = useReactTable({
     data: orders,

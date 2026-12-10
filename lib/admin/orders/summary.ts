@@ -47,7 +47,7 @@ export async function getOrderSummary(recentLimit = 5): Promise<AdminOrderSummar
       ne(orders.balanceStatus, "confirmado"),
     )),
     recentLimit > 0
-      ? listOrdersPage({ page: 1, pageSize: recentLimit, sort: "createdAt", dir: "desc" })
+      ? listOrdersPage({ page: 1, pageSize: recentLimit, sort: "createdAt", dir: "desc", scope: "orders" })
       : Promise.resolve({ items: [] }),
   ]);
 

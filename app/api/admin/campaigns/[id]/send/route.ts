@@ -7,10 +7,8 @@ import { newsletterCampaigns } from "@/lib/db/schema/leads";
 import { dispatchCampaign, enqueueCampaign } from "@/lib/newsletter/dispatch";
 import { logger } from "@/lib/logger";
 
-const ACCESS = { module: "leads" } as const;
-
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "campaigns.send" });
   if (error) return error;
   const { id } = await params;
   if (!z.string().min(1).safeParse(id).success) return Response.json({ error: "Campaña inválida" }, { status: 400 });

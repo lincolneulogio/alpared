@@ -27,7 +27,7 @@ const updateInput = z.object({
 const promoteInput = z.object({ id: z.string().trim().min(1).max(128) }).strict();
 
 export async function GET() {
-  const { error } = await getSiteStaffSession({ module: "site" });
+  const { error } = await getSiteStaffSession({ permission: ["site.reviews.view", "site.reviews.update"] });
   if (error) return error;
 
   const [rows, snapshot] = await Promise.all([
@@ -60,7 +60,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "site" });
+  const { session, error } = await getSiteStaffSession({ permission: "site.reviews.update" });
   if (error) return error;
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -93,7 +93,7 @@ export async function PATCH(request: Request) {
 
 /** Convierte una valoración verificada en testimonio de la página de inicio. */
 export async function POST(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "site" });
+  const { session, error } = await getSiteStaffSession({ permission: "site.reviews.update" });
   if (error) return error;
   const parsed = promoteInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);

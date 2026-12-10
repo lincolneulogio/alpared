@@ -7,29 +7,32 @@ import { orderPatchInput, statusInput } from "@/lib/admin/orders/schemas";
 import { changeOrderStatus } from "@/lib/admin/orders/status";
 import { invalidInput } from "@/lib/validations/errors";
 
-const ACCESS = { module: "orders" } as const;
+const accessForScope = (scope: "orders" | "payments" | "shipping") => ({
+  permission: scope === "payments" ? ["payments.view", "payments.update"] as const
+    : scope === "shipping" ? ["shipping.view", "shipping.update"] as const
+      : ["orders.view", "orders.update", "orders.sourcing"] as const,
+});
 
 /** Listado paginado y filtrado en la base: ?page=&pageSize=&q=&status=&stages=… */
 export async function GET(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
-  if (authError) return authError;
-
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const parsed = adminOrderListQuery.safeParse(params);
   if (!parsed.success) return invalidInput(parsed.error);
+  const authError = await requireSiteStaff(accessForScope(parsed.data.scope));
+  if (authError) return authError;
 
-  return Response.json(await listOrdersPage(parsed.data), { headers: { "Cache-Control": "no-store" } });
+  const { scope: _scope, ...query } = parsed.data;
+  return Response.json(await listOrdersPage(query), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
-  const access = await getSiteStaffSession(ACCESS);
-  if (access.error) return access.error;
-  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
-
   const parsed = statusInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return invalidInput(parsed.error);
   }
+  const access = await getSiteStaffSession({ permission: ["en-camino", "entregado"].includes(parsed.data.status) ? "shipping.update" : "orders.update" });
+  if (access.error) return access.error;
+  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
 
   try {
     const updated = await changeOrderStatus(parsed.data, actor);
@@ -43,14 +46,17 @@ export async function PUT(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const access = await getSiteStaffSession(ACCESS);
-  if (access.error) return access.error;
-  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
-
   const parsed = orderPatchInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return invalidInput(parsed.error);
   }
+  const permission = "payment" in parsed.data || "balance" in parsed.data || "balanceRevert" in parsed.data
+    ? "payments.update"
+    : "shipment" in parsed.data ? "shipping.update"
+      : "logisticsCostCents" in parsed.data ? "finance.update" : "orders.update";
+  const access = await getSiteStaffSession({ permission });
+  if (access.error) return access.error;
+  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
 
   let outcome: Awaited<ReturnType<typeof patchOrder>>;
   try {

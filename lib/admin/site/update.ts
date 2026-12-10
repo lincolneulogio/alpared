@@ -12,8 +12,8 @@ export const FEATURED_NOT_PUBLISHED_ERROR =
 
 /** Cada tipo de cambio exige un permiso distinto; `true` = solo SUPERADMIN. */
 export function requirementForPatch(patch: SitePatch) {
-  if (patch.kind === "content") return { module: "site" } as const;
-  if (patch.kind === "shippingZones") return { module: "orders" } as const;
+  if (patch.kind === "content") return { permission: "site.content.update" } as const;
+  if (patch.kind === "shippingZones") return { permission: "shipping.update" } as const;
   return true;
 }
 

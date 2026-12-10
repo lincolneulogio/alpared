@@ -7,7 +7,7 @@ import { categories, products } from "@/lib/db/schema/catalog";
 
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireSiteStaff({ module: "products" });
+  const authError = await requireSiteStaff({ permission: ["catalog.products.view", "catalog.products.update", "catalog.products.delete"] });
   if (authError) return authError;
 
   const { id } = await params;

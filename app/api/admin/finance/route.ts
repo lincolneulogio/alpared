@@ -9,7 +9,7 @@ import { getFinanceSettings, saveFinanceSettings } from "@/lib/finance/store";
 import { getStoreSettings } from "@/lib/site/queries";
 import { invalidInput } from "@/lib/validations/errors";
 
-const ACCESS = { module: "finance" } as const;
+const VIEW_ACCESS = { permission: ["finance.view", "finance.update"] } as const;
 const noStore = { "Cache-Control": "no-store" };
 
 const monthInput = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
@@ -36,7 +36,7 @@ function currentMonth(): string {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const { error } = await getSiteStaffSession(ACCESS);
+  const { error } = await getSiteStaffSession(VIEW_ACCESS);
   if (error) return error;
   const requested = new URL(request.url).searchParams.get("month");
   const month = requested ?? currentMonth();
@@ -49,7 +49,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function PUT(request: Request): Promise<Response> {
-  const { session, error } = await getSiteStaffSession(ACCESS);
+  const { session, error } = await getSiteStaffSession({ permission: "finance.update" });
   if (error) return error;
   const parsed = settingsInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

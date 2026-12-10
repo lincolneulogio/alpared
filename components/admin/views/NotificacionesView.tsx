@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, Check } from "lucide-react";
 import { toast } from "sonner";
-import { AdminCard, GhostButton, useAdminModuleAccess } from "@/components/admin";
+import { AdminCard, GhostButton, useAdminPermission } from "@/components/admin";
 import { TYPE_META } from "@/components/cuenta";
 import { ORDER_PAGE_SIZE_MAX } from "@/lib/admin/orders/list-query";
 import { useAdminOrderPage, useAdminOrderSummary } from "./orders/useAdminOrders";
@@ -26,10 +26,10 @@ interface NotificationItem {
 }
 
 export function NotificacionesAdminView() {
-  const canOrders = useAdminModuleAccess("orders");
+  const canOrders = useAdminPermission("orders.view");
   // Los pedidos accionables más recientes; el resumen trae los totales exactos por etapa.
   const { orders, isLoading: listLoading } = useAdminOrderPage(
-    { stages: ACTIONABLE_STAGES, pageSize: ORDER_PAGE_SIZE_MAX },
+    { stages: ACTIONABLE_STAGES, scope: "orders", pageSize: ORDER_PAGE_SIZE_MAX },
     { enabled: canOrders },
   );
   const { summary, isLoading: summaryLoading } = useAdminOrderSummary(canOrders);

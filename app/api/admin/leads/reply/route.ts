@@ -13,14 +13,13 @@ const replyInput = z.object({
   message: z.string().trim().min(2).max(5000),
 }).strict();
 
-const ACCESS = { module: "leads" } as const;
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "leads.update" });
   if (error) return error;
 
   const parsed = replyInput.safeParse(await request.json().catch(() => null));

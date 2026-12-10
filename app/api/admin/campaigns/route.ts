@@ -15,17 +15,17 @@ const campaignInput = z.object({
 }).strict();
 const updateInput = campaignInput.extend({ id: z.string().trim().min(1) }).strict();
 
-const ACCESS = { module: "leads" } as const;
+const VIEW_ACCESS = { permission: ["campaigns.view", "campaigns.create", "campaigns.update", "campaigns.delete", "campaigns.send"] } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(VIEW_ACCESS);
   if (error) return error;
   const campaigns = await db.select().from(newsletterCampaigns).orderBy(desc(newsletterCampaigns.createdAt));
   return Response.json({ campaigns }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "campaigns.create" });
   if (error) return error;
   const parsed = campaignInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "campaigns.update" });
   if (error) return error;
   const parsed = updateInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -48,7 +48,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "campaigns.delete" });
   if (error) return error;
   const id = new URL(request.url).searchParams.get("id");
   if (!id) return Response.json({ error: "Falta el identificador de campaña" }, { status: 400 });

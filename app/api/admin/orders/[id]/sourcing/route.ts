@@ -13,7 +13,7 @@ import { invalidInput } from "@/lib/validations/errors";
  * - PATCH: pagos al productor (anticipo y saldo).
  */
 
-const ACCESS = { module: "orders" } as const;
+const ACCESS = { permission: "orders.sourcing" } as const;
 type RouteContext = { params: Promise<{ id: string }> };
 
 function domainError(error: unknown): Response {

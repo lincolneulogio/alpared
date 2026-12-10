@@ -36,7 +36,7 @@ export function PagosView() {
     q: search.trim() || undefined,
     paymentStatus: filter === "todos" ? undefined : filter,
   };
-  const { orders: rows, total } = useAdminOrderPage({ ...filters, page: pageIndex + 1, pageSize: PAGE_SIZE });
+  const { orders: rows, total } = useAdminOrderPage({ ...filters, scope: "payments", page: pageIndex + 1, pageSize: PAGE_SIZE });
   const [reasonRequest, setReasonRequest] = useState<{ orderId: string; kind: PaymentReasonKind; supplierPaidCents: number } | null>(null);
 
   const requestRefund = (order: AccountOrder) => {

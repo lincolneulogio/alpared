@@ -20,17 +20,18 @@ const bannerInput = z.object({
   active: z.boolean().default(true),
 }).strict();
 
-const ACCESS = { module: "site" } as const;
+const READ_ACCESS = { permission: ["site.banners.view", "site.banners.update"] } as const;
+const WRITE_ACCESS = { permission: "site.banners.update" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(READ_ACCESS);
   if (error) return error;
   const rows = await db.select().from(siteBanners).orderBy(asc(siteBanners.sortOrder), asc(siteBanners.id));
   return Response.json(rows.map(({ id, name, location, image, sortOrder, active }) => ({ id, name, location, image, order: sortOrder, active })), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const parsed = bannerInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";
@@ -69,7 +70,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id.trim()) return Response.json({ error: "Falta el identificador" }, { status: 400 });

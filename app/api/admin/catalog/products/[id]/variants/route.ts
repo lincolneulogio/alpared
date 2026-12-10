@@ -27,7 +27,7 @@ const variantPatch = z.object({
 );
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const error = await requireSiteStaff({ module: "products" });
+  const error = await requireSiteStaff({ permission: ["catalog.products.view", "catalog.products.create", "catalog.products.update"] });
   if (error) return error;
   const { id } = await params;
   const rows = await db.select().from(productVariants)
@@ -37,7 +37,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { session, error } = await getSiteStaffSession({ module: "products" });
+  const { session, error } = await getSiteStaffSession({ permission: "catalog.products.update" });
   if (error) return error;
   if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
   const { id } = await params;
@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const error = await requireSiteStaff({ module: "products" });
+  const error = await requireSiteStaff({ permission: "catalog.products.update" });
   if (error) return error;
   const { id } = await params;
   const parsed = variantPatch.safeParse(await request.json().catch(() => null));
@@ -86,7 +86,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const error = await requireSiteStaff({ module: "products" });
+  const error = await requireSiteStaff({ permission: "catalog.products.update" });
   if (error) return error;
   const { id } = await params;
   const variantId = new URL(request.url).searchParams.get("variantId");

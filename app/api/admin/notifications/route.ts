@@ -14,7 +14,7 @@ const markReadInput = z.object({
 
 
 export async function GET() {
-  const { session, error } = await getSiteStaffSession({ module: "notifications" });
+  const { session, error } = await getSiteStaffSession({ permission: ["notifications.view", "notifications.update"] });
   if (error) return error;
   if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
 
@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "notifications" });
+  const { session, error } = await getSiteStaffSession({ permission: "notifications.update" });
   if (error) return error;
   if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
 
