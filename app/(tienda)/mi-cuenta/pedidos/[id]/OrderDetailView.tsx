@@ -23,6 +23,7 @@ import { useSiteSnapshot } from "@/lib/site/use-site";
 import { api, readApiError } from "@/lib/http";
 import { env } from "@/lib/env";
 import { openCulqiCheckout } from "@/components/checkout/culqi-browser";
+import { PaymentProofForm } from "./PaymentProofForm";
 
 const ORDER_STAGES = ["Adelanto confirmado", "Preparación y documentos", "En camino", "Entregado"];
 const STAGE_ICONS = [BadgeCheck, Box, Truck, PackageCheck];
@@ -50,7 +51,6 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const { getOrder, ordersLoading, user } = useAccount();
   const order = getOrder(orderId);
   const queryClient = useQueryClient();
-  const [reference, setReference] = useState("");
   const [paying, setPaying] = useState(false);
   const [submittedCharge, setSubmittedCharge] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState("");
@@ -95,17 +95,6 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
       await queryClient.invalidateQueries({ queryKey: ["account"] });
       setPaying(false);
     }
-  }
-
-  async function sendReference(current: AccountOrder) {
-    setPaying(true); setPaymentMessage("");
-    try {
-      await api.post(`orders/${encodeURIComponent(current.id)}/payment-reference`, { json: { reference } });
-      setPaymentMessage("Referencia registrada. AlpaRed verificará el pago.");
-      await queryClient.invalidateQueries({ queryKey: ["account"] });
-    } catch (cause) {
-      setPaymentMessage(await readApiError(cause, "No se pudo registrar la referencia."));
-    } finally { setPaying(false); }
   }
 
   if (!order && ordersLoading) {
@@ -347,7 +336,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 <div className="flex justify-between"><dt className="text-[#66736a]">Saldo contra entrega</dt><dd className="font-bold">{formatPEN(balance)} · {order.balanceStatus === "confirmado" ? "Pagado" : "Pendiente"}</dd></div>
               </dl>
             ) : null}
-            {order.paymentReference ? <p className="mt-2 text-[12px] text-[#66736a]">Referencia: {order.paymentReference}</p> : null}
+            {order.paymentReference ? <p className="mt-2 text-[12px] text-[#66736a]">Referencia: {order.paymentReference}{order.hasPaymentReceipt ? " · captura adjunta" : ""}</p> : null}
             {order.sourcingStatus === "confirmado" && order.status === "pendiente" && order.paymentStatus === "pendiente" ? (
               order.payment === "tarjeta" ? (
                 order.cardAttemptStatus || submittedCharge ? (
@@ -356,10 +345,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               ) : (
                 <div className="mt-3 space-y-2 text-[12px]">
                   <p>Paga <strong>{formatPEN(firstCharge)}</strong>{twoPart ? " (adelanto del 50 %)" : ""} a {order.payment === "yape" ? <>Yape: <strong>{settings.yapeNumber}</strong> · {settings.yapeHolder}</> : <>la cuenta BCP: <strong>{settings.bcpAccount}</strong></>}</p>
-                  <label className="block font-bold">Número de operación
-                    <input value={reference} onChange={(event) => setReference(event.target.value)} maxLength={120} className="mt-1 w-full rounded border p-2 font-normal" />
-                  </label>
-                  <button disabled={paying || !reference.trim()} onClick={() => void sendReference(order)} className="w-full rounded-lg bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">Registrar referencia</button>
+                  <PaymentProofForm orderId={order.id} hasReceipt={Boolean(order.hasPaymentReceipt)} currentReference={order.paymentReference} />
                   <p>Verificaremos el pago manualmente.{twoPart ? " El saldo se paga al recibir los animales." : ""}</p>
                 </div>
               )

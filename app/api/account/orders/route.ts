@@ -59,6 +59,7 @@ export async function GET() {
     sourcingStatus: order.sourcingStatus,
     cardAttemptStatus: order.cardAttemptStatus,
     paymentReference: order.paymentReference,
+    hasPaymentReceipt: order.paymentReceiptKey !== null,
     paymentRejectReason: order.paymentRejectReason,
     paidAt: order.paidAt?.toISOString() ?? null,
     deposit: order.depositCents === null ? null : solesFromCents(order.depositCents),

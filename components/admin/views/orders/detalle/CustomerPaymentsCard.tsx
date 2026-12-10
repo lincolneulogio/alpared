@@ -12,6 +12,7 @@ import { api, readApiError } from "@/lib/http";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { solesInputToCents } from "../abastecimiento/types";
 import { RevertBalanceForm } from "./RevertBalanceForm";
+import { PaymentReceiptLink } from "../pagos/PaymentReceiptLink";
 
 type BalanceMethod = "efectivo" | "yape" | "transferencia" | "tarjeta";
 
@@ -69,6 +70,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
       <dl className="space-y-1.5 text-[13px]">
         <Row label={twoPart ? "Adelanto (50 %)" : "Pago total"} value={`${formatPEN(deposit)} · ${DEPOSIT_LABEL[order.paymentStatus]}`} />
         {order.paymentReference ? <Row label="Referencia" value={order.paymentReference} /> : null}
+        {order.hasPaymentReceipt ? <Row label="Captura del cliente" value={<PaymentReceiptLink orderId={order.id} />} /> : null}
         {twoPart ? <Row label="Saldo contra entrega" value={`${formatPEN(balance)} · ${order.balanceStatus === "confirmado" ? "Cobrado" : "Pendiente"}`} /> : null}
         {order.balanceReference ? <Row label="Cobro del saldo" value={order.balanceReference} /> : null}
       </dl>

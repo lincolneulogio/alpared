@@ -4,6 +4,7 @@ import type { AccountOrder } from "@/lib/store/account-store";
 import { isClosedOrder } from "@/lib/orders/order-rules";
 import { cn } from "@/lib/utils";
 import { PAY_LABEL, PAY_PILL } from "./paymentMeta";
+import { PaymentReceiptLink } from "./PaymentReceiptLink";
 
 interface PaymentRowProps {
   order: AccountOrder;
@@ -48,6 +49,7 @@ export function PaymentRow({ order, reference, busy, onReferenceChange, onSaveRe
           title={referenceLocked ? "La referencia de un pago confirmado no se puede modificar." : undefined}
           className={`${adminInput} min-w-40 py-1.5`}
         />
+        {order.hasPaymentReceipt ? <PaymentReceiptLink orderId={order.id} className="mt-1 block text-[11px]" /> : null}
       </td>
       <td className="px-3 py-3">
         <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap", PAY_PILL[order.paymentStatus])}>

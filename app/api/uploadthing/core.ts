@@ -6,10 +6,13 @@ import { z } from "zod";
 
 import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
-import { orderItems } from "@/lib/db/schema/orders";
 import { env } from "@/lib/env";
 import { supplierReceiptFolder } from "@/lib/orders/supplier-receipts";
 import { certificateFolder } from "@/lib/catalog/certificates";
+import { auth } from "@/lib/auth";
+import { user } from "@/lib/db/schema/auth";
+import { orderItems, orders } from "@/lib/db/schema/orders";
+import { acceptsPaymentProof, customerReceiptFolder } from "@/lib/orders/payment-proof";
 import { products } from "@/lib/db/schema/catalog";
 
 const upload = createUploadthing();
@@ -134,6 +137,44 @@ const productCertificate = upload({
   })
   .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
 
+const orderInput = z.object({ orderId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/) });
+
+/** Captura privada del pago del cliente (Yape o transferencia) para el pedido que está pagando. */
+const customerPaymentReceipt = upload({
+  image: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
+  pdf: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
+})
+  .input(orderInput)
+  .middleware(async ({ req, input, files }) => {
+    const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
+    if (!session?.user) throw new UploadThingError("Inicia sesión para adjuntar el comprobante.");
+    if (!env.UPLOADTHING_TOKEN) throw new UploadThingError("El servicio de archivos no está configurado.");
+    if (files.length !== 1) throw new UploadThingError("Adjunta un solo comprobante.");
+    const file = files[0];
+    const lowerName = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" && lowerName.endsWith(".pdf");
+    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+    if (!isPdf && !isImage) throw new UploadThingError("El comprobante debe ser una imagen JPG, PNG o WebP, o un PDF.");
+
+    const [account] = await db.select({ role: user.role, isActive: user.isActive }).from(user).where(eq(user.id, session.user.id)).limit(1);
+    if (!account?.isActive || account.role !== "CUSTOMER") throw new UploadThingError("Esta acción es solo para clientes.");
+    const [order] = await db.select({
+      userId: orders.userId, sourcingStatus: orders.sourcingStatus, status: orders.status,
+      paymentStatus: orders.paymentStatus, paymentMethod: orders.paymentMethod,
+    }).from(orders).where(eq(orders.id, input.orderId)).limit(1);
+    if (!order || order.userId !== session.user.id) throw new UploadThingError("Pedido no encontrado.");
+    if (!acceptsPaymentProof(order)) throw new UploadThingError("Este pedido no admite un comprobante de pago ahora.");
+
+    const folder = customerReceiptFolder(input.orderId);
+    const extension = file.name.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() ?? (isPdf ? ".pdf" : ".webp");
+    return {
+      userId: session.user.id,
+      folder,
+      [UTFiles]: [{ ...file, customId: `${folder}/${randomUUID()}${extension}` }],
+    };
+  })
+  .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
+
 export const uploadRouter = {
   productImage: imageRoute("products", 8),
   bannerImage: imageRoute("banners"),
@@ -141,6 +182,7 @@ export const uploadRouter = {
   siteImage: imageRoute("site-assets"),
   supplierPaymentReceipt,
   productCertificate,
+  customerPaymentReceipt,
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof uploadRouter;

@@ -48,6 +48,8 @@ export const orders = pgTable("orders", {
   paymentMethod: orderPaymentMethod("payment_method").notNull(),
   paymentStatus: orderPaymentStatus("payment_status").notNull().default("pendiente"),
   paymentReference: text("payment_reference"),
+  /** Captura privada del pago (Yape o transferencia) subida por el cliente; clave en UploadThing. */
+  paymentReceiptKey: text("payment_receipt_key"),
   paymentRejectReason: text("payment_reject_reason"),
   paidAt: timestamp("paid_at"),
   /** Adelanto (50 %) que el cliente paga al confirmarse el pedido; null en pedidos antiguos pagados al 100 %. */

@@ -75,6 +75,8 @@ export interface AccountOrder {
   sourcingStatus?: "pendiente" | "confirmado";
   cardAttemptStatus?: "procesando" | "revision" | null;
   paymentReference: string | null;
+  /** El cliente adjuntó la captura del pago (Yape o transferencia). */
+  hasPaymentReceipt?: boolean;
   paymentRejectReason: string | null;
   paidAt: string | null;
   /** Adelanto del 50 %; null en pedidos antiguos pagados al 100 %. */
