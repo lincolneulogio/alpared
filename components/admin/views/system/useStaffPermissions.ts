@@ -41,7 +41,8 @@ export function useStaffPermissions() {
 
   const toggle = (key: AdminPermissionKey) => setPermissions((current) => ({ ...current, [key]: !current[key] }));
   const restoreDefaults = () => setPermissions({ ...DEFAULT_STAFF_PERMISSION_ACCESS });
-  const isDirty = ADMIN_PERMISSION_CAPABILITIES.some(({ key }) => permissions[key] !== savedPermissions[key]);
+  const pendingCount = ADMIN_PERMISSION_CAPABILITIES.filter(({ key }) => permissions[key] !== savedPermissions[key]).length;
+  const isDirty = pendingCount > 0;
 
   const save = async () => {
     const ok = await run(async () => {
@@ -55,5 +56,11 @@ export function useStaffPermissions() {
     if (ok) flash();
   };
 
-  return { permissions, isLoading, isSaving, saved, loadError, toggle, save, restoreDefaults, isDirty };
+  const toggleMany = (keys: readonly AdminPermissionKey[], enabled: boolean) => setPermissions((current) => {
+    const next = { ...current };
+    for (const key of keys) next[key] = enabled;
+    return next;
+  });
+
+  return { permissions, isLoading, isSaving, saved, loadError, toggle, toggleMany, save, restoreDefaults, isDirty, pendingCount };
 }

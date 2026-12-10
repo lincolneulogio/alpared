@@ -77,7 +77,7 @@ export function AdminShell({ title, subtitle, access, children }: AdminShellProp
         {mobileOpen ? <MobileDrawer onClose={() => setMobileOpen(false)} /> : null}
 
         <div className={cn("hidden shrink-0 transition-[width] duration-300 ease-in-out lg:block", collapsed ? "w-[76px]" : "w-60")}>
-          <div className="sticky top-0 h-dvh overflow-hidden">
+          <div className="fixed inset-y-0 left-0 z-30 overflow-hidden transition-[width] duration-300 ease-in-out" style={{ width: collapsed ? 76 : 240 }}>
             <AdminSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
           </div>
         </div>
