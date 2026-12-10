@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import { after } from "next/server";
 
 import { requireCustomerSession } from "@/app/api/account/auth";
@@ -71,7 +70,6 @@ export async function POST(request: Request) {
   const policyError = checkoutPolicyError(input, session.user.email, settings);
   if (policyError) return policyError;
 
-  const accessToken = randomBytes(32).toString("base64url");
   const ip = clientIp(request);
 
   try {
@@ -79,10 +77,9 @@ export async function POST(request: Request) {
       input,
       userId: session.user.id,
       ipHash: ip ? checkoutIpHash(ip) : null,
-      confirmationTokenHash: createHash("sha256").update(accessToken).digest("hex"),
       wholesale: settings.wholesale,
     });
-    const order = checkoutReceipt(created, input, accessToken);
+    const order = checkoutReceipt(created, input);
     after(() => sendOrderEmails(order));
     return Response.json(order, { status: 201 });
   } catch (error) {

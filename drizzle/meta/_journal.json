@@ -309,6 +309,13 @@
       "when": 1796900000003,
       "tag": "0043_drop_legacy_inventory_model",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796900000004,
+      "tag": "0044_drop_order_confirmation_token",
+      "breakpoints": true
     }
   ]
 }

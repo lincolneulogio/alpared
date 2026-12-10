@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { ulid } from "ulid";
 
 /**
  * Integración contra Postgres real (PGlite con las migraciones de drizzle/):
@@ -47,7 +46,6 @@ async function placeOrder(qty = 2) {
     input: orderRequest(seed.email, seed.productId, qty),
     userId: seed.userId,
     ipHash: null,
-    confirmationTokenHash: ulid(),
     wholesale: DEFAULT_WHOLESALE_POLICY,
   });
   return { seed, created };
@@ -92,7 +90,6 @@ describe("crear pedido", () => {
       input: orderRequest(seed.email, seed.productId),
       userId: seed.userId,
       ipHash: null,
-      confirmationTokenHash: ulid(),
       wholesale: DEFAULT_WHOLESALE_POLICY,
     });
     await expect(attempt).rejects.toBeInstanceOf(CheckoutError);
@@ -105,7 +102,6 @@ describe("crear pedido", () => {
       input: orderRequest(seed.email, seed.productId),
       userId: seed.userId,
       ipHash: null,
-      confirmationTokenHash: ulid(),
       wholesale: DEFAULT_WHOLESALE_POLICY,
     });
     // En NODE_ENV=test rige el límite de desarrollo: 25 pedidos por correo en 15 minutos.

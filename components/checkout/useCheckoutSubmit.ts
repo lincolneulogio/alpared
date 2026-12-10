@@ -120,7 +120,7 @@ export function useCheckoutSubmit(form: CheckoutForm) {
       }).json<CheckoutOrder>();
 
       completeOrder(order);
-      router.push(`/checkout/confirmacion?id=${encodeURIComponent(order.id)}#${encodeURIComponent(order.accessToken)}`);
+      router.push(`/checkout/confirmacion?id=${encodeURIComponent(order.id)}`);
     } catch (error) {
       setSubmitError(await readApiError(error, "No pudimos registrar el pedido. Inténtalo de nuevo."));
     } finally {

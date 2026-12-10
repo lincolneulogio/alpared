@@ -7,11 +7,10 @@ function formatOrderDate(date: Date): string {
 }
 
 /** Respuesta del checkout: lo que la página de confirmación y el carrito necesitan. */
-export function checkoutReceipt(order: CreatedOrder, input: OrderInput, accessToken: string) {
+export function checkoutReceipt(order: CreatedOrder, input: OrderInput) {
   const { totals } = order;
   return {
     id: order.id,
-    accessToken,
     number: order.number,
     date: formatOrderDate(order.createdAt),
     lines: order.lines.map(({ product, variant, qty, unitPriceCents, lineTotalCents }) => ({

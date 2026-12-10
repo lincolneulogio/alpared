@@ -20,7 +20,6 @@ export interface CreateOrderParams {
   input: OrderInput;
   userId: string;
   ipHash: string | null;
-  confirmationTokenHash: string;
   wholesale: WholesalePolicy;
 }
 
@@ -65,7 +64,7 @@ async function notifyOrderReceived(tx: DbTransaction, userId: string, orderId: s
  * `CheckoutRateLimitError` si la solicitud no es válida.
  */
 export async function createOrder(params: CreateOrderParams) {
-  const { input, userId, ipHash, confirmationTokenHash, wholesale } = params;
+  const { input, userId, ipHash, wholesale } = params;
   return db.transaction(async (tx) => {
     await assertCheckoutAllowed(tx, { email: input.buyer.email, ipHash });
 
@@ -99,7 +98,6 @@ export async function createOrder(params: CreateOrderParams) {
       shippingMethod: input.shipping.method,
       paymentMethod: input.payment,
       paymentReference: input.paymentReference || null,
-      confirmationTokenHash,
       acceptedTerms: true,
       subtotalCents: totals.subtotalCents,
       discountCents: totals.discountCents,

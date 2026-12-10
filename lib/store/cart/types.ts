@@ -39,7 +39,6 @@ export type PaymentMethod = "yape" | "transferencia" | "efectivo" | "tarjeta";
 
 export interface PlacedOrder {
   id: string;
-  accessToken: string;
   number: string;
   date: string;
   lines: CartLineDetailed[];

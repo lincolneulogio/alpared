@@ -8,7 +8,6 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
@@ -70,14 +69,12 @@ export const orders = pgTable("orders", {
   totalCents: bigint("total_cents", { mode: "number" }).notNull(),
   culqiChargeId: text("culqi_charge_id"),
   acceptedTerms: boolean("accepted_terms").notNull().default(false),
-  confirmationTokenHash: text("confirmation_token_hash"),
   sourcingStatus: text("sourcing_status").$type<"pendiente" | "confirmado">().notNull().default("pendiente"),
   cardAttemptStatus: text("card_attempt_status").$type<"procesando" | "revision">(),
   checkoutIpHash: text("checkout_ip_hash"),
   internalNotes: text("internal_notes").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
-  uniqueIndex("orders_confirmation_token_hash_unique").on(table.confirmationTokenHash),
   index("orders_created_at_idx").on(table.createdAt),
   index("orders_checkout_ip_created_idx").on(table.checkoutIpHash, table.createdAt),
   index("orders_buyer_email_lower_idx").on(sql`lower(${table.buyerEmail})`),
