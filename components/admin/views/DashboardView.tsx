@@ -5,7 +5,6 @@ import { useAdminAudit } from "@/components/admin/useAdminAudit";
 import { OrdersTable } from "@/components/cuenta";
 import { useSession } from "@/components/cuenta/SessionContext";
 import { adminHref } from "@/lib/admin/navigation";
-import { useAccountOrders } from "@/lib/store/account-store";
 import { CardLink } from "./dashboard/DashboardBits";
 import { DashboardStats } from "./dashboard/DashboardStats";
 import { QuickAccessCard } from "./dashboard/QuickAccessCard";
@@ -15,13 +14,15 @@ import { OperationsCard } from "./dashboard/OperationsCard";
 import { useClientCount } from "./dashboard/useClientCount";
 import { useMonthlyFinance } from "./dashboard/useMonthlyFinance";
 import { useYearlyReport } from "./dashboard/useYearlyReport";
+import { useAdminOrderSummary } from "./orders/useAdminOrders";
 
 export function DashboardView() {
   const canOrders = useAdminModuleAccess("orders");
   const canFinance = useAdminModuleAccess("finance");
   const canClients = useAdminModuleAccess("clients");
   const canProducts = useAdminModuleAccess("products");
-  const { orders, isLoading: ordersLoading } = useAccountOrders({ enabled: canOrders });
+  const { summary, isLoading: ordersLoading } = useAdminOrderSummary(canOrders);
+  const recent = summary?.recent ?? [];
   const { role } = useSession();
   const isSuper = role === "SUPERADMIN";
   const { audit } = useAdminAudit(isSuper);
@@ -29,9 +30,10 @@ export function DashboardView() {
   const yearly = useYearlyReport(canOrders);
   const finance = useMonthlyFinance(canFinance);
 
-  const confirmed = orders.filter((o) => o.status === "preparando" || o.status === "en-camino" || o.status === "entregado").length;
-  const shipped = orders.filter((o) => o.status === "en-camino").length;
-  const delivered = orders.filter((o) => o.status === "entregado").length;
+  const byStatus = summary?.byStatus;
+  const confirmed = byStatus ? byStatus.preparando + byStatus["en-camino"] + byStatus.entregado : 0;
+  const shipped = byStatus?.["en-camino"] ?? 0;
+  const delivered = byStatus?.entregado ?? 0;
 
   return (
     <div className="space-y-5">
@@ -41,7 +43,7 @@ export function DashboardView() {
         canFinance={canFinance}
         finance={finance}
         yearly={yearly}
-        orders={orders}
+        summary={summary}
         ordersLoading={ordersLoading}
         clients={clients}
       />
@@ -53,13 +55,13 @@ export function DashboardView() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         {canOrders ? <AdminCard title="Pedidos recientes" action={<CardLink href={adminHref("/pedidos")}>Gestionar</CardLink>}>
-          <OrdersTable orders={orders.slice(0, 5)} base={adminHref("/pedidos")} />
+          <OrdersTable orders={recent} base={adminHref("/pedidos")} />
         </AdminCard> : null}
 
         <div className="min-w-0 space-y-5">
-          {canOrders ? <OperationsCard orders={orders} loading={ordersLoading} /> : null}
+          {canOrders ? <OperationsCard counts={summary?.byStage} loading={ordersLoading} /> : null}
           {isSuper ? <StaffActivityCard audit={audit} /> : canOrders ? <CategoryShareCard yearly={yearly} /> : null}
-          {canOrders && orders[0] ? <LastOrderCard order={orders[0]} /> : null}
+          {canOrders && recent[0] ? <LastOrderCard order={recent[0]} /> : null}
         </div>
       </div>
     </div>

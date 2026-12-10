@@ -6,14 +6,15 @@ import { ArrowRight, Bell, Check } from "lucide-react";
 import { toast } from "sonner";
 import { AdminCard, GhostButton, useAdminModuleAccess } from "@/components/admin";
 import { TYPE_META } from "@/components/cuenta";
-import { useAccountOrders } from "@/lib/store/account-store";
+import { ORDER_PAGE_SIZE_MAX } from "@/lib/admin/orders/list-query";
+import { useAdminOrderPage, useAdminOrderSummary } from "./orders/useAdminOrders";
 import { cn } from "@/lib/utils";
 import { adminHref } from "@/lib/admin/navigation";
 import { api } from "@/lib/http";
 import { PIPELINE_STAGES, pipelineStage, type PipelineStage } from "@/lib/orders/pipeline";
 
 /** Etapas que requieren una acción del equipo. */
-const ACTIONABLE = new Set<PipelineStage>(["por-confirmar", "adelanto-por-verificar", "anticipo-productor", "en-transporte", "saldo-productor"]);
+const ACTIONABLE_STAGES: readonly PipelineStage[] = ["por-confirmar", "adelanto-por-verificar", "anticipo-productor", "en-transporte", "saldo-productor"];
 const STAGE_BY_ID = new Map(PIPELINE_STAGES.map((stage) => [stage.id, stage]));
 
 interface NotificationItem {
@@ -26,7 +27,13 @@ interface NotificationItem {
 
 export function NotificacionesAdminView() {
   const canOrders = useAdminModuleAccess("orders");
-  const { orders, isLoading: ordersLoading } = useAccountOrders({ enabled: canOrders });
+  // Los pedidos accionables más recientes; el resumen trae los totales exactos por etapa.
+  const { orders, isLoading: listLoading } = useAdminOrderPage(
+    { stages: ACTIONABLE_STAGES, pageSize: ORDER_PAGE_SIZE_MAX },
+    { enabled: canOrders },
+  );
+  const { summary, isLoading: summaryLoading } = useAdminOrderSummary(canOrders);
+  const ordersLoading = listLoading || summaryLoading;
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [readsLoading, setReadsLoading] = useState(true);
   const [savingReads, setSavingReads] = useState(false);
@@ -47,7 +54,7 @@ export function NotificacionesAdminView() {
   }, []);
 
   const actionable = canOrders
-    ? orders.map((order) => ({ order, stage: pipelineStage(order) })).filter(({ stage }) => ACTIONABLE.has(stage))
+    ? orders.map((order) => ({ order, stage: pipelineStage(order) })).filter(({ stage }) => ACTIONABLE_STAGES.includes(stage))
     : [];
   const items: NotificationItem[] = actionable.map(({ order, stage }) => {
     const meta = STAGE_BY_ID.get(stage);
@@ -60,7 +67,8 @@ export function NotificacionesAdminView() {
       href: `${adminHref("/pedidos")}/${order.id}`,
     };
   });
-  const countStage = (stage: PipelineStage) => actionable.filter((item) => item.stage === stage).length;
+  const countStage = (stage: PipelineStage) => summary?.byStage[stage] ?? 0;
+  const activeOrders = summary ? summary.total - summary.byStatus.entregado - summary.byStatus.cancelado : 0;
   const unreadIds = items.filter((item) => !readIds.has(item.id)).map((item) => item.id);
   const allRead = items.length > 0 && unreadIds.length === 0;
 
@@ -125,7 +133,7 @@ export function NotificacionesAdminView() {
           <li className="flex justify-between"><span><strong>Adelantos por verificar</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("adelanto-por-verificar")}</span></li>
           <li className="flex justify-between"><span><strong>Pagos a productores</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("anticipo-productor") + countStage("saldo-productor")}</span></li>
           <li className="flex justify-between"><span><strong>Saldos por cobrar</strong></span><span>{!canOrders || ordersLoading ? "—" : countStage("en-transporte")}</span></li>
-          <li className="flex justify-between"><span><strong>Pedidos activos</strong></span><span>{!canOrders || ordersLoading ? "—" : orders.filter((order) => order.status !== "entregado" && order.status !== "cancelado").length}</span></li>
+          <li className="flex justify-between"><span><strong>Pedidos activos</strong></span><span>{!canOrders || ordersLoading ? "—" : activeOrders}</span></li>
           <li className="flex justify-between"><span><strong>Sin leer</strong></span><span>{readsLoading ? "—" : unreadIds.length}</span></li>
         </ul>
       </AdminCard>

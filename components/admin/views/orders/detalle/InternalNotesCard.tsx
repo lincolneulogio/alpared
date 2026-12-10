@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { AdminCard } from "@/components/admin";
-import { useAccount } from "@/components/cuenta";
+import { useAdminOrderActions } from "../useAdminOrders";
 import type { AccountOrder } from "@/lib/store/account-store";
 
 export function InternalNotesCard({ order }: { order: AccountOrder }) {
-  const { updateOrderNotes } = useAccount();
+  const { updateOrderNotes } = useAdminOrderActions();
   const [notes, setNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(false);
   const [savingNotes, setSavingNotes] = useState(false);

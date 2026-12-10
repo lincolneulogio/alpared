@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { readApiError } from "@/lib/http";
 import { ORDER_STATUS_META } from "@/components/cuenta/data";
 import { useAdmin } from "@/components/admin";
-import { useAccount } from "@/components/cuenta";
+import { useAdminOrderActions } from "@/components/admin/views/orders/useAdminOrders";
 import { adminHref } from "@/lib/admin/navigation";
 import { ORDER_STATUSES } from "@/components/admin/views/orders/orderStatuses";
 import type { AccountOrder } from "@/lib/store/account-store";
@@ -48,7 +48,7 @@ function blockedReason(order: OrderStatusInfo, next: AccountOrder["status"]): st
 }
 
 export function OrderStatusSelect({ order, fullWidth = false }: OrderStatusSelectProps) {
-  const { updateOrderStatus } = useAccount();
+  const { updateOrderStatus } = useAdminOrderActions();
   const { log } = useAdmin();
   const [saving, setSaving] = useState(false);
   const needsPayment = order.paymentStatus !== "confirmado";

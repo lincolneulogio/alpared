@@ -1,10 +1,9 @@
 import { Coins, HandCoins, ShoppingBag, TrendingUp, Users, Wallet } from "lucide-react";
 import { AdminStat } from "@/components/admin/ui";
 import { adminHref } from "@/lib/admin/navigation";
-import type { AccountOrder } from "@/lib/store/account-store";
 import { formatPEN } from "@/lib/currency";
 import { pen } from "../finance/types";
-import { balanceReceivableSoles } from "./operations";
+import type { AdminOrderSummaryData } from "../orders/useAdminOrders";
 import type { MonthlyFinance } from "./useMonthlyFinance";
 import type { YearlyState } from "./useYearlyReport";
 
@@ -16,7 +15,7 @@ interface DashboardStatsProps {
   canFinance: boolean;
   finance: MonthlyFinance;
   yearly: YearlyState;
-  orders: AccountOrder[];
+  summary: AdminOrderSummaryData | undefined;
   ordersLoading: boolean;
   clients: { count: number | null; error: boolean };
 }
@@ -45,20 +44,21 @@ function netHint({ statement, loading, error }: MonthlyFinance): string {
   return statement.missingCostOrders > 0 ? `${base} · ${statement.missingCostOrders} pedidos sin costo` : base;
 }
 
-export function DashboardStats({ canOrders, canClients, canFinance, finance, yearly, orders, ordersLoading, clients }: DashboardStatsProps) {
+export function DashboardStats({ canOrders, canClients, canFinance, finance, yearly, summary, ordersLoading, clients }: DashboardStatsProps) {
   const { report, loading: yearlyLoading } = yearly;
   const showReport = !yearlyLoading && report;
-  const awaitingPayment = orders.filter((order) => order.status === "pendiente").length;
-  const pending = orders.filter((o) => o.status === "confirmado" || o.status === "preparando").length;
-  const receivable = balanceReceivableSoles(orders);
+  const awaitingPayment = summary?.byStatus.pendiente ?? 0;
+  const pending = (summary?.byStatus.confirmado ?? 0) + (summary?.byStatus.preparando ?? 0);
+  const receivable = summary?.receivable ?? { amount: 0, orders: 0 };
+  const loading = ordersLoading || !summary;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
       {canOrders ? <>
         <AdminStat icon={<Wallet size={18} />} href={adminHref("/estadisticas")} label="Ventas del año" value={showReport ? formatPEN(report.revenue) : "—"} hint={salesHint(yearly)} />
         <AdminStat icon={<TrendingUp size={18} />} href={adminHref("/estadisticas")} label="Margen del año" value={showReport ? formatPEN(report.margin) : "—"} hint={marginHint(yearly)} />
-        <AdminStat icon={<ShoppingBag size={18} />} href={adminHref("/pedidos")} label="Pedidos recibidos" value={ordersLoading ? "—" : String(orders.length)} hint={ordersLoading ? "Cargando pedidos…" : `${awaitingPayment} esperan adelanto · ${pending} por preparar`} />
-        <AdminStat icon={<HandCoins size={18} />} href={adminHref("/pagos")} label="Saldos contra entrega" value={ordersLoading ? "—" : formatPEN(receivable.amount)} hint={ordersLoading ? "Cargando pedidos…" : `${receivable.orders} pedidos con saldo por cobrar`} />
+        <AdminStat icon={<ShoppingBag size={18} />} href={adminHref("/pedidos")} label="Pedidos recibidos" value={loading ? "—" : String(summary.total)} hint={loading ? "Cargando pedidos…" : `${awaitingPayment} esperan adelanto · ${pending} por preparar`} />
+        <AdminStat icon={<HandCoins size={18} />} href={adminHref("/pagos")} label="Saldos contra entrega" value={loading ? "—" : formatPEN(receivable.amount)} hint={loading ? "Cargando pedidos…" : `${receivable.orders} pedidos con saldo por cobrar`} />
       </> : null}
       {canFinance ? <AdminStat icon={<Coins size={18} />} href={adminHref("/finanzas")} label="Ganancia neta del mes" value={finance.statement ? pen(finance.statement.netResultCents) : "—"} hint={netHint(finance)} /> : null}
       {canClients ? <AdminStat icon={<Users size={18} />} href={adminHref("/clientes")} label="Clientes registrados" value={clients.count === null ? "—" : String(clients.count)} hint={clients.count === null ? (clients.error ? "No se pudo cargar" : "Cargando clientes…") : "Cuentas registradas"} /> : null}

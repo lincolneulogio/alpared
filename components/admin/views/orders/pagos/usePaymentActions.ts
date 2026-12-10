@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { useAccount } from "@/components/cuenta";
+import { useAdminOrderActions } from "../useAdminOrders";
 import { readApiError } from "@/lib/http";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { PAY_LABEL } from "./paymentMeta";
 
 export function usePaymentActions() {
-  const { orders, updateOrderPayment } = useAccount();
+  const { updateOrderPayment } = useAdminOrderActions();
   const [referenceDrafts, setReferenceDrafts] = useState<Record<string, string>>({});
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
 
@@ -41,5 +41,5 @@ export function usePaymentActions() {
     }
   };
 
-  return { orders, referenceDrafts, savingOrderId, setReferenceDraft, savePayment };
+  return { referenceDrafts, savingOrderId, setReferenceDraft, savePayment };
 }

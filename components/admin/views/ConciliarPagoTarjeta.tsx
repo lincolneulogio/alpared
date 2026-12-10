@@ -25,7 +25,6 @@ export function ConciliarPagoTarjeta({ orderId }: { orderId: string }) {
         ? "Culqi confirmó que el cargo fue rechazado. El cliente ya puede intentar pagar de nuevo."
         : "Cargo verificado y pago confirmado.");
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["account"] }),
         queryClient.invalidateQueries({ queryKey: ["admin"] }),
       ]);
     } catch (cause) {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ADMIN_ORDERS_KEY } from "./orders/useAdminOrders";
 import Link from "next/link";
 
 import { AdminCard } from "@/components/admin";
@@ -39,7 +40,7 @@ export function AbastecimientoPedido({ orderId }: { orderId: string }) {
   const onChanged = async () => {
     await Promise.all([
       refetch(),
-      queryClient.invalidateQueries({ queryKey: ["account"] }),
+      queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY }),
     ]);
   };
 

@@ -47,23 +47,3 @@ export function isDirty(order: AccountOrder, draft: ShipmentDraft): boolean {
 export function destinationOf(order: AccountOrder): string {
   return [order.shippingDistrict, order.shippingProvince, order.shippingDepartment].filter(Boolean).join(", ");
 }
-
-export function filterShipments(
-  orders: AccountOrder[],
-  filters: { query: string; status: StatusFilter; method: MethodFilter },
-): AccountOrder[] {
-  const q = filters.query.trim().toLowerCase().replace("#", "");
-  return orders.filter((order) => {
-    if (filters.status !== "todos" && order.shipmentStatus !== filters.status) return false;
-    if (filters.method !== "todos" && order.shippingMethod !== filters.method) return false;
-    if (!q) return true;
-    const haystack = `${order.number} ${order.id} ${order.buyerName} ${order.shippingDistrict} ${order.shippingDepartment} ${order.shipmentCarrier ?? ""} ${order.shipmentTracking ?? ""}`.toLowerCase();
-    return haystack.includes(q);
-  });
-}
-
-export function countByShipmentStatus(orders: AccountOrder[]): Record<ShipmentStatus, number> {
-  const tally = { pendiente: 0, preparando: 0, "en-ruta": 0, entregado: 0, incidencia: 0 } satisfies Record<ShipmentStatus, number>;
-  for (const order of orders) tally[order.shipmentStatus] += 1;
-  return tally;
-}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ADMIN_ORDERS_KEY } from "../useAdminOrders";
 import Link from "next/link";
 
 import { AdminCard } from "@/components/admin";
@@ -53,7 +54,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
     setSaving(true); setMessage(null);
     try {
       await api.patch("admin/orders", { json: { id: order.id, ...json } });
-      await queryClient.invalidateQueries({ queryKey: ["account"] });
+      await queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY });
       setMessage({ ok: true, text: success });
       setReference("");
       return true;

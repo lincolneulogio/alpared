@@ -1,6 +1,7 @@
 import { getSiteStaffSession, requireSiteStaff } from "@/lib/admin/server-auth";
 import { orderErrorResponse } from "@/lib/admin/orders/common";
-import { listOrdersForAdmin } from "@/lib/admin/orders/list";
+import { listOrdersPage } from "@/lib/admin/orders/list";
+import { adminOrderListQuery } from "@/lib/admin/orders/list-query";
 import { dispatchPatchEffects, patchOrder } from "@/lib/admin/orders/patch";
 import { orderPatchInput, statusInput } from "@/lib/admin/orders/schemas";
 import { changeOrderStatus } from "@/lib/admin/orders/status";
@@ -9,11 +10,16 @@ import { invalidInput } from "@/lib/validations/errors";
 
 const ACCESS = { module: "orders" } as const;
 
-export async function GET() {
+/** Listado paginado y filtrado en la base: ?page=&pageSize=&q=&status=&stages=… */
+export async function GET(request: Request) {
   const authError = await requireSiteStaff(ACCESS);
   if (authError) return authError;
 
-  return Response.json(await listOrdersForAdmin());
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const parsed = adminOrderListQuery.safeParse(params);
+  if (!parsed.success) return invalidInput(parsed.error);
+
+  return Response.json(await listOrdersPage(parsed.data), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {

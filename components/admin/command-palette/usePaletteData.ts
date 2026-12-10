@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useAccountOrders } from "@/lib/store/account-store";
+import { useAdminOrderPage } from "@/components/admin/views/orders/useAdminOrders";
 import { useAdminModuleAccess } from "../AdminAccessProvider";
 
 export interface ProductQuickItem {
@@ -36,7 +36,7 @@ export function usePaletteData(open: boolean) {
   const canProducts = useAdminModuleAccess("products");
   const canCategories = useAdminModuleAccess("categories");
 
-  const { orders = [] } = useAccountOrders({ enabled: open && canOrders });
+  const { orders } = useAdminOrderPage({ pageSize: 10 }, { enabled: open && canOrders });
 
   const { data: products = [] } = useQuery({
     queryKey: ["admin", "catalog", "products", "quick"],
@@ -53,7 +53,7 @@ export function usePaletteData(open: boolean) {
   });
 
   return {
-    orders: canOrders ? orders.slice(0, 10) : [],
+    orders: canOrders ? orders : [],
     products: canProducts ? products.slice(0, 12) : [],
     categories: canCategories ? categories : [],
   };

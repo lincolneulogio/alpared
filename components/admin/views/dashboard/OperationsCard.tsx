@@ -2,15 +2,14 @@ import Link from "next/link";
 
 import { AdminCard } from "@/components/admin/ui";
 import { adminHref } from "@/lib/admin/navigation";
-import { countByStage, PIPELINE_STAGES } from "@/lib/orders/pipeline";
-import type { AccountOrder } from "@/lib/store/account-store";
+import { PIPELINE_STAGES, type PipelineStage } from "@/lib/orders/pipeline";
 import { StatusItem } from "./DashboardBits";
 
 const HIDDEN = new Set(["cerrado", "cancelado"]);
 
 /** Pedidos en curso por etapa del flujo operativo (plan de negocios, cap. III). */
-export function OperationsCard({ orders, loading }: { orders: AccountOrder[]; loading: boolean }) {
-  const counts = countByStage(orders);
+export function OperationsCard({ counts: loaded, loading }: { counts: Record<PipelineStage, number> | undefined; loading: boolean }) {
+  const counts = loaded ?? (Object.fromEntries(PIPELINE_STAGES.map(({ id }) => [id, 0])) as Record<PipelineStage, number>);
   const pending = PIPELINE_STAGES.filter(({ id }) => !HIDDEN.has(id) && counts[id] > 0);
 
   return (

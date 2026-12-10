@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAdmin } from "@/components/admin";
-import { useAccount } from "@/components/cuenta";
+import { useAdminOrderActions } from "../useAdminOrders";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { STATUS_META, draftFor, type ShipmentDraft } from "./shipmentMeta";
 
 export function useShipmentDrafts(orders: AccountOrder[]) {
-  const { updateOrderShipment } = useAccount();
+  const { updateOrderShipment } = useAdminOrderActions();
   const { log } = useAdmin();
   const [form, setForm] = useState<Record<string, ShipmentDraft>>({});
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);

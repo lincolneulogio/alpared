@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { AdminCard } from "@/components/admin";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { downloadOrderPDF } from "@/components/admin/orderPdf";
-import { StatusBadge, useAccount } from "@/components/cuenta";
+import { StatusBadge } from "@/components/cuenta";
 import { adminHref } from "@/lib/admin/navigation";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { AbastecimientoPedido } from "./AbastecimientoPedido";
@@ -16,6 +16,7 @@ import { CustomerPaymentsCard } from "./orders/detalle/CustomerPaymentsCard";
 import { OrderStageCard } from "./orders/detalle/OrderStageCard";
 import { InternalNotesCard } from "./orders/detalle/InternalNotesCard";
 import { OrderSummaryCard } from "./orders/detalle/OrderSummaryCard";
+import { useAdminOrder } from "./orders/useAdminOrders";
 
 async function handleDownloadPdf(order: AccountOrder): Promise<void> {
   try {
@@ -29,8 +30,11 @@ async function handleDownloadPdf(order: AccountOrder): Promise<void> {
 }
 
 export function PedidoDetailView({ orderId }: { orderId: string }) {
-  const { getOrder } = useAccount();
-  const order = getOrder(orderId);
+  const { order, isLoading } = useAdminOrder(orderId);
+
+  if (isLoading) {
+    return <AdminCard title="Pedido"><p className="text-[13px] text-[#66736a] dark:text-gray-300">Cargando pedido…</p></AdminCard>;
+  }
 
   if (!order) {
     return (

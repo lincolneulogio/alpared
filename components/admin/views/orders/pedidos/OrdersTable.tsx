@@ -1,19 +1,16 @@
-import { ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { flexRender, type Table } from "@tanstack/react-table";
 import { AdminCard } from "@/components/admin";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { cn } from "@/lib/utils";
+import { Pager } from "../Pager";
 
 interface OrdersTableProps {
   table: Table<AccountOrder>;
   total: number;
-  onPrevious: () => void;
-  onNext: () => void;
 }
 
-const PAGE_BUTTON = "flex h-8 w-8 items-center justify-center rounded-md border border-[#e5e8e3] dark:border-border disabled:opacity-40";
-
-export function OrdersTable({ table, total, onPrevious, onNext }: OrdersTableProps) {
+export function OrdersTable({ table, total }: OrdersTableProps) {
   return (
     <AdminCard title={`Pedidos (${total})`}>
       <div className="overflow-x-auto">
@@ -52,19 +49,13 @@ export function OrdersTable({ table, total, onPrevious, onNext }: OrdersTablePro
       </div>
       {total === 0 ? <p className="py-8 text-center text-[13px] text-[#66736a] dark:text-gray-300">Sin resultados.</p> : null}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12.5px] text-[#66736a] dark:text-gray-300">
-          Página {table.getState().pagination.pageIndex + 1} de {Math.max(1, table.getPageCount())} · {total} pedidos
-        </p>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={onPrevious} disabled={!table.getCanPreviousPage()} aria-label="Anterior" className={PAGE_BUTTON}>
-            <ChevronLeft size={15} />
-          </button>
-          <button type="button" onClick={onNext} disabled={!table.getCanNextPage()} aria-label="Siguiente" className={PAGE_BUTTON}>
-            <ChevronRight size={15} />
-          </button>
-        </div>
-      </div>
+      <Pager
+        pageIndex={table.getState().pagination.pageIndex}
+        pageSize={table.getState().pagination.pageSize}
+        total={total}
+        noun="pedidos"
+        onPageChange={(pageIndex) => table.setPageIndex(pageIndex)}
+      />
     </AdminCard>
   );
 }
