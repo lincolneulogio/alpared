@@ -1,5 +1,5 @@
 /**
- * Estado de resultados, punto de equilibrio y sensibilidad (plan de negocios,
+ * Estado de resultados y punto de equilibrio (plan de negocios,
  * cap. IV). Funciones puras: reciben los pedidos ya agregados.
  */
 
@@ -96,42 +96,5 @@ export function incomeStatement(orders: readonly OrderEconomics[], params: State
     netResultCents: resultBeforeTaxCents - tax,
     contributionPerAnimalCents,
     breakEvenAnimals: contributionPerAnimalCents === null ? null : breakEvenAnimals(params.fixedCostsCents, contributionPerAnimalCents),
-  };
-}
-
-export interface ScenarioInput {
-  animals: number;
-  salePriceCents: number;
-  purchasePriceCents: number;
-  logisticsPerAnimalCents: number;
-  /** Descuento por animal (p. ej. mayorista); 0 si no aplica. */
-  discountPerAnimalCents: number;
-}
-
-export interface ScenarioResult {
-  revenueCents: number;
-  purchaseCents: number;
-  logisticsCents: number;
-  resultBeforeTaxCents: number;
-  incomeTaxCents: number;
-  netResultCents: number;
-  contributionPerAnimalCents: number;
-}
-
-/** Simula un mes con precios promedio: análisis de sensibilidad. */
-export function simulateScenario(input: ScenarioInput, params: Omit<StatementParams, "logisticsPerAnimalCents">): ScenarioResult {
-  const revenueCents = input.animals * (input.salePriceCents - input.discountPerAnimalCents);
-  const purchaseCents = input.animals * input.purchasePriceCents;
-  const logisticsCents = input.animals * input.logisticsPerAnimalCents;
-  const resultBeforeTaxCents = revenueCents - purchaseCents - logisticsCents - params.fixedCostsCents;
-  const tax = incomeTaxCents(resultBeforeTaxCents, params.incomeTaxRate);
-  return {
-    revenueCents,
-    purchaseCents,
-    logisticsCents,
-    resultBeforeTaxCents,
-    incomeTaxCents: tax,
-    netResultCents: resultBeforeTaxCents - tax,
-    contributionPerAnimalCents: input.salePriceCents - input.discountPerAnimalCents - input.purchasePriceCents - input.logisticsPerAnimalCents,
   };
 }

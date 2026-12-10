@@ -56,11 +56,47 @@ function imageRoute(folder: string, maxFileCount = 1) {
     }));
 }
 
+const supplierPaymentReceipt = upload({
+  image: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
+  pdf: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
+})
+  .input(imageInput)
+  .middleware(async ({ req, input, files }) => {
+    const session = await auth.api.getSession({ headers: req.headers });
+    if (!session || !["ADMIN", "SUPERADMIN"].includes(session.user.role ?? "")) {
+      throw new UploadThingError("No autorizado para subir comprobantes.");
+    }
+    if (!env.UPLOADTHING_TOKEN) {
+      throw new UploadThingError("El servicio de archivos no está configurado.");
+    }
+    if (files.length !== 1) throw new UploadThingError("Sube un solo comprobante por pago.");
+    const file = files[0];
+    const lowerName = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" && lowerName.endsWith(".pdf");
+    const isImage = file.type.startsWith("image/") && !["image/svg+xml"].includes(file.type)
+      && !lowerName.endsWith(".svg") && !lowerName.endsWith(".svgz");
+    if (!isPdf && !isImage) {
+      throw new UploadThingError("El comprobante debe ser una imagen JPG, PNG o WebP, o un PDF.");
+    }
+
+    const folder = `supplier-payment-receipts/${input.resourceId}`;
+    return {
+      userId: session.user.id,
+      folder,
+      [UTFiles]: [{
+        ...file,
+        customId: `${folder}/${randomUUID()}${file.name.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() ?? (isPdf ? ".pdf" : ".webp")}`,
+      }],
+    };
+  })
+  .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
+
 export const uploadRouter = {
   productImage: imageRoute("products", 8),
   bannerImage: imageRoute("banners"),
   categoryImage: imageRoute("categories"),
   siteImage: imageRoute("site-assets"),
+  supplierPaymentReceipt,
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof uploadRouter;

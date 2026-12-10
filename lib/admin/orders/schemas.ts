@@ -17,11 +17,14 @@ export const shipmentInput = z.object({
   status: z.enum(["pendiente", "preparando", "en-ruta", "entregado", "incidencia"]),
 }).strict();
 
-/** Saldo contra entrega: se cobra al entregar (efectivo, Yape o transferencia). */
+/** Saldo contra entrega: se registra tras recibir efectivo, Yape, transferencia o tarjeta. */
 export const balanceInput = z.object({
-  method: z.enum(["efectivo", "yape", "transferencia"]),
-  reference: z.string().trim().min(1).max(120),
-}).strict();
+  method: z.enum(["efectivo", "yape", "transferencia", "tarjeta"]),
+  reference: z.string().trim().max(120).optional(),
+}).strict().refine((balance) => balance.method === "efectivo" || Boolean(balance.reference?.trim()), {
+  path: ["reference"],
+  message: "Ingresa el código de operación o recibo del pago.",
+});
 
 export const orderPatchInput = z.union([
   z.object({ id: z.string().min(1), balance: balanceInput }).strict(),

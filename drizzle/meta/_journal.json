@@ -288,6 +288,13 @@
       "when": 1796900000000,
       "tag": "0040_two_part_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796900000001,
+      "tag": "0041_supplier_payment_workflow",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,17 @@ export type SourcingLine = {
   supplierName: string | null;
   supplierUnitCostCents: number | null;
   supplierPurchasedAt: string | null;
+  supplierAdvancePreparedAt: string | null;
+  supplierAdvanceMethod: "efectivo" | "yape" | "transferencia" | null;
+  supplierAdvanceDestination: string | null;
+  supplierAdvanceReference: string | null;
+  supplierAdvanceReceiptUrl: string | null;
   supplierBalancePaidAt: string | null;
+  supplierBalancePreparedAt: string | null;
+  supplierBalanceMethod: "efectivo" | "yape" | "transferencia" | null;
+  supplierBalanceDestination: string | null;
+  supplierBalanceReference: string | null;
+  supplierBalanceReceiptUrl: string | null;
 };
 
 export type Sourcing = {

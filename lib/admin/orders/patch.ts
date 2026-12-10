@@ -108,7 +108,7 @@ export async function dispatchPatchEffects(input: OrderPatchInput, effects: Patc
       accessPath: `/mi-cuenta/pedidos/${mailed.id}`,
     });
     await sendConfiguredAdminAlert("payments", `Saldo cobrado del pedido ${mailed.number}`,
-      `Pedido: ${mailed.number}\nSaldo: ${input.balance.method} · ${input.balance.reference}\nYa puedes pagar el saldo a los productores.`);
+      `Pedido: ${mailed.number}\nSaldo: ${input.balance.method}${input.balance.reference ? ` · ${input.balance.reference}` : ""}\nYa puedes pagar el saldo a los productores.`);
   }
 
   if (mailed && "shipment" in input && (input.notifyCustomer || input.shipment.tracking)) {

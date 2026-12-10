@@ -13,6 +13,7 @@ import { SalesByMonthCard } from "./dashboard/SalesByMonthCard";
 import { CategoryShareCard, LastOrderCard, StaffActivityCard } from "./dashboard/SideCards";
 import { OperationsCard } from "./dashboard/OperationsCard";
 import { useClientCount } from "./dashboard/useClientCount";
+import { useMonthlyFinance } from "./dashboard/useMonthlyFinance";
 import { useYearlyReport } from "./dashboard/useYearlyReport";
 
 export function DashboardView() {
@@ -26,6 +27,7 @@ export function DashboardView() {
   const { audit } = useAdminAudit(isSuper);
   const clients = useClientCount(canClients);
   const yearly = useYearlyReport(canOrders);
+  const finance = useMonthlyFinance(canFinance);
 
   const confirmed = orders.filter((o) => o.status === "preparando" || o.status === "en-camino" || o.status === "entregado").length;
   const shipped = orders.filter((o) => o.status === "en-camino").length;
@@ -36,6 +38,8 @@ export function DashboardView() {
       <DashboardStats
         canOrders={canOrders}
         canClients={canClients}
+        canFinance={canFinance}
+        finance={finance}
         yearly={yearly}
         orders={orders}
         ordersLoading={ordersLoading}

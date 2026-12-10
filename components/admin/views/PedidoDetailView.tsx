@@ -63,7 +63,7 @@ export function PedidoDetailView({ orderId }: { orderId: string }) {
         </button>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_300px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
           <OrderSummaryCard order={order} />
           <AbastecimientoPedido orderId={orderId} />

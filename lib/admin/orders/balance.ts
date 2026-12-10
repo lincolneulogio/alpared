@@ -9,9 +9,10 @@ import { balanceCents } from "@/lib/orders/payment-plan";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
 
 const METHOD_LABEL: Record<BalanceInput["method"], string> = {
-  efectivo: "efectivo",
+  efectivo: "Efectivo",
   yape: "Yape",
-  transferencia: "transferencia",
+  transferencia: "Transferencia",
+  tarjeta: "Tarjeta (POS)",
 };
 
 /** Registra el cobro del saldo contra entrega dentro de la transacción del pedido. */
@@ -26,7 +27,9 @@ export async function applyBalancePayment(
     .update(orders)
     .set({
       balanceStatus: "confirmado",
-      balanceReference: `${METHOD_LABEL[balance.method]} · ${balance.reference}`,
+      balanceReference: balance.reference
+        ? `${METHOD_LABEL[balance.method]} · ${balance.reference}`
+        : METHOD_LABEL[balance.method],
       balancePaidAt: new Date(),
     })
     .where(eq(orders.id, orderId))

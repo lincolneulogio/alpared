@@ -11,7 +11,7 @@ import { api, readApiError } from "@/lib/http";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { solesInputToCents } from "../abastecimiento/types";
 
-type BalanceMethod = "efectivo" | "yape" | "transferencia";
+type BalanceMethod = "efectivo" | "yape" | "transferencia" | "tarjeta";
 
 const DEPOSIT_LABEL: Record<AccountOrder["paymentStatus"], string> = {
   pendiente: "Pendiente",
@@ -71,20 +71,29 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
           void save({ balance: { method, reference: reference.trim() } }, "Saldo registrado. Ya puedes pagar el saldo a los productores.");
         }}>
           <p className="font-bold">Registrar saldo contra entrega</p>
-          {!inDelivery ? <p className="text-[#66736a] dark:text-gray-300">Se habilita cuando el envío esté en ruta.</p> : null}
+          <p className="text-[#66736a] dark:text-gray-300">
+            Confirma cómo pagó el cliente y registra el monto recibido. El saldo pendiente es {formatPEN(balance)}.
+          </p>
+          {!inDelivery ? <p className="rounded bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Primero cambia el envío a «En ruta». Luego podrás confirmar el cobro.</p> : null}
+          <label className="block font-semibold">¿Cómo pagó el cliente?
+            <select value={method} onChange={(event) => setMethod(event.target.value as BalanceMethod)} className="mt-1 w-full rounded border p-2 font-normal dark:bg-input">
+              <option value="efectivo">Efectivo</option>
+              <option value="yape">Yape</option>
+              <option value="transferencia">Transferencia bancaria</option>
+              <option value="tarjeta">Tarjeta (POS)</option>
+            </select>
+          </label>
           <div className="grid gap-2 sm:grid-cols-[9rem_1fr]">
-            <label><span className="sr-only">Medio de cobro</span>
-              <select value={method} onChange={(event) => setMethod(event.target.value as BalanceMethod)} className="w-full rounded border p-2 dark:bg-input">
-                <option value="efectivo">Efectivo</option>
-                <option value="yape">Yape</option>
-                <option value="transferencia">Transferencia</option>
-              </select>
-            </label>
-            <label><span className="sr-only">Referencia o recibo</span>
-              <input maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="N.º de operación o recibo" className="w-full rounded border p-2 dark:bg-input" />
+            <div className="rounded border border-[#eef0ec] p-2 dark:border-border">
+              <span className="block text-[11px] text-[#66736a] dark:text-gray-300">Monto que debes recibir</span>
+              <strong>{formatPEN(balance)}</strong>
+            </div>
+            <label className="block font-semibold">{method === "efectivo" ? "Constancia (opcional)" : "Código de operación o recibo"}
+              <input maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder={method === "efectivo" ? "Ej. Recibo interno o nombre de quien recibió" : method === "tarjeta" ? "N.º de operación del POS" : "N.º de operación del pago"} className="mt-1 w-full rounded border p-2 font-normal dark:bg-input" />
             </label>
           </div>
-          <button type="submit" disabled={saving || !inDelivery || !reference.trim()} className="rounded bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">Registrar saldo</button>
+          {method === "tarjeta" ? <p className="text-[11.5px] text-[#66736a] dark:text-gray-300">Cobra con tu POS y anota su operación. Este formulario solo registra el cobro; no vuelve a cobrar la tarjeta.</p> : null}
+          <button type="submit" disabled={saving || !inDelivery || (method !== "efectivo" && !reference.trim())} className="rounded bg-primary px-3 py-2 font-bold text-white disabled:opacity-50">{saving ? "Guardando…" : `Confirmar cobro de ${formatPEN(balance)}`}</button>
         </form>
       ) : null}
 

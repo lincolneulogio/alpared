@@ -3,20 +3,15 @@
 import { useState } from "react";
 
 import { AdminCard, adminInput } from "@/components/admin/ui";
-import { totalFixedCostsCents } from "@/lib/finance/settings";
 import { BreakEvenCard } from "./finance/BreakEvenCard";
 import { FinanceSettingsCard } from "./finance/FinanceSettingsCard";
 import { IncomeStatementCard } from "./finance/IncomeStatementCard";
-import { ScenarioSimulator } from "./finance/ScenarioSimulator";
 import { TreasuryCard } from "./finance/TreasuryCard";
+import { limaMonth } from "./finance/types";
 import { useFinanceReport } from "./finance/useFinanceReport";
 
 /** Contribución por animal del plan de negocios (S/ 50 de margen − S/ 10 de flete). */
 const PLAN_CONTRIBUTION_CENTS = 4_000;
-
-function limaMonth(): string {
-  return new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 7);
-}
 
 export function FinanzasView() {
   const [month, setMonth] = useState(limaMonth);
@@ -47,12 +42,6 @@ export function FinanzasView() {
             <TreasuryCard treasury={data.treasury} />
           </div>
         </div>
-        <ScenarioSimulator
-          fixedCostsCents={totalFixedCostsCents(data.settings)}
-          logisticsPerAnimalCents={data.settings.logisticsPerAnimalCents}
-          incomeTaxRate={data.settings.incomeTaxRate}
-          wholesale={data.wholesale}
-        />
         <FinanceSettingsCard
           key={JSON.stringify([data.settings, data.wholesale])}
           settings={data.settings}

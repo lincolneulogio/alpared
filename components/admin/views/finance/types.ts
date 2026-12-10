@@ -12,6 +12,11 @@ export interface FinanceResponse {
   wholesale: WholesalePolicy;
 }
 
+/** Mes actual (AAAA-MM) en hora de Lima (UTC-5). */
+export function limaMonth(): string {
+  return new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 7);
+}
+
 export function pen(cents: number): string {
   return formatPEN(cents / 100);
 }

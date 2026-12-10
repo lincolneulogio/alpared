@@ -113,6 +113,18 @@ export const orderItems = pgTable("order_items", {
   supplierUnitCostCents: integer("supplier_unit_cost_cents"),
   /** Anticipo (50 %) pagado al productor. */
   supplierPurchasedAt: timestamp("supplier_purchased_at"),
+  /** Datos preparados para pagar el anticipo; supplierPurchasedAt confirma el pago real. */
+  supplierAdvancePreparedAt: timestamp("supplier_advance_prepared_at"),
+  supplierAdvanceMethod: text("supplier_advance_method").$type<"efectivo" | "yape" | "transferencia">(),
+  supplierAdvanceDestination: text("supplier_advance_destination"),
+  supplierAdvanceReference: text("supplier_advance_reference"),
+  supplierAdvanceReceiptKey: text("supplier_advance_receipt_key"),
   /** Saldo (50 %) pagado al productor tras cobrar el saldo al cliente. */
   supplierBalancePaidAt: timestamp("supplier_balance_paid_at"),
+  /** Datos preparados para pagar el saldo; supplierBalancePaidAt confirma el pago real. */
+  supplierBalancePreparedAt: timestamp("supplier_balance_prepared_at"),
+  supplierBalanceMethod: text("supplier_balance_method").$type<"efectivo" | "yape" | "transferencia">(),
+  supplierBalanceDestination: text("supplier_balance_destination"),
+  supplierBalanceReference: text("supplier_balance_reference"),
+  supplierBalanceReceiptKey: text("supplier_balance_receipt_key"),
 });

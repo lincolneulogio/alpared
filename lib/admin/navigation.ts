@@ -53,7 +53,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     routes: [
       { path: "", label: "Dashboard", icon: LayoutDashboard, access: { module: "dashboard" }, title: "Panel de control", subtitle: "Estado general de la operación y del negocio." },
       { path: "/estadisticas", label: "Estadísticas", icon: LineChart, access: { module: "orders" }, title: "Estadísticas", subtitle: "Ventas, categorías, artículos y métodos de pago." },
-      { path: "/finanzas", label: "Finanzas", icon: Calculator, access: { module: "finance" }, title: "Finanzas", subtitle: "Resultado del mes, punto de equilibrio, caja y simulador de escenarios." },
+      { path: "/finanzas", label: "Finanzas", icon: Calculator, access: { module: "finance" }, title: "Finanzas", subtitle: "Resultado del mes, ganancia neta, punto de equilibrio y caja." },
     ],
   },
   {

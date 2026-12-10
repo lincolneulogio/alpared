@@ -8,7 +8,7 @@ AlpaRed (AndesGanadero S.A.C.) es una comercializadora en línea de ovinos y alp
 
 - Venta exonerada de IGV (animales vivos): `lib/checkout/tax.ts`.
 - Descuento mayorista automático (por defecto S/ 8 por animal desde 600 animales), configurable en Finanzas: `lib/checkout/wholesale.ts`. Sustituye a los cupones.
-- **Finanzas** (`/panel/finanzas`, módulo `finance`): estado de resultados del mes, punto de equilibrio, caja comprometida con productores, simulador de escenarios y parámetros (costos fijos, flete por animal, tasa de IR estimada). Lógica pura en `lib/finance/`.
+- **Finanzas** (`/panel/finanzas`, módulo `finance`): estado de resultados del mes, punto de equilibrio, caja comprometida con productores y parámetros (costos fijos, flete por animal, tasa de IR estimada). Lógica pura en `lib/finance/`.
 
 ## Estructura
 

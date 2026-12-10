@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { breakEvenAnimals, incomeStatement, incomeTaxCents, simulateScenario } from "./statement";
+import { breakEvenAnimals, incomeStatement, incomeTaxCents } from "./statement";
 
 const params = { fixedCostsCents: 39_000, logisticsPerAnimalCents: 1_000, incomeTaxRate: 10 };
 
@@ -28,16 +28,5 @@ describe("estado de resultados", () => {
   it("no calcula impuesto sobre pérdidas ni equilibrio sin contribución", () => {
     expect(incomeTaxCents(-100, 10)).toBe(0);
     expect(breakEvenAnimals(39_000, 0)).toBeNull();
-  });
-});
-
-describe("simulador", () => {
-  it("aplica el descuento mayorista a la contribución por animal", () => {
-    const result = simulateScenario(
-      { animals: 600, salePriceCents: 38_000, purchasePriceCents: 33_000, logisticsPerAnimalCents: 1_000, discountPerAnimalCents: 800 },
-      { fixedCostsCents: 39_000, incomeTaxRate: 10 },
-    );
-    expect(result.contributionPerAnimalCents).toBe(3_200);
-    expect(result.resultBeforeTaxCents).toBe(600 * 3_200 - 39_000);
   });
 });

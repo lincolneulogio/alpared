@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { ulid } from "ulid";
 import { z } from "zod";
+import { UTApi } from "uploadthing/server";
 
 import { getSiteStaffSession } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
@@ -13,6 +14,7 @@ import { sendAvailabilityConfirmedEmail } from "@/lib/orders/customer-mail";
 import { registerSupplierPayment } from "@/lib/admin/orders/supplier-payments";
 import { getFinanceSettings } from "@/lib/finance/store";
 import { orderErrorResponse } from "@/lib/admin/orders/common";
+import { logger } from "@/lib/logger";
 import {
   SourcingRuleError,
   assertCanConfirmSourcing,
@@ -40,10 +42,24 @@ const confirmationInput = z.object({
   logisticsCostCents: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 
+const utapi = new UTApi({ defaultKeyType: "customId" });
+
 const purchaseInput = z.object({
   itemId: z.string().min(1).max(128),
-  kind: z.enum(["advance", "balance"]).default("advance"),
-}).strict();
+  kind: z.enum(["advance", "balance"]),
+  action: z.enum(["prepare", "complete"]),
+  method: z.enum(["efectivo", "yape", "transferencia"]).optional(),
+  destination: z.string().trim().max(200).optional(),
+  reference: z.string().trim().max(120).optional(),
+  receiptKey: z.string().trim().min(1).max(200).regex(/^supplier-payment-receipts\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+$/).optional(),
+}).strict().superRefine((payment, ctx) => {
+  if (payment.action === "prepare") {
+    if (!payment.method) ctx.addIssue({ code: "custom", path: ["method"], message: "Selecciona el medio de pago." });
+    if (payment.method !== "efectivo" && !payment.destination?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["destination"], message: "Ingresa la cuenta o número de destino." });
+    }
+  }
+});
 
 function ruleErrorResponse(error: unknown): Response {
   if (error instanceof SourcingRuleError) return Response.json({ error: error.message }, { status: error.statusCode });
@@ -76,8 +92,34 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     supplierName: orderItems.supplierName,
     supplierUnitCostCents: orderItems.supplierUnitCostCents,
     supplierPurchasedAt: orderItems.supplierPurchasedAt,
+    supplierAdvancePreparedAt: orderItems.supplierAdvancePreparedAt,
+    supplierAdvanceMethod: orderItems.supplierAdvanceMethod,
+    supplierAdvanceDestination: orderItems.supplierAdvanceDestination,
+    supplierAdvanceReference: orderItems.supplierAdvanceReference,
+    supplierAdvanceReceiptKey: orderItems.supplierAdvanceReceiptKey,
     supplierBalancePaidAt: orderItems.supplierBalancePaidAt,
+    supplierBalancePreparedAt: orderItems.supplierBalancePreparedAt,
+    supplierBalanceMethod: orderItems.supplierBalanceMethod,
+    supplierBalanceDestination: orderItems.supplierBalanceDestination,
+    supplierBalanceReference: orderItems.supplierBalanceReference,
+    supplierBalanceReceiptKey: orderItems.supplierBalanceReceiptKey,
   }).from(orderItems).where(eq(orderItems.orderId, id));
+
+  const receiptKeys = [...new Set(lines.flatMap((line) => [line.supplierAdvanceReceiptKey, line.supplierBalanceReceiptKey].filter((key): key is string => Boolean(key))))];
+  const receiptUrls = new Map<string, string>();
+  if (receiptKeys.length > 0) {
+    try {
+      const signedReceipts = await Promise.all(receiptKeys.map(async (key) => [key, (await utapi.generateSignedURL(key, { expiresIn: "1h" })).ufsUrl] as const));
+      for (const [key, url] of signedReceipts) receiptUrls.set(key, url);
+    } catch (cause) {
+      logger.error(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+  const linesWithReceipts = lines.map(({ supplierAdvanceReceiptKey, supplierBalanceReceiptKey, ...line }) => ({
+    ...line,
+    supplierAdvanceReceiptUrl: supplierAdvanceReceiptKey ? receiptUrls.get(supplierAdvanceReceiptKey) ?? null : null,
+    supplierBalanceReceiptUrl: supplierBalanceReceiptKey ? receiptUrls.get(supplierBalanceReceiptKey) ?? null : null,
+  }));
 
   const productIds = [...new Set(lines.map((line) => line.productId))];
   const defaults = productIds.length
@@ -88,7 +130,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .from(suppliers).where(eq(suppliers.isActive, true)).orderBy(suppliers.name);
   const { logisticsPerAnimalCents } = await getFinanceSettings();
 
-  return Response.json({ ...order, lines, defaults, suppliers: activeSuppliers, logisticsPerAnimalCents }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...order, lines: linesWithReceipts, defaults, suppliers: activeSuppliers, logisticsPerAnimalCents }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -168,7 +210,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   try {
     const actor = { id: session.user.id, name: session.user.name };
-    const found = await registerSupplierPayment(id, parsed.data.itemId, parsed.data.kind, actor);
+    const found = await registerSupplierPayment(id, parsed.data, actor);
     if (!found) return Response.json({ error: "Pedido no encontrado." }, { status: 404 });
   } catch (cause) {
     return ruleErrorResponse(cause);
