@@ -25,6 +25,28 @@ const receiptInput = z.object({
   kind: z.enum(["advance", "balance"]),
 });
 
+const profileImage = upload({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
+  .input(imageInput)
+  .middleware(async ({ req, input, files }) => {
+    const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
+    if (!session?.user || session.user.id !== input.resourceId) {
+      throw new UploadThingError("Inicia sesión para subir tu foto de perfil.");
+    }
+    if (!env.UPLOADTHING_TOKEN) throw new UploadThingError("El servicio de imágenes no está configurado.");
+    const [account] = await db.select({ isActive: user.isActive }).from(user).where(eq(user.id, session.user.id)).limit(1);
+    if (!account?.isActive) throw new UploadThingError("La cuenta está desactivada.");
+    const file = files[0];
+    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || /\.svgz?$/i.test(file.name)) {
+      throw new UploadThingError("La foto debe ser JPG, PNG o WebP.");
+    }
+    const folder = `profiles/${session.user.id}`;
+    return {
+      userId: session.user.id,
+      [UTFiles]: [{ ...file, customId: `${folder}/${randomUUID()}${file.name.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() ?? ".webp"}` }],
+    };
+  })
+  .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId }));
+
 function imageRoute(folder: string, maxFileCount = 1) {
   return upload({ image: { maxFileSize: "4MB", maxFileCount } })
     .input(imageInput)
@@ -176,6 +198,7 @@ const customerPaymentReceipt = upload({
   .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
 
 export const uploadRouter = {
+  profileImage,
   productImage: imageRoute("products", 8),
   bannerImage: imageRoute("banners"),
   categoryImage: imageRoute("categories"),

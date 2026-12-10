@@ -19,7 +19,7 @@ export function useAccountProfile() {
   });
 
   const { mutateAsync: updateProfile, isPending: saving } = useMutation({
-    mutationFn: (data: { name?: string; phoneNumber?: string }) =>
+    mutationFn: (data: { name?: string; phoneNumber?: string; image?: string | null }) =>
       api.put("account/profile", { json: data }).json<AccountProfile>(),
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKey, updated);

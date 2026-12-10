@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowLeft, Bell, LogOut } from "lucide-react";
+import { ArrowLeft, Bell, LogOut, UserRound } from "lucide-react";
 
 import { NotificationsPanel } from "@/components/cuenta/NotificationsPanel";
 import { ROLE_META, useSession } from "@/components/cuenta/SessionContext";
@@ -109,6 +109,10 @@ export function AdminUserMenu() {
             {user?.email ? <span className="mt-0.5 block break-all">{user.email}</span> : null}
             {roleLabel ? <span className="block">{roleLabel}</span> : null}
           </p>
+          <Link href={adminHref("/perfil")} role="menuitem" onClick={() => setOpen(false)} className={`${menuItem} text-[#344054] hover:bg-[#f4f6f0] dark:text-[#e8efe9] dark:hover:bg-[#243229]`}>
+            <UserRound size={16} />
+            Mi perfil
+          </Link>
           <Link href="/" role="menuitem" onClick={() => setOpen(false)} className={`${menuItem} text-[#344054] hover:bg-[#f4f6f0] dark:text-[#e8efe9] dark:hover:bg-[#243229]`}>
             <ArrowLeft size={16} />
             Ver tienda

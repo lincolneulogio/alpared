@@ -5,10 +5,12 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema/auth";
 import { requireCustomerSession } from "../auth";
 import { invalidInput } from "@/lib/validations/errors";
+import { isSafeImageSource } from "@/lib/site/image-source";
 
 const profileInput = z.object({
   name: z.string().trim().min(2).max(160).optional(),
   phoneNumber: z.string().trim().max(30).optional(),
+  image: z.string().trim().max(1000).nullable().refine((value) => value === null || isSafeImageSource(value)).optional(),
 }).strict();
 
 export async function GET() {
@@ -34,9 +36,10 @@ export async function PUT(request: Request) {
     return invalidInput(parsed.error);
   }
 
-  const updates: Partial<{ name: string; phoneNumber: string }> = {};
+  const updates: Partial<{ name: string; phoneNumber: string; image: string | null }> = {};
   if (parsed.data.name !== undefined) updates.name = parsed.data.name;
   if (parsed.data.phoneNumber !== undefined) updates.phoneNumber = parsed.data.phoneNumber;
+  if (parsed.data.image !== undefined) updates.image = parsed.data.image;
 
   if (Object.keys(updates).length === 0) {
     return Response.json({ error: "Sin cambios" }, { status: 400 });

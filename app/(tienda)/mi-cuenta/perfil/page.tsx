@@ -15,9 +15,11 @@ import {
   Save,
   ShieldCheck,
   User,
+  Camera,
 } from "lucide-react";
 import { AccountShell, useAccount } from "@/components/cuenta";
 import { useSession } from "@/components/cuenta/SessionContext";
+import { ACCEPTED_IMAGE_TYPES, useImageUpload } from "@/components/admin/ui/useImageUpload";
 
 const inputClass =
   "w-full rounded-lg border border-[#e5e8e3] bg-white py-2.5 pr-3 pl-9 text-[13px] focus:border-primary focus:outline-none dark:bg-card dark:border-[#304036]";
@@ -28,6 +30,10 @@ export default function PerfilPage() {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoUpload = useImageUpload("profileImage", () => user.id, (url) => {
+    void updateProfile({ image: url }).then(() => setPhotoError(null)).catch(() => setPhotoError("La foto se subió, pero no pudimos guardarla en tu perfil."));
+  });
 
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
@@ -172,7 +178,15 @@ export default function PerfilPage() {
                   user.initials
                 )}
               </span>
+              <div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-primary/40 bg-white px-3 py-2 text-[12px] font-bold text-primary hover:bg-primary hover:text-white dark:bg-card dark:text-[#78c895]">
+                  <Camera size={14} /> {photoUpload.status === "optimizing" ? "Optimizando…" : photoUpload.status === "uploading" ? "Subiendo…" : "Cambiar foto"}
+                  <input type="file" accept={ACCEPTED_IMAGE_TYPES.join(",")} className="sr-only" disabled={photoUpload.status !== "idle"} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void photoUpload.upload(file); event.currentTarget.value = ""; }} />
+                </label>
+                <p className="mt-1 text-[11px] text-[#66736a] dark:text-[#a4b0a7]">JPG, PNG o WebP; máximo 10 MB.</p>
+              </div>
             </div>
+            {photoError || photoUpload.error ? <p role="alert" className="mt-2 text-[12px] text-red-600">{photoError ?? photoUpload.error}</p> : null}
           </section>
 
           {/* Seguridad */}
