@@ -17,7 +17,7 @@ vi.mock("@/lib/admin/server-auth", () => ({
     return { error: null, session: { user: { id: "super", name: "Super" } } };
   },
 }));
-vi.mock("@/lib/payments/culqi", () => ({ getCulqiChargeForReconciliation: state.verify }));
+vi.mock("@/lib/payments/culqi", () => ({ getCulqiChargeOutcomeForReconciliation: state.verify }));
 vi.mock("@/lib/orders/inventory", () => ({ commitOrderInventory: state.commitInventory }));
 vi.mock("@/lib/orders/stock-alerts", () => ({
   minStockOf: async () => 7, notifyLowStock: vi.fn(), notifyStockShortages: vi.fn(),
@@ -53,7 +53,7 @@ beforeEach(() => {
     status: "pendiente", paymentStatus: "pendiente", cardAttemptStatus: "revision", totalCents: 7000000, depositCents: 3500000, userId: "customer" };
   state.charge = { id: "chr_test_123", amount: 3500000, metadata: { order_id: "order" } };
   state.updates = []; state.entries = [];
-  state.verify.mockReset().mockImplementation(async () => state.charge);
+  state.verify.mockReset().mockImplementation(async () => ({ outcome: "successful", charge: state.charge }));
   state.fiscal.mockReset();
   state.commitInventory.mockReset().mockResolvedValue({ committed: true, lowStock: [], shortages: [] });
 });
@@ -88,5 +88,19 @@ describe("conciliación de cargos", () => {
     expect(state.entries).toEqual(expect.arrayContaining([expect.objectContaining({ actorId: "super" })]));
     expect((await POST(request(), params)).status).toBe(200);
     expect(state.verify).toHaveBeenCalledTimes(1);
+  });
+
+  it("libera un nuevo intento cuando Culqi verifica que el cargo fue rechazado", async () => {
+    state.charge = { ...state.charge, current_amount: 0, state: "Rechazada", response_code: "venta_rechazada" };
+    state.verify.mockResolvedValue({ outcome: "rejected", charge: state.charge });
+    const { POST } = await import("@/app/api/admin/orders/[id]/reconcile-card/route");
+    const response = await POST(request(), params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, rejected: true });
+    expect(state.order.cardAttemptStatus).toBeNull();
+    expect(state.order.paymentStatus).toBe("pendiente");
+    expect(state.entries).toEqual(expect.arrayContaining([expect.objectContaining({
+      action: expect.stringContaining("fue rechazado en Culqi"),
+    })]));
   });
 });

@@ -50,8 +50,11 @@ export async function getCulqiChargeOutcomeForReconciliation(chargeId: string) {
   });
   if (!response.ok) throw new Error(`No se pudo consultar el cargo en Culqi (${response.status}).`);
   const parsed = chargeForReconciliation.safeParse(await response.json());
-  if (!parsed.success || parsed.data.id !== chargeId || parsed.data.amount_refunded !== 0) {
+  if (!parsed.success || parsed.data.id !== chargeId) {
     throw new Error("El cargo no tiene datos verificables para conciliar.");
+  }
+  if (parsed.data.amount_refunded !== 0) {
+    throw new Error("El cargo no es una venta exitosa sin reembolsos verificable.");
   }
   if (parsed.data.response_code === "venta_exitosa" && parsed.data.state === "Exitosa" &&
       parsed.data.current_amount === parsed.data.amount) {
