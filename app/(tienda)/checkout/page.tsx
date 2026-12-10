@@ -15,8 +15,26 @@ import { ShippingStep } from "@/components/checkout/steps/ShippingStep";
 import { useCheckoutForm } from "@/components/checkout/useCheckoutForm";
 import { useCheckoutSubmit } from "@/components/checkout/useCheckoutSubmit";
 import { useSiteSnapshot } from "@/lib/site/use-site";
+import { useSession } from "@/components/cuenta/SessionContext";
+import { isAdminRole } from "@/lib/admin-permissions";
+import { StaffStoreNotice } from "@/components/cart/StaffStoreNotice";
 
 export default function CheckoutPage() {
+  const { isPending, role } = useSession();
+  if (isPending || isAdminRole(role)) {
+    return (
+      <CheckoutShell>
+        <main className="flex flex-1 items-center">
+          <StaffStoreNotice checking={isPending} />
+        </main>
+      </CheckoutShell>
+    );
+  }
+
+  return <CustomerCheckoutPage />;
+}
+
+function CustomerCheckoutPage() {
   const { settings } = useSiteSnapshot();
   const { rawLines, unavailableLines, productsLoading, productsLoaded, productsError, hasHydrated, refreshProducts } = useCart();
   const form = useCheckoutForm();

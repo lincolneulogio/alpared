@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { useSession } from "@/components/cuenta/SessionContext";
+import { isAdminRole } from "@/lib/admin-permissions";
 import type { Product, ProductBadge } from "../data";
 
 const BADGE_STYLES: Record<ProductBadge, string> = {
@@ -35,6 +37,8 @@ interface ProductCardProps {
 
 /** Tarjeta de artículo del catálogo reutilizable (imagen + badge + nombre + precio + carrito). */
 export function ProductCard({ product, className }: ProductCardProps) {
+  const { isPending, role } = useSession();
+  const canShop = !isPending && !isAdminRole(role);
   return (
     <article
       className={cn(
@@ -70,7 +74,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             {product.unit ? <span className="font-medium text-[#66736a] dark:text-[#a4b0a7]">{product.unit}</span> : null}
           </p>
         </div>
-        <AddToCartButton productId={product.id} productName={product.name} variant="icon-round" label={`Agregar ${product.name} al carrito`} />
+        {canShop ? <AddToCartButton productId={product.id} qty={product.minOrderQuantity ?? 1} productName={product.name} variant="icon-round" label={`Agregar ${product.name} al carrito`} /> : null}
       </div>
     </article>
   );

@@ -230,7 +230,7 @@ export function FavoriteCard({ product }: { product: CatalogProduct }) {
             {product.price}
             {product.unit ? <span className="font-medium text-[#66736a]"> {product.unit}</span> : null}
           </p>
-          <AddToCartButton productId={product.id} productName={product.name} label={`Agregar ${product.name} al carrito`} />
+          <AddToCartButton productId={product.id} qty={product.minOrderQuantity ?? 1} productName={product.name} label={`Agregar ${product.name} al carrito`} />
         </div>
       </div>
     </article>

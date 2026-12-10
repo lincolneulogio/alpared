@@ -6,10 +6,11 @@ import { itemNoun, outOfStockLabel } from "@/lib/catalog/terminology";
 
 interface AvailabilityInfoProps {
   product: CatalogProduct;
+  staffView?: boolean;
 }
 
 /** Muestra información clara y contextual sobre el estado de disponibilidad del ejemplar o producto. */
-export function AvailabilityInfo({ product }: AvailabilityInfoProps) {
+export function AvailabilityInfo({ product, staffView = false }: AvailabilityInfoProps) {
   const madeToOrder = product.availability === "bajo-pedido";
   const stock = product.stock ?? 0;
   const isOutOfStock = !madeToOrder && stock <= 0;
@@ -39,7 +40,9 @@ export function AvailabilityInfo({ product }: AvailabilityInfoProps) {
           <div>
             <p className="text-[13px] font-bold text-yellow-900 dark:text-yellow-200">Disponible bajo pedido</p>
             <p className="mt-1 text-[12.5px] leading-relaxed text-yellow-800 dark:text-yellow-300">
-              Puedes agregar este {noun} al carrito. Confirmaremos su disponibilidad exacta y el plazo de entrega (2–4 semanas) antes de procesar tu pago.
+              {staffView
+                ? `Este ${noun} se ofrece bajo pedido. Confirmaremos la disponibilidad exacta y el plazo de entrega (2–4 semanas) antes de solicitar el adelanto.`
+                : `Puedes agregar este ${noun} al carrito. Confirmaremos su disponibilidad exacta y el plazo de entrega (2–4 semanas) antes de procesar tu pago.`}
             </p>
           </div>
         </div>

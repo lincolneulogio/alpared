@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { api, readApiError } from "@/lib/http";
 import { useSession } from "@/components/cuenta/SessionContext";
+import { isAdminRole } from "@/lib/admin-permissions";
 import { useSiteSnapshot } from "@/lib/site/use-site";
 import type { CatalogProduct } from "@/components/catalog/data";
 import { itemNoun } from "@/lib/catalog/terminology";
@@ -59,7 +60,9 @@ export function ProductTabs({
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState("");
-  const { isLoggedIn } = useSession();
+  const { isLoggedIn, isPending, role } = useSession();
+  const customerView = !isPending && role === "CUSTOMER";
+  const staffView = !isPending && isAdminRole(role);
   const noun = itemNoun(product.type);
   const { settings } = useSiteSnapshot();
   const highlights = getHighlights(product);
@@ -203,7 +206,7 @@ export function ProductTabs({
               </article>
             ))}
 
-            {isLoggedIn ? (
+            {customerView ? (
               <form noValidate onSubmit={submitReview} className="space-y-3 rounded-xl bg-[#faf8f1] p-4">
                 <h3 className="text-[14px] font-bold text-[#17251c]">Valora este {noun}</h3>
                 <label className="block text-[12.5px] font-bold">
@@ -220,6 +223,18 @@ export function ProductTabs({
                 <button type="submit" disabled={submitting} className="rounded-lg bg-primary px-4 py-2.5 text-[12.5px] font-bold text-white disabled:opacity-60">{submitting ? "Publicando…" : "Publicar valoración"}</button>
                 <p className="text-[11.5px] text-[#66736a]">Solo se publican valoraciones de compras entregadas y cada cuenta puede valorar una vez.</p>
               </form>
+            ) : isPending ? (
+              <p role="status" className="rounded-xl bg-[#faf8f1] p-4 text-[12.5px] text-[#66736a]">
+                Verificando las acciones disponibles…
+              </p>
+            ) : staffView ? (
+              <p className="rounded-xl bg-[#faf8f1] p-4 text-[12.5px] text-[#66736a]">
+                Las valoraciones verificadas están disponibles para clientes de la tienda.
+              </p>
+            ) : isLoggedIn ? (
+              <p className="rounded-xl bg-[#faf8f1] p-4 text-[12.5px] text-[#66736a]">
+                Esta acción no está disponible para el rol de tu cuenta.
+              </p>
             ) : (
               <p className="rounded-xl bg-[#faf8f1] p-4 text-[12.5px] text-[#66736a]">
                 <Link href={`/login?next=${encodeURIComponent(`/catalogo/${productSlug}`)}`} className="font-bold text-primary hover:underline dark:text-[#78c895]">Inicia sesión</Link> y registra una compra entregada para dejar una valoración verificada.

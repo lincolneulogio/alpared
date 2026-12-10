@@ -27,6 +27,7 @@ export interface Product {
   id: string;
   name: string;
   price: string;
+  minOrderQuantity?: number;
   unit?: string;
   badge?: ProductBadge;
   badgeLabel?: string;

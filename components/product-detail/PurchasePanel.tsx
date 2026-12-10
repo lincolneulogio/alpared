@@ -12,6 +12,8 @@ import { itemNoun, outOfStockLabel } from "@/lib/catalog/terminology";
 import { getQuantityLabel } from "./data";
 import { MAX_ORDER_QUANTITY, orderQuantityRange } from "@/lib/checkout/stock-policy";
 import { useSiteSnapshot } from "@/lib/site/use-site";
+import { useSession } from "@/components/cuenta/SessionContext";
+import { isAdminRole } from "@/lib/admin-permissions";
 
 interface PurchasePanelProps {
   product: CatalogProduct;
@@ -22,6 +24,9 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
   const reviewCount = product.reviewCount ?? 0;
   const rating = product.averageRating;
   const { settings } = useSiteSnapshot();
+  const { isPending, role } = useSession();
+  const staffView = isAdminRole(role);
+  const canShop = !isPending && !staffView;
   const initialQuantity = Math.max(1, product.minOrderQuantity ?? 1);
   const [quantity, setQuantity] = useState(initialQuantity);
   const [quantityInput, setQuantityInput] = useState(String(initialQuantity));
@@ -98,9 +103,16 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
 
       {/* Información de disponibilidad */}
       <div className="mt-4">
-        <AvailabilityInfo product={product} />
+        <AvailabilityInfo product={product} staffView={isPending || staffView} />
       </div>
 
+      {isPending ? (
+        <p role="status" className="mt-4 text-[12.5px] text-[#66736a] dark:text-[#a4b0a7]">Verificando las acciones disponibles…</p>
+      ) : staffView ? (
+        <div role="note" className="mt-4 rounded-lg border border-[#d9e3d6] bg-[#f4f6f0] p-3 text-[12.5px] text-[#475467] dark:border-[#304036] dark:bg-[#1b3427] dark:text-[#a4b0a7]">
+          Estás en modo de consulta para personal. La compra y las opciones de atención al comprador están disponibles para clientes y visitantes.
+        </div>
+      ) : (
       <div className="mt-4">
         {product.variants && product.variants.length > 0 ? (
           <label className="mb-3 block text-[12.5px] font-bold text-[#17251c]">
@@ -173,12 +185,13 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
                 : `Mínimo ${minQuantity} · ${itemNoun(product.type, { capitalize: true })} bajo pedido`}
         </p>
       </div>
+      )}
 
-      {product.slug && !madeToOrder && !product.variants?.length && stock <= 0 ? (
+      {canShop && product.slug && !madeToOrder && !product.variants?.length && stock <= 0 ? (
         <StockAlertForm slug={product.slug} productName={product.name} />
       ) : null}
 
-      <ContactActions whatsappHref={whatsappHref} productName={product.name} />
+      {canShop ? <ContactActions whatsappHref={whatsappHref} productName={product.name} /> : null}
 
       <p className="mt-3 text-[12px] text-[#66736a] dark:text-[#a4b0a7]">
         Venta por {product.unit ? product.unit.replace(/^\//, "") : "unidad"}.

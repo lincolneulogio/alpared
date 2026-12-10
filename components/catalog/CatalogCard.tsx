@@ -6,8 +6,10 @@ import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { useFavorites } from "@/components/cuenta/FavoritesContext";
+import { useSession } from "@/components/cuenta/SessionContext";
 import { useCartStore } from "@/lib/store/cart-store";
 import { parseCartLineKey } from "@/lib/checkout/stock-policy";
+import { isAdminRole } from "@/lib/admin-permissions";
 import type { CatalogProduct, ViewMode } from "./data";
 
 interface CatalogCardProps {
@@ -18,12 +20,22 @@ interface CatalogCardProps {
 
 /** Tarjeta de catálogo reutilizable: categoría + disponibilidad + favorito + precio + carrito. */
 export function CatalogCard({ product, layout = "grid", className }: CatalogCardProps) {
+  const { isPending, role } = useSession();
+  const canShop = !isPending && !isAdminRole(role);
   const { isFavorite, toggle } = useFavorites();
   const favorite = isFavorite(product.id);
   const outOfStock = product.availability !== "bajo-pedido" && product.stock === 0;
+  const hasHydrated = useCartStore((state) => state.hasHydrated);
+  const simpleInCart = useCartStore((state) => state.rawLines
+    .filter((line) => {
+      const parsed = parseCartLineKey(line.id);
+      return parsed.productId === product.id && parsed.variantId === null;
+    })
+    .reduce((total, line) => total + line.qty, 0));
   const variantsInCart = useCartStore((state) => state.rawLines
     .filter((line) => parseCartLineKey(line.id).productId === product.id && parseCartLineKey(line.id).variantId !== null)
     .reduce((total, line) => total + line.qty, 0));
+  const showViewCart = canShop && hasHydrated && (simpleInCart > 0 || variantsInCart > 0);
 
   return (
     <article
@@ -53,18 +65,20 @@ export function CatalogCard({ product, layout = "grid", className }: CatalogCard
         >
           {outOfStock ? "Agotado" : product.availabilityLabel}
         </span>
-        <button
-          type="button"
-          onClick={() => toggle(product.id)}
-          aria-label={favorite ? `Quitar ${product.name} de favoritos` : `Agregar ${product.name} a favoritos`}
-          aria-pressed={favorite}
-          className={cn(
-            "absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors sm:top-2.5 sm:right-2.5 sm:h-7 sm:w-7",
-            favorite ? "text-red-500" : "text-[#344054] hover:text-red-500"
-          )}
-        >
-          <Heart size={14} fill={favorite ? "currentColor" : "none"} />
-        </button>
+        {canShop ? (
+          <button
+            type="button"
+            onClick={() => toggle(product.id)}
+            aria-label={favorite ? `Quitar ${product.name} de favoritos` : `Agregar ${product.name} a favoritos`}
+            aria-pressed={favorite}
+            className={cn(
+              "absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors sm:top-2.5 sm:right-2.5 sm:h-7 sm:w-7",
+              favorite ? "text-red-500" : "text-[#344054] hover:text-red-500"
+            )}
+          >
+            <Heart size={14} fill={favorite ? "currentColor" : "none"} />
+          </button>
+        ) : null}
       </div>
 
       <div className="flex flex-1 min-w-0 flex-col p-2.5 sm:p-4">
@@ -79,15 +93,33 @@ export function CatalogCard({ product, layout = "grid", className }: CatalogCard
             {product.price}
             {product.unit ? <span className="font-medium text-[#66736a]"> {product.unit}</span> : null}
           </p>
-          {product.variants?.length ? (
-            <Link
-              href={product.href}
-              className={cn("rounded-lg px-3 py-2 text-[12px] font-bold text-white", variantsInCart > 0 ? "bg-[#1a7f4b]" : "bg-primary")}
-              aria-label={variantsInCart > 0 ? `Elegir presentación de ${product.name} (${variantsInCart} en el carrito)` : `Elegir presentación de ${product.name}`}
-            >
-              {variantsInCart > 0 ? `En carrito · ${variantsInCart}` : "Ver opciones"}
-            </Link>
-          ) : <AddToCartButton productId={product.id} productName={product.name} disabled={outOfStock} label={outOfStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`} />}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {product.variants?.length ? (
+              <Link
+                href={product.href}
+                className={cn("rounded-lg px-3 py-2 text-[12px] font-bold text-white", canShop && variantsInCart > 0 ? "bg-[#1a7f4b]" : "bg-primary")}
+                aria-label={canShop && variantsInCart > 0 ? `Elegir presentación de ${product.name} (${variantsInCart} en el carrito)` : `Ver presentaciones de ${product.name}`}
+              >
+                {canShop && variantsInCart > 0 ? `En carrito · ${variantsInCart}` : "Ver opciones"}
+              </Link>
+            ) : canShop ? (
+              <AddToCartButton
+                productId={product.id}
+                qty={product.minOrderQuantity ?? 1}
+                productName={product.name}
+                disabled={outOfStock}
+                label={outOfStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`}
+              />
+            ) : null}
+            {showViewCart ? (
+              <Link
+                href="/carrito"
+                className="whitespace-nowrap rounded-lg border border-[#1a7f4b] px-2 py-2 text-[11px] font-bold text-[#1a7f4b] transition-colors hover:bg-[#1a7f4b] hover:text-white dark:text-[#78c895]"
+              >
+                Ver carrito
+              </Link>
+            ) : null}
+          </div>
         </div>
       </div>
     </article>

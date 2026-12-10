@@ -8,6 +8,9 @@ import { TopBar, Navbar, SiteFooter } from "@/components/home";
 import { NewsletterCTA } from "@/components/catalog/NewsletterCTA";
 import { orderQuantityRange } from "@/lib/checkout/stock-policy";
 import { PageHero, RelatedCarousel, TrustStrip, formatPEN, useCart } from "@/components/cart";
+import { StaffStoreNotice } from "@/components/cart/StaffStoreNotice";
+import { useSession } from "@/components/cuenta/SessionContext";
+import { isAdminRole } from "@/lib/admin-permissions";
 
 function EmptyCart() {
   return (
@@ -260,21 +263,30 @@ function CartPageContent() {
 }
 
 export default function CarritoPage() {
+  const { isPending, role } = useSession();
+  const staffView = isAdminRole(role);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#faf8f1] font-sans dark:bg-background">
       <TopBar />
       <Navbar />
       <main className="flex-1">
-        <PageHero
-          slot="Carrito"
-          crumbs={[{ label: "Inicio", href: "/" }, { label: "Carrito" }]}
-          title="Tu carrito de compras"
-          subtitle="Revisa tus artículos seleccionados y continúa con tu pedido."
-        />
-        <CartPageContent />
-        <TrustStrip />
-        <RelatedCarousel />
-        <NewsletterCTA />
+        {isPending || staffView ? (
+          <StaffStoreNotice checking={isPending} />
+        ) : (
+          <>
+            <PageHero
+              slot="Carrito"
+              crumbs={[{ label: "Inicio", href: "/" }, { label: "Carrito" }]}
+              title="Tu carrito de compras"
+              subtitle="Revisa tus artículos seleccionados y continúa con tu pedido."
+            />
+            <CartPageContent />
+            <TrustStrip />
+            <RelatedCarousel />
+            <NewsletterCTA />
+          </>
+        )}
       </main>
       <SiteFooter />
     </div>
