@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, SquarePen } from "lucide-react";
 import { ACCOUNT_MENU } from "./data";
@@ -19,8 +20,10 @@ export function AccountSidebar() {
   return (
     <aside className="h-fit rounded-xl bg-white p-4 shadow-[0_1px_8px_rgba(0,0,0,0.08)] lg:sticky lg:top-24 dark:bg-card dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)]" aria-label="Menú de mi cuenta">
       <div className="flex items-center gap-3 rounded-lg bg-[#faf8f1] p-3 dark:bg-muted">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e5e8e3] font-heading text-[15px] font-bold text-[#17251c] dark:bg-[#304036] dark:text-[#e8efe9]">
-          {user.initials}
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e5e8e3] font-heading text-[15px] font-bold text-[#17251c] dark:bg-[#304036] dark:text-[#e8efe9]">
+          {user.image ? (
+            <Image src={user.image} alt="" fill sizes="44px" unoptimized className="object-cover" />
+          ) : user.initials}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

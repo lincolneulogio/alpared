@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Heart, LogOut, Moon, Package, Sun, User, ShoppingCart, Menu, X, ArrowRight } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useQuery } from "@tanstack/react-query";
 
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useCart } from "@/components/cart/CartContext";
@@ -14,6 +16,7 @@ import { useAccount } from "@/components/cuenta/AccountContext";
 import { NotificationsPanel } from "@/components/cuenta/NotificationsPanel";
 import { cn } from "@/lib/utils";
 import { useSiteSnapshot } from "@/lib/site/use-site";
+import { api } from "@/lib/http";
 import { motion, AnimatePresence } from "motion/react";
 
 /** Acciones de cuenta para clientes. */
@@ -100,9 +103,11 @@ function CustomerAccountArea() {
           aria-label="Abrir menú de mi cuenta"
           aria-expanded={open}
           aria-haspopup="menu"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-heading text-[12px] font-bold text-white transition-colors hover:bg-primary-hover"
+          className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary font-heading text-[12px] font-bold text-white transition-colors hover:bg-primary-hover"
         >
-          {user.initials}
+          {user.image ? (
+            <Image src={user.image} alt="" fill sizes="32px" unoptimized className="object-cover" />
+          ) : user.initials}
         </button>
         {open ? (
           <div role="menu" aria-label="Mi cuenta" className="absolute top-10 right-0 w-52 overflow-hidden rounded-xl border border-[#e5e8e3] bg-white shadow-xl">
@@ -146,6 +151,12 @@ function AccountArea() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const adminProfile = useQuery({
+    queryKey: ["admin", user?.id, "profile"],
+    queryFn: () => api.get("admin/profile").json<{ image: string | null }>(),
+    enabled: Boolean(isLoggedIn && user?.id && role && role !== "CUSTOMER"),
+    staleTime: 30_000,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -185,6 +196,7 @@ function AccountArea() {
   const panelHref = "/panel";
   const roleLabel = ROLE_META[role].label;
   const name = user?.name?.trim() || roleLabel;
+  const profileImage = adminProfile.isSuccess ? adminProfile.data.image : user?.image;
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -200,9 +212,11 @@ function AccountArea() {
         aria-label={`Menú de ${roleLabel}`}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-heading text-[12px] font-bold text-white transition-colors hover:bg-primary-hover"
+        className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary font-heading text-[12px] font-bold text-white transition-colors hover:bg-primary-hover"
       >
-        {initials}
+        {profileImage ? (
+          <Image src={profileImage} alt="" fill sizes="32px" unoptimized className="object-cover" />
+        ) : initials}
       </button>
       {open ? (
         <div role="menu" aria-label={`Cuenta de ${roleLabel}`} className="absolute top-10 right-0 w-56 overflow-hidden rounded-xl border border-[#e5e8e3] bg-white shadow-xl">

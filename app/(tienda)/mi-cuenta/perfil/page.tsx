@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   BadgeCheck,
 
@@ -30,9 +31,10 @@ export default function PerfilPage() {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const photoUpload = useImageUpload("profileImage", () => user.id, (url) => {
-    void updateProfile({ image: url }).then(() => setPhotoError(null)).catch(() => setPhotoError("La foto se subió, pero no pudimos guardarla en tu perfil."));
+    void updateProfile({ image: url })
+      .then(() => toast.success("Foto de perfil actualizada"))
+      .catch(() => toast.error("La foto se subió, pero no pudimos guardarla en tu perfil."));
   });
 
   const [firstName, setFirstName] = useState(user.firstName);
@@ -46,6 +48,10 @@ export default function PerfilPage() {
     setLastName(user.lastName);
     setPhoneNumber(user.phone);
   }, [user.id, user.firstName, user.lastName, user.phone]);
+
+  useEffect(() => {
+    if (photoUpload.error) toast.error(photoUpload.error);
+  }, [photoUpload.error]);
 
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -186,7 +192,6 @@ export default function PerfilPage() {
                 <p className="mt-1 text-[11px] text-[#66736a] dark:text-[#a4b0a7]">JPG, PNG o WebP; máximo 10 MB.</p>
               </div>
             </div>
-            {photoError || photoUpload.error ? <p role="alert" className="mt-2 text-[12px] text-red-600">{photoError ?? photoUpload.error}</p> : null}
           </section>
 
           {/* Seguridad */}
