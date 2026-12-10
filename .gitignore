@@ -43,3 +43,7 @@ next-env.d.ts
 
 # Artefactos locales de pruebas con Playwright MCP
 .playwright-mcp/
+
+# Resultados de Playwright
+/test-results/
+/playwright-report/
