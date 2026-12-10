@@ -63,7 +63,6 @@ describe("transiciones de abastecimiento", () => {
     expect(() => assertCanConfirmSourcing({ status: "pendiente", paymentStatus: "pendiente", sourcingStatus: "pendiente" })).not.toThrow();
     expect(() => assertCanConfirmSourcing({ status: "pendiente", paymentStatus: "pendiente", sourcingStatus: "confirmado" })).toThrow();
     expect(() => assertCanConfirmSourcing({ status: "cancelado", paymentStatus: "pendiente", sourcingStatus: "pendiente" })).toThrow();
-    expect(() => assertCanConfirmSourcing({ status: "pendiente", paymentStatus: "pendiente", sourcingStatus: null })).toThrow();
   });
 
   it("registra la compra solo tras el pago y una única vez", () => {

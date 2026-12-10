@@ -7,8 +7,6 @@ const state = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   entries: [] as Record<string, unknown>[],
   verify: vi.fn(),
-  fiscal: vi.fn(),
-  commitInventory: vi.fn(),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/admin/server-auth", () => ({
@@ -18,11 +16,6 @@ vi.mock("@/lib/admin/server-auth", () => ({
   },
 }));
 vi.mock("@/lib/payments/culqi", () => ({ getCulqiChargeOutcomeForReconciliation: state.verify }));
-vi.mock("@/lib/orders/inventory", () => ({ commitOrderInventory: state.commitInventory }));
-vi.mock("@/lib/orders/stock-alerts", () => ({
-  minStockOf: async () => 7, notifyLowStock: vi.fn(), notifyStockShortages: vi.fn(),
-}));
-vi.mock("@/lib/orders/fiscal", () => ({ issueFiscalDocument: state.fiscal }));
 vi.mock("@/lib/orders/customer-mail", () => ({ sendPaymentResultEmail: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@/lib/db", () => {
@@ -54,8 +47,6 @@ beforeEach(() => {
   state.charge = { id: "chr_test_123", amount: 3500000, metadata: { order_id: "order" } };
   state.updates = []; state.entries = [];
   state.verify.mockReset().mockImplementation(async () => ({ outcome: "successful", charge: state.charge }));
-  state.fiscal.mockReset();
-  state.commitInventory.mockReset().mockResolvedValue({ committed: true, lowStock: [], shortages: [] });
 });
 
 describe("conciliación de cargos", () => {
@@ -77,14 +68,12 @@ describe("conciliación de cargos", () => {
     expect(state.updates).toHaveLength(0);
   });
 
-  it("confirma el adelanto coincidente y registra auditoría sin tocar inventario", async () => {
+  it("confirma el adelanto coincidente y registra auditoría", async () => {
     const { POST } = await import("@/app/api/admin/orders/[id]/reconcile-card/route");
     expect((await POST(request(), params)).status).toBe(200);
     expect(state.updates).toEqual([expect.objectContaining({
       paymentStatus: "confirmado", culqiChargeId: "chr_test_123", cardAttemptStatus: null,
     })]);
-    expect(state.fiscal).not.toHaveBeenCalled();
-    expect(state.commitInventory).not.toHaveBeenCalled();
     expect(state.entries).toEqual(expect.arrayContaining([expect.objectContaining({ actorId: "super" })]));
     expect((await POST(request(), params)).status).toBe(200);
     expect(state.verify).toHaveBeenCalledTimes(1);

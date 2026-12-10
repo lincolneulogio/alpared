@@ -23,7 +23,6 @@ vi.mock("@/lib/admin/server-auth", () => ({
 vi.mock("@/lib/admin/orders/sourcing", () => ({ getSourcingOverview: state.overview, confirmSourcing: state.confirm }));
 vi.mock("@/lib/admin/orders/supplier-payments", () => ({ registerSupplierPayment: state.pay }));
 vi.mock("@/lib/orders/customer-mail", () => ({ sendAvailabilityConfirmedEmail: state.mail }));
-vi.mock("@/lib/orders/inventory", () => ({ InsufficientStockError: class extends Error {} }));
 
 const route = () => import("@/app/api/admin/orders/[id]/sourcing/route");
 const params = { params: Promise.resolve({ id: "order" }) };

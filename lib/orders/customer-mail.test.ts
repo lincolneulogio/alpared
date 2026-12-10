@@ -20,7 +20,6 @@ describe("correo de pago", () => {
       buyerEmail: "cliente@example.com",
       totalCents: 35000,
       paymentStatus: "confirmado",
-      isSourcingOrder: true,
     });
     expect(state.sendEmail).toHaveBeenCalledWith(expect.objectContaining({
       text: expect.stringContaining("Puedes consultar su estado"),

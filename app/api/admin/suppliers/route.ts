@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema/audit";
 import { products } from "@/lib/db/schema/catalog";
 import { orderItems } from "@/lib/db/schema/orders";
-import { suppliers, supplierProducts } from "@/lib/db/schema/suppliers";
+import { suppliers } from "@/lib/db/schema/suppliers";
 import { invalidInput } from "@/lib/validations/errors";
 
 const supplierInput = z.object({
@@ -89,7 +89,6 @@ export async function DELETE(request: Request) {
       .where(eq(orderItems.supplierId, supplier.id)).limit(1);
     if (inUse || inOrders) return "in-use" as const;
 
-    await tx.delete(supplierProducts).where(eq(supplierProducts.supplierId, parsed.data.id));
     await tx.delete(suppliers).where(eq(suppliers.id, parsed.data.id));
 
     await tx.insert(auditLog).values({

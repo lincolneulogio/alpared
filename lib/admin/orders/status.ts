@@ -9,9 +9,7 @@ import {
   type OrderActor,
 } from "@/lib/admin/orders/common";
 import { STATUS_LABEL, type StatusInput } from "@/lib/admin/orders/schemas";
-import { commitOrderInventory, releaseOrderInventory, type LowStockChange } from "@/lib/orders/inventory";
 import { planStatusChange, shipmentStatusForOrderStatus } from "@/lib/orders/order-rules";
-import { minStockOf } from "@/lib/orders/stock-alerts";
 
 /** Cambia el estado del pedido; devuelve `order: null` si no existe. */
 export async function changeOrderStatus(input: StatusInput, actor: OrderActor) {
@@ -39,14 +37,6 @@ export async function changeOrderStatus(input: StatusInput, actor: OrderActor) {
     if (plan.requireSupplierPurchases) await assertSupplierPurchasesRecorded(tx, input.id);
     const nextShipmentStatus = shipmentStatusForOrderStatus(nextStatus);
 
-    let lowStock: LowStockChange[] = [];
-    if (plan.inventory === "release") {
-      await releaseOrderInventory(tx, input.id, actor.name, plan.releaseReason);
-    } else if (plan.inventory === "commit") {
-      const committed = await commitOrderInventory(tx, input.id, actor.name, await minStockOf(tx));
-      lowStock = committed.lowStock;
-    }
-
     const [order] = await tx
       .update(orders)
       .set({
@@ -67,6 +57,6 @@ export async function changeOrderStatus(input: StatusInput, actor: OrderActor) {
       });
     }
 
-    return { order: order ?? null, lowStock };
+    return order ?? null;
   });
 }

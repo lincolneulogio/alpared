@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   order: {} as Record<string, unknown>,
   charge: vi.fn(),
-  commitInventory: vi.fn(),
-  fiscal: vi.fn(),
   mail: vi.fn(),
   after: vi.fn(),
 }));
@@ -14,14 +12,6 @@ vi.mock("next/server", () => ({ after: state.after }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: async () => ({ user: { id: "customer" } }) } } }));
 vi.mock("@/app/api/account/auth", () => ({ requireCustomerSession: async () => ({ session: { user: { id: "customer" } }, error: null }) }));
 vi.mock("@/lib/payments/culqi", () => ({ createCulqiCharge: state.charge, refundCulqiCharge: vi.fn() }));
-vi.mock("@/lib/orders/inventory", () => ({
-  commitOrderInventory: state.commitInventory,
-  InsufficientStockError: class InsufficientStockError extends Error {},
-}));
-vi.mock("@/lib/orders/stock-alerts", () => ({
-  minStockOf: async () => 7, notifyLowStock: vi.fn(), notifyStockShortages: vi.fn(),
-}));
-vi.mock("@/lib/orders/fiscal", () => ({ issueFiscalDocument: state.fiscal }));
 vi.mock("@/lib/orders/customer-mail", () => ({ sendPaymentResultEmail: state.mail }));
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@/lib/db", () => {
@@ -64,8 +54,6 @@ beforeEach(() => {
     paymentStatus: "pendiente", status: "pendiente", sourcingStatus: "pendiente", cardAttemptStatus: null,
   };
   state.charge.mockReset();
-  state.commitInventory.mockReset().mockResolvedValue({ committed: true, lowStock: [], shortages: [] });
-  state.fiscal.mockReset();
   state.mail.mockReset();
   state.after.mockReset();
 });
@@ -91,11 +79,8 @@ describe("pago de pedidos bajo abastecimiento", () => {
     expect((await first).status).toBe(200);
     expect(state.charge).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 3500000 }), { retries: 0 });
     expect(state.order.paymentStatus).toBe("confirmado");
-    expect(state.commitInventory).not.toHaveBeenCalled();
-    expect(state.fiscal).not.toHaveBeenCalled();
     await state.after.mock.calls[0][0]();
     expect(state.mail).toHaveBeenCalledWith(expect.objectContaining({
-      isSourcingOrder: true,
       depositCents: 3500000,
       accessPath: "/mi-cuenta/pedidos/order",
     }));

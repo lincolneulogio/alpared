@@ -21,7 +21,7 @@ export type SourcingLine = {
 };
 
 export type Sourcing = {
-  sourcingStatus: "pendiente" | "confirmado" | null;
+  sourcingStatus: "pendiente" | "confirmado";
   paymentStatus: string;
   balanceStatus: "pendiente" | "confirmado";
   depositCents: number | null;

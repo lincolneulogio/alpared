@@ -96,7 +96,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       number: confirmedOrder.number, buyerName: confirmedOrder.buyerName,
       buyerEmail: confirmedOrder.buyerEmail, totalCents: confirmedOrder.totalCents,
       paymentStatus: "confirmado", accessPath: `/mi-cuenta/pedidos/${id}`,
-      isSourcingOrder: true, depositCents: confirmedOrder.depositCents,
+      depositCents: confirmedOrder.depositCents,
     }));
   }
   return Response.json({ ok: true });

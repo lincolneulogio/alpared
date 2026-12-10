@@ -6,7 +6,6 @@ import { getSiteStaffSession, requireSiteStaff } from "@/lib/admin/server-auth";
 import { isUniqueViolation } from "@/lib/admin/db-errors";
 import { db } from "@/lib/db";
 import { productVariants, products } from "@/lib/db/schema/catalog";
-import { inventoryMovements } from "@/lib/db/schema/inventory";
 import { invalidInput } from "@/lib/validations/errors";
 
 const variantInput = z.object({
@@ -49,32 +48,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!product) return Response.json({ error: "Artículo no encontrado" }, { status: 404 });
 
   try {
-    const created = await db.transaction(async (tx) => {
-      const [variant] = await tx.insert(productVariants).values({
-        id: ulid(),
-        productId: id,
-        sku: parsed.data.sku,
-        name: parsed.data.name,
-        priceCents: parsed.data.priceCents,
-        stock: parsed.data.stock,
-      }).returning();
-      if (!variant) throw new Error("No se pudo crear la variante");
-      if (variant.stock > 0) {
-        await tx.insert(inventoryMovements).values({
-          id: ulid(),
-          productId: id,
-          variantId: variant.id,
-          productName: `${product.name} · ${variant.name}`,
-          orderId: null,
-          type: "entrada",
-          quantity: variant.stock,
-          reason: "Stock inicial de la variante",
-          createdBy: session.user.name || session.user.email,
-          createdAt: new Date(),
-        });
-      }
-      return variant;
-    });
+    const [created] = await db.insert(productVariants).values({
+      id: ulid(),
+      productId: id,
+      sku: parsed.data.sku,
+      name: parsed.data.name,
+      priceCents: parsed.data.priceCents,
+      stock: parsed.data.stock,
+    }).returning();
+    if (!created) throw new Error("No se pudo crear la variante");
     return Response.json(created, { status: 201 });
   } catch (cause) {
     if (isUniqueViolation(cause)) return Response.json({ error: "Ya existe una variante con ese código." }, { status: 409 });

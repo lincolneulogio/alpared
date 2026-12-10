@@ -4,7 +4,6 @@ import { after } from "next/server";
 import { requireCustomerSession } from "@/app/api/account/auth";
 import { db } from "@/lib/db";
 import { orders } from "@/lib/db/schema/orders";
-import { releaseOrderInventory } from "@/lib/orders/inventory";
 import { OrderOperationError, planCustomerCancel } from "@/lib/orders/order-rules";
 import { sendConfiguredAdminAlert } from "@/lib/site/alerts";
 
@@ -34,10 +33,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       if (!order || order.userId !== session.user.id) return null;
 
       planCustomerCancel(order);
-      // Solo los pedidos antiguos pudieron descontar inventario propio.
-      if (order.sourcingStatus === null) {
-        await releaseOrderInventory(tx, id, session.user.name || session.user.email, "Cancelado por el cliente");
-      }
       await tx.update(orders).set({ status: "cancelado" }).where(eq(orders.id, id));
       return { number: order.number };
     });

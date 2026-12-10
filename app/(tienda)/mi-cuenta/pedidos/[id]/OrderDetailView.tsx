@@ -143,7 +143,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const canCancel = order.status === "pendiente" && order.paymentStatus === "pendiente"
     && !order.cardAttemptStatus && !order.paymentReference && !submittedCharge && !paying;
   const showEnCamino = order.status === "en-camino";
-  const twoPart = order.deposit != null && Boolean(order.sourcingStatus);
+  const twoPart = order.deposit != null;
   const firstCharge = order.deposit ?? order.total;
   const balance = twoPart ? Math.round((order.total - firstCharge) * 100) / 100 : 0;
 
@@ -291,7 +291,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               ) : null}
               <div className="flex justify-between">
                 <dt className="text-[#66736a]">Flete</dt>
-                <dd className="font-semibold">{order.shipping === 0 ? order.sourcingStatus ? "Incluido" : "Gratis" : formatPEN(order.shipping)}</dd>
+                <dd className="font-semibold">{order.shipping === 0 ? "Incluido" : formatPEN(order.shipping)}</dd>
               </div>
               {twoPart ? (
                 <div className="flex justify-between">

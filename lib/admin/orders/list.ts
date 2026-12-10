@@ -27,8 +27,6 @@ export function toAdminOrder(order: OrderRow, items: readonly OrderItemRow[]) {
     buyerDni: order.buyerDni,
     buyerRuc: order.buyerRuc,
     buyerBusinessName: order.buyerBusinessName,
-    fiscalSeries: order.fiscalSeries,
-    fiscalNumber: order.fiscalNumber,
     shippingMethod: order.shippingMethod,
     payment: order.paymentMethod,
     paymentStatus: order.paymentStatus,

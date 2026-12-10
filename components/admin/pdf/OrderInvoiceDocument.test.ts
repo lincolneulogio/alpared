@@ -16,8 +16,6 @@ const order: AccountOrder = {
   taxBase: 296.61,
   igv: 53.39,
   documentKind: "factura",
-  fiscalSeries: "F001",
-  fiscalNumber: 1,
   shippingMethod: "envio",
   payment: "tarjeta",
   paymentStatus: "confirmado",
@@ -53,13 +51,6 @@ describe("PDF de pedido", () => {
     expect(text).not.toContain("R.U.C.");
     expect(text).not.toContain("Factura Electrónica");
     expect(text).not.toContain("Representación Impresa SUNAT");
-    expect(text).not.toContain("F001");
-  });
-
-  it("conserva el formato de pedidos históricos", () => {
-    const text = textOf(OrderInvoiceDocument({ order: { ...order, sourcingStatus: null } }));
-    expect(text).toContain("Factura Electrónica");
-    expect(text).toContain("F001");
   });
 
   it("genera el PDF del resumen", async () => {

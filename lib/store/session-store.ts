@@ -6,7 +6,7 @@ export type UserRole = "CUSTOMER" | "ADMIN" | "SUPERADMIN";
 
 export const ROLE_META: Record<UserRole, { label: string; description: string }> = {
   CUSTOMER: { label: "Cliente", description: "Explora el catálogo, compra y administra sus pedidos" },
-  ADMIN: { label: "Administrador", description: "Catálogo, inventario, pedidos y pagos" },
+  ADMIN: { label: "Administrador", description: "Catálogo, proveedores, pedidos y pagos" },
   SUPERADMIN: { label: "Superadmin", description: "Control total de la plataforma y del negocio" },
 };
 

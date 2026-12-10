@@ -18,8 +18,6 @@ export const pipelineStageSql: SQL<PipelineStage> = sql<PipelineStage>`(case
   when ${orders.paymentStatus} is distinct from 'confirmado' then
     case when coalesce(${orders.paymentReference}, '') <> '' or coalesce(${orders.cardAttemptStatus}, '') <> ''
       then 'adelanto-por-verificar' else 'adelanto-pendiente' end
-  when ${orders.sourcingStatus} is null then
-    case when ${orders.status} = 'entregado' then 'cerrado' else 'preparacion' end
   when ${someLineUnpurchased} then 'anticipo-productor'
   when ${orders.depositCents} is not null and ${orders.balanceStatus} is distinct from 'confirmado' then
     case when ${orders.status} in ('en-camino', 'entregado') then 'en-transporte' else 'preparacion' end

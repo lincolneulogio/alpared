@@ -14,40 +14,24 @@ import { invoiceStyles as styles } from "./invoiceStyles";
 export interface OrderInvoiceDocumentProps {
   order: AccountOrder;
   qrDataUrl?: string;
-  companyRuc?: string;
 }
 
+/** Resumen informativo del pedido; AlpaRed no emite comprobantes electrónicos desde la plataforma. */
 function buildContext(order: AccountOrder): InvoiceContext {
-  const isInternal = order.sourcingStatus != null;
-  const isFiscal = !isInternal && Boolean(order.fiscalSeries && order.fiscalNumber);
-  const docTypeLabel = isFiscal
-    ? order.documentKind === "factura"
-      ? "Factura Electrónica"
-      : "Boleta de Venta Electrónica"
-    : isInternal ? "Resumen de Pedido" : "Comprobante de Pedido";
-
-  const correlativo = isFiscal
-    ? `${order.fiscalSeries}-${String(order.fiscalNumber).padStart(8, "0")}`
-    : `PED-${order.number}`;
-
-  return { order, isInternal, isFiscal, docTypeLabel, correlativo };
+  return { order, docTypeLabel: "Resumen de Pedido", correlativo: `PED-${order.number}` };
 }
 
-export function OrderInvoiceDocument({
-  order,
-  qrDataUrl,
-  companyRuc = "20600000000",
-}: OrderInvoiceDocumentProps): React.JSX.Element {
+export function OrderInvoiceDocument({ order, qrDataUrl }: OrderInvoiceDocumentProps): React.JSX.Element {
   const context = buildContext(order);
 
   return (
     <Document title={`${context.docTypeLabel} ${context.correlativo}`} author="AlpaRed">
       <Page size="A4" style={styles.page}>
-        {invoiceHeader(context, companyRuc)}
+        {invoiceHeader(context)}
         {invoiceCustomerInfo(context)}
         {invoiceItemsTable(context)}
         {invoiceBottom(context, qrDataUrl)}
-        {invoiceFooter(context)}
+        {invoiceFooter()}
       </Page>
     </Document>
   );

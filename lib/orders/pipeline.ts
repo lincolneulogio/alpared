@@ -18,7 +18,7 @@ export type PipelineStage =
 export interface PipelineOrder {
   status: string;
   paymentStatus: string;
-  sourcingStatus?: "pendiente" | "confirmado" | null;
+  sourcingStatus?: "pendiente" | "confirmado";
   paymentReference: string | null;
   cardAttemptStatus?: string | null;
   deposit?: number | null;
@@ -44,7 +44,6 @@ export function pipelineStage(order: PipelineOrder): PipelineStage {
   if (order.paymentStatus !== "confirmado") {
     return order.paymentReference || order.cardAttemptStatus ? "adelanto-por-verificar" : "adelanto-pendiente";
   }
-  if (order.sourcingStatus == null) return order.status === "entregado" ? "cerrado" : "preparacion";
   if (order.lines.some((line) => !line.supplierPurchasedAt)) return "anticipo-productor";
   const twoPart = order.deposit != null;
   if (twoPart && order.balanceStatus !== "confirmado") {

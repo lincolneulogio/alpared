@@ -6,15 +6,7 @@ import { supplierPaidCents } from "@/lib/orders/payment-plan";
 import { recordOrderAudit, type OrderActor } from "@/lib/admin/orders/common";
 import type { LockedOrder } from "@/lib/admin/orders/current";
 import type { PaymentInput } from "@/lib/admin/orders/schemas";
-import { issueFiscalDocument } from "@/lib/orders/fiscal";
-import {
-  commitOrderInventory,
-  releaseOrderInventory,
-  type LowStockChange,
-  type StockShortage,
-} from "@/lib/orders/inventory";
 import { OrderOperationError, planPaymentChange } from "@/lib/orders/order-rules";
-import { minStockOf } from "@/lib/orders/stock-alerts";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
 
 const PAYMENT_LABEL = {
@@ -36,20 +28,6 @@ export async function applyPaymentChange(
   const supplierPaid = plan.changes && payment.status === "reembolso"
     ? await assertRefundAcknowledgesSupplierPayments(tx, current, orderId, payment)
     : 0;
-  let lowStock: LowStockChange[] = [];
-  let shortages: StockShortage[] = [];
-  let stockNote = "";
-
-  if (plan.inventory === "commit") {
-    const committed = await commitOrderInventory(tx, orderId, actor.name, await minStockOf(tx));
-    lowStock = committed.lowStock;
-    shortages = committed.shortages;
-    stockNote = " El stock de los artículos ya fue descontado.";
-  } else if (plan.inventory === "release") {
-    const released = await releaseOrderInventory(tx, orderId, actor.name, plan.releaseReason);
-    if (released) stockNote = " Las unidades volvieron al inventario.";
-  }
-
   const [updated] = await tx
     .update(orders)
     .set({
@@ -80,7 +58,6 @@ export async function applyPaymentChange(
       paymentRejectReason: orders.paymentRejectReason,
       paidAt: orders.paidAt,
     });
-  if (plan.issueFiscalDocument) await issueFiscalDocument(tx, orderId);
   await auditPaymentChange(tx, actor, current, payment, plan.changes);
   if (supplierPaid > 0) {
     await recordOrderAudit(tx, actor,
@@ -91,10 +68,10 @@ export async function applyPaymentChange(
   const notification = plan.changes && payment.status
     ? {
         title: "Pago actualizado",
-        text: `El ${current.depositCents === null ? "pago" : "adelanto"} de tu pedido ${current.number} fue ${PAYMENT_LABEL[payment.status]}.${stockNote}`,
+        text: `El ${current.depositCents === null ? "pago" : "adelanto"} de tu pedido ${current.number} fue ${PAYMENT_LABEL[payment.status]}.`,
       }
     : null;
-  return { updated, notification, paymentStatusChanged, lowStock, shortages };
+  return { updated, notification, paymentStatusChanged };
 }
 
 /**
@@ -107,7 +84,6 @@ async function assertRefundAcknowledgesSupplierPayments(
   orderId: string,
   payment: PaymentInput,
 ): Promise<number> {
-  if (current.sourcingStatus === null) return 0;
   const lines = await tx.select({
     supplierUnitCostCents: orderItems.supplierUnitCostCents,
     quantity: orderItems.quantity,

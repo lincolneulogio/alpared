@@ -38,7 +38,7 @@ export class SourcingRuleError extends Error {
 export interface SourcingOrderState {
   status: string;
   paymentStatus: string;
-  sourcingStatus: "pendiente" | "confirmado" | null;
+  sourcingStatus: "pendiente" | "confirmado";
 }
 
 /** Solo una solicitud nueva, pendiente y sin pagar admite confirmar el abastecimiento. */

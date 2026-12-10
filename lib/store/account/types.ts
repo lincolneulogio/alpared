@@ -69,12 +69,10 @@ export interface AccountOrder {
   buyerDni?: string;
   buyerRuc?: string;
   buyerBusinessName?: string;
-  fiscalSeries?: string | null;
-  fiscalNumber?: number | null;
   shippingMethod: string;
   payment: string;
   paymentStatus: PaymentStatus;
-  sourcingStatus?: "pendiente" | "confirmado" | null;
+  sourcingStatus?: "pendiente" | "confirmado";
   cardAttemptStatus?: "procesando" | "revision" | null;
   paymentReference: string | null;
   paymentRejectReason: string | null;

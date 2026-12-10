@@ -1,20 +1,7 @@
-import { boolean, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 import { newsletterCampaigns } from "./leads";
-
-export const coupons = pgTable("coupons", {
-  id: text("id").primaryKey(),
-  code: text("code").notNull().unique(),
-  kind: text("kind").notNull(),
-  value: integer("value").notNull(),
-  minSubtotalCents: integer("min_subtotal_cents").notNull().default(0),
-  maxUses: integer("max_uses"),
-  usedCount: integer("used_count").notNull().default(0),
-  active: boolean("active").notNull().default(true),
-  expiresAt: timestamp("expires_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
 
 export const carts = pgTable("carts", {
   id: text("id").primaryKey(),
@@ -36,11 +23,6 @@ export const cartItems = pgTable("cart_items", {
 }, (table) => [
   uniqueIndex("cart_items_line_unique").on(table.cartId, table.productId, table.variantId),
 ]);
-
-export const fiscalSeries = pgTable("fiscal_series", {
-  series: text("series").primaryKey(),
-  nextNumber: integer("next_number").notNull().default(1),
-});
 
 export const newsletterDeliveries = pgTable("newsletter_deliveries", {
   id: text("id").primaryKey(),

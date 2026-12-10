@@ -75,7 +75,7 @@ export async function buildFinanceReport(month: string, settings: FinanceSetting
     balanceCents: balanceCents(order),
     balanceConfirmed: order.depositCents === null || order.balanceStatus === "confirmado",
     lines: (items.get(order.id) ?? []).map((line) => ({
-      unitCostCents: order.sourcingStatus === null ? null : line.supplierUnitCostCents,
+      unitCostCents: line.supplierUnitCostCents,
       quantity: line.quantity,
       advancePaid: Boolean(line.supplierPurchasedAt),
       balancePaid: Boolean(line.supplierBalancePaidAt),

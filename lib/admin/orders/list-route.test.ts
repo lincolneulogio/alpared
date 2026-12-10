@@ -20,8 +20,6 @@ vi.mock("@/lib/admin/orders/list", () => ({ listOrdersPage: state.list, getOrder
 vi.mock("@/lib/admin/orders/summary", () => ({ getOrderSummary: state.summary }));
 vi.mock("@/lib/admin/orders/patch", () => ({ patchOrder: vi.fn(), dispatchPatchEffects: vi.fn() }));
 vi.mock("@/lib/admin/orders/status", () => ({ changeOrderStatus: vi.fn() }));
-vi.mock("@/lib/orders/stock-alerts", () => ({ notifyLowStock: vi.fn() }));
-vi.mock("@/lib/orders/inventory", () => ({ InsufficientStockError: class extends Error {} }));
 
 const get = (query = "") => new Request(`http://localhost/api/admin/orders${query}`);
 

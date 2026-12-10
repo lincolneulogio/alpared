@@ -3,7 +3,7 @@
  * Suite de Diagnóstico de Base de Datos para AlpaRed (PostgreSQL / Neon).
  * Ejecuta validaciones exhaustivas sobre:
  * 1. Pedidos huérfanos y anomalías de órdenes (orders / order_items)
- * 2. Inconsistencias de inventario y stock (inventory_movements / inventory_settings)
+ * 2. Stock negativo en el catálogo (products)
  * 3. Errores y acumulación en sesiones de Better Auth (session / user / account)
  * 4. Estado y paridad de migraciones Drizzle (__drizzle_migrations vs _journal.json)
  */
@@ -136,100 +136,10 @@ async function runDiagnostics() {
       totalIssues += ordersWithOrphanUser.length;
     }
 
-    // 1.5 Pedidos pagados pero con inventario sin comprometer
-    const paidWithoutCommittedInventory = await sql`
-      SELECT o.id, o.number, o.payment_status, o.inventory_committed
-      FROM orders o
-      WHERE o.payment_status = 'confirmado' AND o.inventory_committed = false AND o.sourcing_status IS NULL
-    `;
-    if (paidWithoutCommittedInventory.length === 0) {
-      printStatus(true, "Pedidos pagados con inventario no comprometido", "0 encontrados");
-    } else {
-      printError(`Pedidos pagados pero sin comprometer inventario: ${paidWithoutCommittedInventory.length}`);
-      paidWithoutCommittedInventory.slice(0, 5).forEach(o => console.log(`     ↳ Orden #${o.number} (Pagada, pero inventory_committed = false)`));
-      totalIssues += paidWithoutCommittedInventory.length;
-    }
-
-    // 1.6 Pedidos cancelados con inventario aún marcado como comprometido
-    const cancelledWithCommittedInventory = await sql`
-      SELECT o.id, o.number, o.status, o.inventory_committed
-      FROM orders o
-      WHERE o.status = 'cancelado' AND o.inventory_committed = true
-    `;
-    if (cancelledWithCommittedInventory.length === 0) {
-      printStatus(true, "Pedidos cancelados con inventario retenido", "0 encontrados");
-    } else {
-      printError(`Pedidos cancelados que aún retienen inventario: ${cancelledWithCommittedInventory.length}`);
-      totalIssues += cancelledWithCommittedInventory.length;
-    }
-
     // -------------------------------------------------------------
-    // 2. Diagnóstico de Inconsistencias de Stock (inventory.ts)
+    // 2. Diagnóstico de stock del catálogo
     // -------------------------------------------------------------
-    printHeader("2. DIAGNÓSTICO DE INVENTARIO Y STOCK");
-
-    // 2.1 Movimientos con cantidades sin efecto (quantity = 0) o inconsistencia de signo
-    // En AlpaRed: 'salida' usa cantidades negativas, 'entrada' positivas, 'ajuste' con signo
-    const invalidQuantityMovements = await sql`
-      SELECT id, product_name, quantity, type, reason, created_at
-      FROM inventory_movements
-      WHERE quantity = 0
-         OR (type = 'salida' AND quantity > 0)
-         OR (type = 'entrada' AND quantity < 0)
-    `;
-    if (invalidQuantityMovements.length === 0) {
-      printStatus(true, "Convención de signos y movimientos sin efecto (quantity = 0)", "100% consistentes");
-    } else {
-      printError(`Movimientos con inconsistencia de signo o cantidad cero: ${invalidQuantityMovements.length}`);
-      invalidQuantityMovements.forEach(m => console.log(`     ↳ ID: ${m.id} | ${m.product_name} | Tipo: ${m.type} | Cantidad: ${m.quantity} | Motivo: ${m.reason}`));
-      totalIssues += invalidQuantityMovements.length;
-    }
-
-    // 2.2 Movimientos de producto inexistente
-    const movementsWithMissingProduct = await sql`
-      SELECT im.id, im.product_id, im.product_name
-      FROM inventory_movements im
-      LEFT JOIN products p ON im.product_id = p.id
-      WHERE p.id IS NULL
-    `;
-    if (movementsWithMissingProduct.length === 0) {
-      printStatus(true, "Movimientos de inventario con producto huérfano", "0 encontrados");
-    } else {
-      printError(`Movimientos apuntando a productos inexistentes: ${movementsWithMissingProduct.length}`);
-      totalIssues += movementsWithMissingProduct.length;
-    }
-
-    // 2.3 Movimientos vinculados a orden inexistente
-    const movementsWithMissingOrder = await sql`
-      SELECT im.id, im.order_id, im.product_name
-      FROM inventory_movements im
-      LEFT JOIN orders o ON im.order_id = o.id
-      WHERE im.order_id IS NOT NULL AND o.id IS NULL
-    `;
-    if (movementsWithMissingOrder.length === 0) {
-      printStatus(true, "Movimientos de orden con order_id inexistente", "0 encontrados");
-    } else {
-      printError(`Movimientos de inventario con orden inexistente: ${movementsWithMissingOrder.length}`);
-      totalIssues += movementsWithMissingOrder.length;
-    }
-
-    // 2.4 Movimientos de salida vinculados a orden cancelada
-    const movementsOnCancelledOrders = await sql`
-      SELECT im.id, im.order_id, im.quantity, o.number
-      FROM inventory_movements im
-      JOIN orders o ON im.order_id = o.id
-      WHERE o.status = 'cancelado' AND im.type = 'salida'
-    `;
-    if (movementsOnCancelledOrders.length === 0) {
-      printStatus(true, "Salidas de stock activas en órdenes canceladas", "0 encontrados");
-    } else {
-      printError(`Salidas de stock vinculadas a órdenes canceladas no revertidas: ${movementsOnCancelledOrders.length}`);
-      totalIssues += movementsOnCancelledOrders.length;
-    }
-
-    // 2.5 Productos con stock negativo en la tabla products
-    const [settings] = await sql`SELECT min_stock FROM inventory_settings LIMIT 1`;
-    const minStockThreshold = settings?.min_stock ?? 7;
+    printHeader("2. DIAGNÓSTICO DE STOCK DEL CATÁLOGO");
 
     const negativeStockProducts = await sql`
       SELECT id, name, stock
@@ -242,20 +152,6 @@ async function runDiagnostics() {
       printError(`Productos con stock negativo: ${negativeStockProducts.length}`);
       negativeStockProducts.forEach(p => console.log(`     ↳ ${p.name} (ID: ${p.id}): ${p.stock} unidades`));
       totalIssues += negativeStockProducts.length;
-    }
-
-    // 2.6 Productos con stock bajo o agotado (≤ min_stock)
-    const lowStockProducts = await sql`
-      SELECT id, name, stock
-      FROM products
-      WHERE stock >= 0 AND stock <= ${minStockThreshold} AND is_active = true
-      ORDER BY stock ASC
-    `;
-    if (lowStockProducts.length === 0) {
-      printStatus(true, `Productos bajo el stock mínimo (≤ ${minStockThreshold})`, "todos abastecidos");
-    } else {
-      printStatus(false, `Productos activos con stock crítico o bajo (≤ ${minStockThreshold} unids)`, `${lowStockProducts.length} productos`);
-      lowStockProducts.slice(0, 5).forEach(p => console.log(`     ↳ ${p.name}: ${p.stock} unidades`));
     }
 
     // -------------------------------------------------------------
@@ -385,8 +281,7 @@ async function runDiagnostics() {
     // 4.2 Verificación de existencia de tablas maestras del esquema
     const requiredTables = [
       "user", "session", "account", "orders", "order_items",
-      "products", "categories", "inventory_movements", "inventory_settings",
-      "audit_log", "coupons", "carts", "cart_items"
+      "products", "categories", "audit_log", "carts", "cart_items"
     ];
 
     const existingTablesResult = await sql`

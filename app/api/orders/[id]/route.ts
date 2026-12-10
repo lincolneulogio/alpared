@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
@@ -8,14 +7,6 @@ import { orderItems, orders } from "@/lib/db/schema/orders";
 import { solesFromCents } from "@/lib/currency";
 
 const privateHeaders = { "Cache-Control": "no-store" };
-
-function matchesConfirmationToken(token: string | null, storedHash: string | null) {
-  if (!token || !storedHash || !/^[a-f0-9]{64}$/i.test(storedHash)) return false;
-
-  const candidate = createHash("sha256").update(token).digest();
-  const expected = Buffer.from(storedHash, "hex");
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
-}
 
 function formatOrderDate(date: Date) {
   return date.toLocaleString("es-PE", {
@@ -28,7 +19,7 @@ function formatOrderDate(date: Date) {
 }
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -37,11 +28,9 @@ export async function GET(
     return Response.json({ error: "Pedido no encontrado" }, { status: 404, headers: privateHeaders });
   }
 
-  const bearer = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
-  const tokenAuthorized = matchesConfirmationToken(bearer, order.confirmationTokenHash);
+  // Solo el dueño del pedido puede verlo; responder 404 evita revelar que el pedido existe.
   const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
-  const ownerAuthorized = Boolean(session?.user?.id && session.user.id === order.userId);
-  if ((!ownerAuthorized && order.sourcingStatus !== null) || (!tokenAuthorized && !ownerAuthorized)) {
+  if (!session?.user?.id || session.user.id !== order.userId) {
     return Response.json({ error: "Pedido no encontrado" }, { status: 404, headers: privateHeaders });
   }
 

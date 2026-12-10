@@ -37,8 +37,6 @@ const RAW_SCENARIOS: Scenario[] = [
   { name: "adelanto con referencia", order: { sourcingStatus: "confirmado", paymentReference: "OP-1" }, lines: [{}], expected: "adelanto-por-verificar" },
   { name: "tarjeta en revisión", order: { sourcingStatus: "confirmado", cardAttemptStatus: "revision" }, lines: [{}], expected: "adelanto-por-verificar" },
   { name: "pago rechazado", order: { sourcingStatus: "confirmado", paymentStatus: "rechazado" }, lines: [{}], expected: "adelanto-pendiente" },
-  { name: "antiguo sin abastecimiento", order: { sourcingStatus: null, paymentStatus: "confirmado", status: "preparando" }, lines: [{}], expected: "preparacion" },
-  { name: "antiguo entregado", order: { sourcingStatus: null, paymentStatus: "confirmado", status: "entregado" }, lines: [{}], expected: "cerrado" },
   { name: "anticipo al productor", order: { paidTwoPart: true }, lines: [{ purchased: true }, {}], expected: "anticipo-productor" },
   { name: "preparación", order: { paidTwoPart: true, status: "preparando" }, lines: [{ purchased: true }], expected: "preparacion" },
   { name: "en transporte", order: { paidTwoPart: true, status: "en-camino" }, lines: [{ purchased: true }], expected: "en-transporte" },

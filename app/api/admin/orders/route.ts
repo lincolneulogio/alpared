@@ -5,7 +5,6 @@ import { adminOrderListQuery } from "@/lib/admin/orders/list-query";
 import { dispatchPatchEffects, patchOrder } from "@/lib/admin/orders/patch";
 import { orderPatchInput, statusInput } from "@/lib/admin/orders/schemas";
 import { changeOrderStatus } from "@/lib/admin/orders/status";
-import { notifyLowStock } from "@/lib/orders/stock-alerts";
 import { invalidInput } from "@/lib/validations/errors";
 
 const ACCESS = { module: "orders" } as const;
@@ -34,9 +33,8 @@ export async function PUT(request: Request) {
 
   try {
     const updated = await changeOrderStatus(parsed.data, actor);
-    if (!updated?.order) return Response.json({ error: "Pedido no encontrado" }, { status: 404 });
-    await notifyLowStock(updated.lowStock);
-    return Response.json(updated.order);
+    if (!updated) return Response.json({ error: "Pedido no encontrado" }, { status: 404 });
+    return Response.json(updated);
   } catch (error) {
     const response = orderErrorResponse(error);
     if (response) return response;

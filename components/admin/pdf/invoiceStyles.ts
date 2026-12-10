@@ -14,7 +14,6 @@ export const invoiceStyles = StyleSheet.create({
   companyBox: { maxWidth: "58%" },
   companyTitle: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#164b2d", letterSpacing: 0.5 },
   companySubtitle: { fontSize: 9, color: "#66736a", marginTop: 2 },
-  companyDetails: { fontSize: 8, color: "#66736a", marginTop: 4, lineHeight: 1.3 },
   receiptBox: {
     width: "38%",
     borderWidth: 1.5,
@@ -24,7 +23,6 @@ export const invoiceStyles = StyleSheet.create({
     textAlign: "center",
     backgroundColor: "#fafbf9",
   },
-  receiptRuc: { fontSize: 9, fontFamily: "Helvetica-Bold", color: "#164b2d" },
   receiptType: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",

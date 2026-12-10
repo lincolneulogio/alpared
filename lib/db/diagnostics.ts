@@ -19,9 +19,6 @@ export interface DiagnosticReport {
   metrics: {
     ordersWithoutItems: number;
     itemsWithoutOrder: number;
-    paidWithoutInventoryCommit: number;
-    invalidQuantityMovements: number;
-    lowStockActiveProducts: number;
     expiredSessions: number;
     orphanSessions: number;
     activeSessionsDisabledUsers: number;
@@ -74,56 +71,7 @@ export async function runDatabaseDiagnostics(): Promise<DiagnosticReport> {
     });
   }
 
-  const paidWithoutInventoryCommit = (await db.execute(sql`
-    SELECT o.id, o.number
-    FROM orders o
-    WHERE o.payment_status = 'confirmado' AND o.inventory_committed = false AND o.sourcing_status IS NULL
-  `)) as unknown as { id: string; number: string }[];
-
-  if (paidWithoutInventoryCommit.length > 0) {
-    issues.push({
-      severity: "error",
-      code: "PAID_WITHOUT_INVENTORY_COMMIT",
-      message: `Se encontraron ${paidWithoutInventoryCommit.length} órdenes pagadas sin inventario comprometido.`,
-      details: paidWithoutInventoryCommit,
-    });
-  }
-
-  // 2. Inventario y Stock
-  const invalidQuantityMovements = (await db.execute(sql`
-    SELECT id, product_name, quantity, type
-    FROM inventory_movements
-    WHERE quantity = 0
-       OR (type = 'salida' AND quantity > 0)
-       OR (type = 'entrada' AND quantity < 0)
-  `)) as unknown as { id: string; product_name: string; quantity: number; type: string }[];
-
-  if (invalidQuantityMovements.length > 0) {
-    issues.push({
-      severity: "error",
-      code: "INVALID_INVENTORY_SIGN",
-      message: `Se detectaron ${invalidQuantityMovements.length} movimientos con signo o cantidad inválida.`,
-      details: invalidQuantityMovements,
-    });
-  }
-
-  const lowStockProducts = (await db.execute(sql`
-    SELECT p.id, p.name, p.stock
-    FROM products p
-    WHERE p.stock <= (SELECT COALESCE(min_stock, 7) FROM inventory_settings LIMIT 1)
-      AND p.is_active = true
-  `)) as unknown as { id: string; name: string; stock: number }[];
-
-  if (lowStockProducts.length > 0) {
-    issues.push({
-      severity: "warning",
-      code: "LOW_STOCK_ALERT",
-      message: `${lowStockProducts.length} artículos activos están en o por debajo del stock mínimo.`,
-      details: lowStockProducts,
-    });
-  }
-
-  // 3. Better Auth
+  // 2. Better Auth
   const [expiredSessionsRow] = (await db.execute<{ count: number }>(sql`
     SELECT count(*)::int as count FROM session WHERE expires_at < now()
   `)) as unknown as [{ count: number }];
@@ -169,7 +117,7 @@ export async function runDatabaseDiagnostics(): Promise<DiagnosticReport> {
     });
   }
 
-  // 4. Migraciones Drizzle
+  // 3. Migraciones Drizzle
   const appliedMigrations = (await db.execute(sql`
     SELECT id, hash FROM drizzle.__drizzle_migrations
   `).catch(async () => {
@@ -187,9 +135,6 @@ export async function runDatabaseDiagnostics(): Promise<DiagnosticReport> {
     metrics: {
       ordersWithoutItems: ordersWithoutItems.length,
       itemsWithoutOrder: itemsWithoutOrder.length,
-      paidWithoutInventoryCommit: paidWithoutInventoryCommit.length,
-      invalidQuantityMovements: invalidQuantityMovements.length,
-      lowStockActiveProducts: lowStockProducts.length,
       expiredSessions: expiredSessionsCount,
       orphanSessions: orphanSessions.length,
       activeSessionsDisabledUsers: activeSessionsDisabledUsers.length,

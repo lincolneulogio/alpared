@@ -20,9 +20,9 @@ import { useAdminOrder } from "./orders/useAdminOrders";
 
 async function handleDownloadPdf(order: AccountOrder): Promise<void> {
   try {
-    toast.info(order.sourcingStatus ? "Generando resumen del pedido..." : "Generando comprobante con código QR...");
+    toast.info("Generando resumen del pedido...");
     await downloadOrderPDF(order);
-    toast.success(order.sourcingStatus ? "Resumen descargado" : "Comprobante descargado");
+    toast.success("Resumen descargado");
   } catch (error) {
     console.error(error);
     toast.error("Error al generar el PDF");
@@ -63,7 +63,7 @@ export function PedidoDetailView({ orderId }: { orderId: string }) {
           onClick={() => void handleDownloadPdf(order)}
           className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#eef3ec] px-3.5 text-[12.5px] font-bold text-[#164b2d] transition-colors hover:bg-[#e2ebdf] dark:bg-[#1b3427] dark:text-[#a6d7b2] dark:hover:bg-[#254432]"
         >
-          <FileDown size={15} /> {order.sourcingStatus ? "Descargar resumen (PDF)" : "Imprimir comprobante (PDF)"}
+          <FileDown size={15} /> Descargar resumen (PDF)
         </button>
       </div>
 

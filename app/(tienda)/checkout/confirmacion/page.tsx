@@ -55,7 +55,7 @@ type ConfirmationOrder = {
   payment: PaymentMethod;
   paymentReference: string | null;
   paymentStatus: "pendiente" | "confirmado" | "rechazado" | "reembolso";
-  sourcingStatus: "pendiente" | "confirmado" | null;
+  sourcingStatus: "pendiente" | "confirmado";
   status: "pendiente" | "confirmado" | "preparando" | "en-camino" | "entregado" | "cancelado";
 };
 
@@ -85,7 +85,6 @@ export default function ConfirmacionPage() {
   useEffect(() => {
     let cancelled = false;
     const orderId = new URLSearchParams(window.location.search).get("id");
-    const accessToken = window.location.hash.slice(1);
 
     if (!orderId) {
       setLoading(false);
@@ -95,7 +94,6 @@ export default function ConfirmacionPage() {
     }
 
     api.get(`orders/${encodeURIComponent(orderId)}`, {
-      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
       cache: "no-store",
     })
       .json<ConfirmationOrder>()
@@ -261,7 +259,7 @@ export default function ConfirmacionPage() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[#66736a]">Envío</dt>
-                  <dd className="font-semibold">{order.shippingCost === 0 ? order.sourcingStatus ? "Incluido" : "Gratis" : formatPEN(order.shippingCost)}</dd>
+                  <dd className="font-semibold">{order.shippingCost === 0 ? "Incluido" : formatPEN(order.shippingCost)}</dd>
                 </div>
                 <div className="flex justify-between rounded-lg bg-[#faf8f1] px-3 py-2.5 text-[14px] font-bold">
                   <dt>Total del pedido</dt>
@@ -324,9 +322,9 @@ export default function ConfirmacionPage() {
                   </span>
                 </p>
                 <p className="text-[12px] text-[#66736a]">
-                  {order.sourcingStatus ? "Entrega coordinada según disponibilidad" : order.shipping.method === "nacional" ? "Envío a nivel nacional · 3 – 7 días hábiles" : "Recojo coordinado"}
+                  Entrega coordinada según disponibilidad
                   <span className="block text-right font-bold text-[#17251c]">
-                    {order.shippingCost === 0 ? order.sourcingStatus ? "Incluido" : "Gratis" : formatPEN(order.shippingCost)}
+                    {order.shippingCost === 0 ? "Incluido" : formatPEN(order.shippingCost)}
                   </span>
                 </p>
                 <p className="flex items-center justify-between gap-2 border-t border-[#eef0ec] pt-3">

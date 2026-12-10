@@ -11,8 +11,6 @@ import { invoiceStyles as styles } from "./invoiceStyles";
 
 export interface InvoiceContext {
   order: AccountOrder;
-  isInternal: boolean;
-  isFiscal: boolean;
   docTypeLabel: string;
   correlativo: string;
 }
@@ -35,23 +33,15 @@ function totalRow(label: string, value: string): React.JSX.Element {
   );
 }
 
-export function invoiceHeader({ isInternal, docTypeLabel, correlativo }: InvoiceContext, companyRuc: string): React.JSX.Element {
+export function invoiceHeader({ docTypeLabel, correlativo }: InvoiceContext): React.JSX.Element {
   return (
     <View style={styles.header}>
       <View style={styles.companyBox}>
         <Text style={styles.companyTitle}>ALPARED</Text>
-        {isInternal ? (
-          <Text style={styles.companySubtitle}>Comercialización de ovinos y camélidos</Text>
-        ) : (
-          <>
-            <Text style={styles.companySubtitle}>Comercializadora de ovinos y camélidos</Text>
-            <Text style={styles.companyDetails}>Carretera Central Km 128, Junín, Perú{"\n"}Correo: contacto@alpared.pe · Tel: +51 964 123 456</Text>
-          </>
-        )}
+        <Text style={styles.companySubtitle}>Comercialización de ovinos y camélidos</Text>
       </View>
 
       <View style={styles.receiptBox}>
-        {!isInternal ? <Text style={styles.receiptRuc}>R.U.C. {companyRuc}</Text> : null}
         <Text style={styles.receiptType}>{docTypeLabel}</Text>
         <Text style={styles.receiptNumber}>{correlativo}</Text>
       </View>
@@ -102,13 +92,8 @@ export function invoiceItemsTable({ order }: InvoiceContext): React.JSX.Element 
   );
 }
 
-function legalHeadline({ isInternal, isFiscal }: InvoiceContext): string {
-  if (isInternal) return "Resumen informativo, no es un comprobante de pago electrónico.";
-  return isFiscal ? "Representación Impresa SUNAT" : "Trazabilidad de Pedido";
-}
-
 export function invoiceBottom(context: InvoiceContext, qrDataUrl?: string): React.JSX.Element {
-  const { order, isInternal, isFiscal } = context;
+  const { order } = context;
   return (
     <View style={styles.bottomSection}>
       <View style={styles.qrLegalBox}>
@@ -117,11 +102,9 @@ export function invoiceBottom(context: InvoiceContext, qrDataUrl?: string): Reac
           <Image src={qrDataUrl} style={styles.qrImage} />
         ) : null}
         <View style={styles.legalTextBox}>
-          <Text style={styles.legalTextBold}>{legalHeadline(context)}</Text>
+          <Text style={styles.legalTextBold}>Resumen informativo, no es un comprobante de pago electrónico.</Text>
           <Text style={styles.legalText}>
-            {isFiscal
-              ? "Comprobante de pago electrónico emitido según RS SUNAT. Consulte la validez escaneando el código QR con la app SUNAT o en https://sunat.gob.pe."
-              : "Escanee el código QR para validar el estado de preparación y despacho de su pedido en línea."}
+            Escanee el código QR para validar el estado de preparación y despacho de su pedido en línea.
           </Text>
         </View>
       </View>
@@ -129,12 +112,12 @@ export function invoiceBottom(context: InvoiceContext, qrDataUrl?: string): Reac
       <View style={styles.totalsBox}>
         {totalRow("Subtotal:", formatPEN(order.subtotal))}
         {order.discount ? totalRow("Descuento:", `-${formatPEN(order.discount)}`) : null}
-        {totalRow("Envío:", order.shipping === 0 ? (isInternal ? "Incluido" : "Gratis") : formatPEN(order.shipping))}
+        {totalRow("Envío:", order.shipping === 0 ? "Incluido" : formatPEN(order.shipping))}
         {order.taxBase !== undefined && order.igv === 0 ? totalRow("IGV:", "Exonerado") : null}
         {order.taxBase !== undefined && order.igv !== undefined && order.igv > 0 ? (
           <>
             {totalRow("Base Imponible:", formatPEN(order.taxBase))}
-            {totalRow(isInternal ? "IGV referencial (18%):" : "IGV (18%):", formatPEN(order.igv))}
+            {totalRow("IGV referencial (18%):", formatPEN(order.igv))}
           </>
         ) : null}
         <View style={styles.grandTotalRow}>
@@ -146,12 +129,10 @@ export function invoiceBottom(context: InvoiceContext, qrDataUrl?: string): Reac
   );
 }
 
-export function invoiceFooter({ isInternal }: InvoiceContext): React.JSX.Element {
+export function invoiceFooter(): React.JSX.Element {
   return (
     <Text style={styles.footer}>
-      {isInternal
-        ? "AlpaRed · Resumen informativo; tratamiento tributario sujeto a validación."
-        : "AlpaRed · Comercializadora de ovinos y camélidos de los Andes. Flete incluido a todo el Perú."}
+      AlpaRed · Resumen informativo; tratamiento tributario sujeto a validación.
     </Text>
   );
 }

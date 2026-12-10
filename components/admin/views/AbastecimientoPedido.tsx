@@ -35,7 +35,6 @@ export function AbastecimientoPedido({ orderId }: { orderId: string }) {
 
   if (isLoading) return <AdminCard title="Abastecimiento"><p>Cargando…</p></AdminCard>;
   if (isError || !data) return <AdminCard title="Abastecimiento"><p role="alert">No se pudo cargar el abastecimiento. <button className="underline" onClick={() => void refetch()}>Reintentar</button></p></AdminCard>;
-  if (data.sourcingStatus === null) return null;
 
   const onChanged = async () => {
     await Promise.all([

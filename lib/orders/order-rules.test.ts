@@ -20,7 +20,6 @@ const sourcingOrder: OrderSnapshot = {
   depositCents: 2_850_000,
   balanceStatus: "pendiente",
 };
-const legacyOrder: OrderSnapshot = { ...sourcingOrder, sourcingStatus: null };
 
 const deliveredOrder: OrderSnapshot = { ...sourcingOrder, status: "entregado", paymentStatus: "confirmado", balanceStatus: "confirmado" };
 
@@ -36,21 +35,15 @@ describe("planStatusChange", () => {
   it("exige las compras al productor antes de enviar un pedido bajo pedido", () => {
     const plan = planStatusChange({ ...sourcingOrder, status: "preparando", paymentStatus: "confirmado" }, "en-camino");
     expect(plan.requireSupplierPurchases).toBe(true);
-    expect(plan.inventory).toBe("none");
   });
 
   it("cancela una solicitud sin pagar y no la deja reabrir", () => {
-    expect(planStatusChange(sourcingOrder, "cancelado").inventory).toBe("none");
+    expect(planStatusChange(sourcingOrder, "cancelado")).toEqual({ requireSupplierPurchases: false });
     expect(() => planStatusChange({ ...sourcingOrder, status: "cancelado" }, "pendiente")).toThrow("no se puede reabrir");
   });
 
   it("no cancela pedidos bajo pedido ya pagados", () => {
     expect(() => planStatusChange({ ...sourcingOrder, paymentStatus: "confirmado" }, "cancelado")).toThrow("reembolso");
-  });
-
-  it("mueve inventario propio solo en pedidos legados", () => {
-    expect(planStatusChange({ ...legacyOrder, paymentStatus: "confirmado" }, "preparando").inventory).toBe("commit");
-    expect(planStatusChange(legacyOrder, "cancelado")).toMatchObject({ inventory: "release" });
   });
 
   it("no entrega un pedido con pago en dos partes sin cobrar el saldo", () => {
@@ -64,7 +57,6 @@ describe("planStatusChange", () => {
     for (const next of ["confirmado", "preparando", "en-camino", "pendiente", "cancelado"] as const) {
       expect(() => planStatusChange(deliveredOrder, next)).toThrow("entregado no se puede");
     }
-    expect(() => planStatusChange({ ...deliveredOrder, sourcingStatus: null }, "cancelado")).toThrow("entregado no se puede");
   });
 });
 
@@ -80,23 +72,16 @@ describe("planPaymentChange", () => {
       .toThrow("pasarela");
   });
 
-  it("confirma el adelanto y pasa el pedido a confirmado sin tocar inventario ni emitir comprobante", () => {
+  it("confirma el adelanto y pasa el pedido a confirmado", () => {
     expect(planPaymentChange(sourcingOrder, { status: "confirmado", reference: "OP-1" })).toEqual({
       changes: true,
       nextStatus: "confirmado",
-      inventory: "none",
-      releaseReason: "",
-      issueFiscalDocument: false,
     });
-  });
-
-  it("en pedidos legados descuenta stock y emite comprobante", () => {
-    expect(planPaymentChange(legacyOrder, { status: "confirmado" })).toMatchObject({ inventory: "commit", issueFiscalDocument: true });
   });
 
   it("un pago rechazado cancela la solicitud", () => {
     expect(planPaymentChange(sourcingOrder, { status: "rechazado", rejectReason: "Monto incorrecto" }))
-      .toMatchObject({ nextStatus: "cancelado", inventory: "none" });
+      .toEqual({ changes: true, nextStatus: "cancelado" });
   });
 
   it("solo reembolsa pagos confirmados", () => {
@@ -118,9 +103,9 @@ describe("planPaymentChange", () => {
     expect(() => planPaymentChange({ ...deliveredOrder, status: "preparando" }, { status: "pendiente" })).toThrow("Regresa el pedido");
   });
 
-  it("reembolsar un pedido entregado no devuelve unidades al inventario", () => {
-    expect(planPaymentChange({ ...deliveredOrder, sourcingStatus: null }, { status: "reembolso", refundReason: "Producto dañado" }))
-      .toMatchObject({ inventory: "none", nextStatus: "entregado" });
+  it("reembolsar un pedido entregado conserva su estado", () => {
+    expect(planPaymentChange(deliveredOrder, { status: "reembolso", refundReason: "Producto dañado" }))
+      .toEqual({ changes: true, nextStatus: "entregado" });
   });
 
   it("no sobrescribe la referencia de un pago confirmado", () => {

@@ -11,18 +11,18 @@ export interface BalanceOrderState {
   status: string;
   paymentStatus: string;
   shipmentStatus: string;
-  sourcingStatus: "pendiente" | "confirmado" | null;
+  sourcingStatus: "pendiente" | "confirmado";
   /** null en pedidos antiguos pagados al 100 %. */
   depositCents: number | null;
   balanceStatus: BalanceStatus;
 }
 
-export function usesTwoPartPayment(order: Pick<BalanceOrderState, "sourcingStatus" | "depositCents">): boolean {
-  return order.sourcingStatus !== null && order.depositCents !== null;
+export function usesTwoPartPayment(order: Pick<BalanceOrderState, "depositCents">): boolean {
+  return order.depositCents !== null;
 }
 
 /** true si el pedido ya no debe saldo al cliente (o no usa pago en dos partes). */
-export function isBalanceSettled(order: Pick<BalanceOrderState, "sourcingStatus" | "depositCents" | "balanceStatus">): boolean {
+export function isBalanceSettled(order: Pick<BalanceOrderState, "depositCents" | "balanceStatus">): boolean {
   return !usesTwoPartPayment(order) || order.balanceStatus === "confirmado";
 }
 

@@ -9,12 +9,11 @@ import { auditLog } from "@/lib/db/schema/audit";
 import { adminModulePermissions } from "@/lib/db/schema/admin-permissions";
 import { categories, productReviews, productVariants, products } from "@/lib/db/schema/catalog";
 import { orderItems, orders } from "@/lib/db/schema/orders";
-import { inventoryMovements, inventorySettings } from "@/lib/db/schema/inventory";
 import { adminNotificationReads, userAddresses, userFavorites, userNotifications, userPrefs } from "@/lib/db/schema/account";
 import { siteBanners, siteConfig, siteFaqs } from "@/lib/db/schema/site";
 import { contactMessages, newsletterCampaigns, newsletterSubscriptions } from "@/lib/db/schema/leads";
-import { cartItems, carts, coupons, fiscalSeries, newsletterDeliveries } from "@/lib/db/schema/commerce";
-import { supplierProducts, suppliers } from "@/lib/db/schema/suppliers";
+import { cartItems, carts, newsletterDeliveries } from "@/lib/db/schema/commerce";
+import { suppliers } from "@/lib/db/schema/suppliers";
 import { rateLimitBuckets } from "@/lib/db/schema/rate-limit";
 
 // En Vercel (Fluid Compute) cada instancia mantiene su propio pool: pocas
@@ -41,8 +40,6 @@ export const db = drizzle(client, {
     products,
     orders,
     orderItems,
-    inventoryMovements,
-    inventorySettings,
     userAddresses,
     userFavorites,
     userNotifications,
@@ -55,12 +52,9 @@ export const db = drizzle(client, {
     newsletterSubscriptions,
     newsletterCampaigns,
     newsletterDeliveries,
-    coupons,
     carts,
     cartItems,
-    fiscalSeries,
     suppliers,
-    supplierProducts,
     rateLimitBuckets,
   },
 });

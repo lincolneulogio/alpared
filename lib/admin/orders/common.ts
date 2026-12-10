@@ -4,7 +4,6 @@ import { ulid } from "ulid";
 import { userNotifications, userPrefs } from "@/lib/db/schema/account";
 import { auditLog } from "@/lib/db/schema/audit";
 import { orderItems } from "@/lib/db/schema/orders";
-import { InsufficientStockError } from "@/lib/orders/inventory";
 import { OrderOperationError } from "@/lib/orders/order-rules";
 import { SourcingRuleError } from "@/lib/orders/sourcing-rules";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
@@ -24,9 +23,6 @@ export async function recordOrderAudit(tx: DbTransaction, actor: OrderActor, act
 export function orderErrorResponse(error: unknown): Response | null {
   if (error instanceof OrderOperationError || error instanceof SourcingRuleError) {
     return Response.json({ error: error.message }, { status: error.statusCode });
-  }
-  if (error instanceof InsufficientStockError) {
-    return Response.json({ error: error.message }, { status: 409 });
   }
   return null;
 }

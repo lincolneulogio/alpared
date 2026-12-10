@@ -34,7 +34,7 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
   const [logistics, setLogistics] = useState(order.logisticsCost == null ? "" : order.logisticsCost.toFixed(2));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const twoPart = order.deposit != null && Boolean(order.sourcingStatus);
+  const twoPart = order.deposit != null;
   const deposit = order.deposit ?? order.total;
   const balance = twoPart ? Math.round((order.total - deposit) * 100) / 100 : 0;
   const inDelivery = order.status === "en-camino" || order.status === "entregado"

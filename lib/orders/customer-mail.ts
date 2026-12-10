@@ -14,7 +14,6 @@ interface OrderMail {
   shipmentCarrier?: string | null;
   shipmentTracking?: string | null;
   accessPath?: string;
-  isSourcingOrder?: boolean;
   /** Adelanto del 50 %; null o ausente en pedidos antiguos pagados al 100 %. */
   depositCents?: number | null;
 }
@@ -82,11 +81,9 @@ export async function sendPaymentResultEmail(order: OrderMail) {
       : `Pago no confirmado ${order.number}`,
     accepted ? "Pago confirmado" : "Pago no confirmado",
     accepted
-      ? order.isSourcingOrder
-        ? order.depositCents == null
-          ? `Confirmamos el pago de ${order.number}. Puedes consultar su estado desde tu cuenta.`
-          : `Confirmamos el adelanto de ${order.number}. Coordinamos la compra al productor, la documentación sanitaria y el transporte.${depositText(order)}`
-        : `Confirmamos el pago de ${order.number}. Ya puedes ver el comprobante en el detalle del pedido.`
+      ? order.depositCents == null
+        ? `Confirmamos el pago de ${order.number}. Puedes consultar su estado desde tu cuenta.`
+        : `Confirmamos el adelanto de ${order.number}. Coordinamos la compra al productor, la documentación sanitaria y el transporte.${depositText(order)}`
       : `No pudimos confirmar el pago de ${order.number}. Si ya pagaste, responde este correo con tu constancia.`,
   );
 }

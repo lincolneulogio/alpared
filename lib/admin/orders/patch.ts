@@ -11,18 +11,14 @@ import { applyPaymentChange } from "@/lib/admin/orders/payment";
 import type { OrderPatchInput } from "@/lib/admin/orders/schemas";
 import { applyShipmentChange } from "@/lib/admin/orders/shipment";
 import { sendBalanceReceivedEmail, sendPaymentResultEmail, sendShipmentEmail } from "@/lib/orders/customer-mail";
-import type { LowStockChange, StockShortage } from "@/lib/orders/inventory";
-import { notifyLowStock, notifyStockShortages } from "@/lib/orders/stock-alerts";
 
 interface PatchEffects {
   paymentStatusChanged: boolean;
-  lowStock: LowStockChange[];
-  shortages: StockShortage[];
 }
 
 /** Aplica notas internas, flete, adelanto, saldo o envío; devuelve `null` si el pedido no existe. */
 export async function patchOrder(input: OrderPatchInput, actor: OrderActor) {
-  const effects: PatchEffects = { paymentStatusChanged: false, lowStock: [], shortages: [] };
+  const effects: PatchEffects = { paymentStatusChanged: false };
   const result = await db.transaction(async (tx) => {
     if ("internalNotes" in input) {
       const [order] = await tx
@@ -43,8 +39,6 @@ export async function patchOrder(input: OrderPatchInput, actor: OrderActor) {
     if ("payment" in input) {
       const paymentChange = await applyPaymentChange(tx, current, input.id, input.payment, actor);
       effects.paymentStatusChanged = paymentChange.paymentStatusChanged;
-      effects.lowStock = paymentChange.lowStock;
-      effects.shortages = paymentChange.shortages;
       change = paymentChange;
     } else if ("balance" in input) {
       change = await applyBalancePayment(tx, current, input.id, input.balance, actor);
@@ -64,9 +58,7 @@ export async function patchOrder(input: OrderPatchInput, actor: OrderActor) {
 
 /** Correos y alertas posteriores al commit de un PATCH de pedido. */
 export async function dispatchPatchEffects(input: OrderPatchInput, effects: PatchEffects): Promise<void> {
-  await notifyLowStock(effects.lowStock);
   const [mailed] = await db.select().from(orders).where(eq(orders.id, input.id)).limit(1);
-  if (mailed) await notifyStockShortages(mailed.number, effects.shortages);
 
   if ("payment" in input) {
     const { payment } = input;
@@ -77,7 +69,6 @@ export async function dispatchPatchEffects(input: OrderPatchInput, effects: Patc
         buyerEmail: mailed.buyerEmail,
         totalCents: mailed.totalCents,
         paymentStatus: mailed.paymentStatus,
-        isSourcingOrder: mailed.sourcingStatus !== null,
         depositCents: mailed.depositCents,
         accessPath: `/mi-cuenta/pedidos/${mailed.id}`,
       });
