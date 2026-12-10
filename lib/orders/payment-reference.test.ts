@@ -4,6 +4,8 @@ const state = vi.hoisted(() => ({ order: {} as Record<string, unknown>, updates:
 vi.mock("@/app/api/account/auth", () => ({
   requireCustomerSession: async () => ({ session: { user: { id: "customer" } }, error: null }),
 }));
+vi.mock("uploadthing/server", () => ({ UTApi: class { deleteFiles = vi.fn(); } }));
+vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@/lib/db", () => ({
   db: {
     transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
