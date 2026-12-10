@@ -19,9 +19,8 @@ const categoryInput = z.object({
   isActive: z.boolean().default(true),
 });
 
-const ACCESS = { module: "categories" } as const;
 // El listado también lo usa el formulario de artículos del catálogo.
-const READ_ACCESS = { module: ["categories", "products"] } as const;
+const READ_ACCESS = { permission: ["catalog.categories.view", "catalog.categories.create", "catalog.categories.update", "catalog.categories.delete", "catalog.products.view", "catalog.products.create", "catalog.products.update"] } as const;
 
 function makeSlug(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -38,7 +37,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.categories.create" });
   if (authError) return authError;
   const parsed = categoryInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -58,7 +57,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.categories.update" });
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id : "";
@@ -87,7 +86,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.categories.delete" });
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id) return NextResponse.json({ error: "Falta el identificador" }, { status: 400 });

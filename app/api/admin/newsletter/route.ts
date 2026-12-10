@@ -8,17 +8,15 @@ import { invalidInput } from "@/lib/validations/errors";
 
 const subscriptionInput = z.object({ id: z.string().trim().min(1), active: z.boolean() }).strict();
 
-const ACCESS = { module: "leads" } as const;
-
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: ["newsletter.view", "newsletter.update"] });
   if (error) return error;
   const subscribers = await db.select().from(newsletterSubscriptions).orderBy(desc(newsletterSubscriptions.createdAt));
   return Response.json({ subscribers }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "newsletter.update" });
   if (error) return error;
   const parsed = subscriptionInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);

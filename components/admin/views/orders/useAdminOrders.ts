@@ -49,10 +49,10 @@ export function useAdminOrder(id: string) {
   return { order: query.data, isLoading: query.isLoading, isError: query.isError };
 }
 
-export function useAdminOrderSummary(enabled = true) {
+export function useAdminOrderSummary(enabled = true, scope: "orders" | "shipping" = "orders") {
   const query = useQuery({
-    queryKey: [...ADMIN_ORDERS_KEY, "summary"],
-    queryFn: () => api.get("admin/orders/summary").json<AdminOrderSummaryData>(),
+    queryKey: [...ADMIN_ORDERS_KEY, "summary", scope],
+    queryFn: () => api.get("admin/orders/summary", { searchParams: { scope } }).json<AdminOrderSummaryData>(),
     enabled,
     staleTime: 30_000,
   });

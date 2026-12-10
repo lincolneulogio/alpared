@@ -10,7 +10,7 @@ const utapi = new UTApi({ defaultKeyType: "customId" });
 
 /** Abre la captura de pago del cliente con un enlace firmado de corta duración. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await getSiteStaffSession({ module: "orders" });
+  const { error } = await getSiteStaffSession({ permission: "payments.receipts" });
   if (error) return error;
   const { id } = await params;
   const [order] = await db.select({ key: orders.paymentReceiptKey }).from(orders).where(eq(orders.id, id)).limit(1);

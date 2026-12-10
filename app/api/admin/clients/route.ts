@@ -13,10 +13,10 @@ const statusInput = z.object({
   isActive: z.boolean(),
 }).strict();
 
-const ACCESS = { module: "clients" } as const;
+const READ_ACCESS = { permission: ["clients.view", "clients.update"] } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(READ_ACCESS);
   if (error) return error;
 
   const customers = await db
@@ -133,7 +133,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "clients.update" });
   if (error) return error;
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));

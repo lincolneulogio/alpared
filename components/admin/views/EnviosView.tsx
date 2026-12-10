@@ -39,6 +39,7 @@ export function EnviosView() {
   const [pageIndex, setPageIndex] = useQueryState("page", parseAsInteger.withDefault(0));
   const search = useDebouncedValue(query);
   const { orders, total } = useAdminOrderPage({
+    scope: "shipping",
     q: search.trim() || undefined,
     excludeCancelled: true,
     shipmentStatus: status === "todos" ? undefined : status,
@@ -46,7 +47,7 @@ export function EnviosView() {
     page: pageIndex + 1,
     pageSize: PAGE_SIZE,
   });
-  const { summary } = useAdminOrderSummary();
+  const { summary } = useAdminOrderSummary(true, "shipping");
   const counts = summary?.byShipment ?? NO_COUNTS;
 
   const zonesState = useShippingZones();

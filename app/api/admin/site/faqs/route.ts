@@ -14,17 +14,18 @@ const faqInput = z.object({
   active: z.boolean().default(true),
 }).strict();
 
-const ACCESS = { module: "site" } as const;
+const READ_ACCESS = { permission: ["site.faq.view", "site.faq.update"] } as const;
+const WRITE_ACCESS = { permission: "site.faq.update" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(READ_ACCESS);
   if (error) return error;
   const rows = await db.select().from(siteFaqs).orderBy(asc(siteFaqs.sortOrder), asc(siteFaqs.id));
   return Response.json(rows.map(({ id, question, answer, active }) => ({ id, question, answer, active })), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const parsed = faqInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";
@@ -60,7 +61,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff(WRITE_ACCESS);
   if (error) return error;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id.trim()) return Response.json({ error: "Falta el identificador" }, { status: 400 });

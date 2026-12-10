@@ -24,7 +24,7 @@ const certificateInput = z.object({
 type RouteContext = { params: Promise<{ id: string }> };
 
 async function staffSession() {
-  const { session, error } = await getSiteStaffSession({ module: "products" });
+  const { session, error } = await getSiteStaffSession({ permission: "catalog.products.update" });
   if (error) return { session: null, error };
   if (!session) return { session: null, error: Response.json({ error: "No autorizado" }, { status: 401 }) };
   return { session, error: null };

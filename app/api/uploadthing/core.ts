@@ -4,7 +4,7 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTFiles } from "uploadthing/server";
 import { z } from "zod";
 
-import { getSiteStaffSession } from "@/lib/admin/server-auth";
+import { getSiteStaffSession, type SiteStaffRequirement } from "@/lib/admin/server-auth";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { supplierReceiptFolder } from "@/lib/orders/supplier-receipts";
@@ -47,11 +47,11 @@ const profileImage = upload({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
   })
   .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId }));
 
-function imageRoute(folder: string, maxFileCount = 1) {
+function imageRoute(folder: string, access: SiteStaffRequirement, maxFileCount = 1) {
   return upload({ image: { maxFileSize: "4MB", maxFileCount } })
     .input(imageInput)
     .middleware(async ({ req, input, files }) => {
-      const { session } = await getSiteStaffSession(false, req.headers);
+      const { session } = await getSiteStaffSession(access, req.headers);
       if (!session) throw new UploadThingError("No autorizado para subir imágenes.");
       if (!env.UPLOADTHING_TOKEN) {
         throw new UploadThingError("El servicio de imágenes no está configurado.");
@@ -96,7 +96,7 @@ const supplierPaymentReceipt = upload({
 })
   .input(receiptInput)
   .middleware(async ({ req, input, files }) => {
-    const { session } = await getSiteStaffSession({ module: "orders" }, req.headers);
+    const { session } = await getSiteStaffSession({ permission: "orders.sourcing" }, req.headers);
     if (!session) throw new UploadThingError("No autorizado para subir comprobantes.");
     if (!env.UPLOADTHING_TOKEN) {
       throw new UploadThingError("El servicio de archivos no está configurado.");
@@ -136,7 +136,7 @@ const productCertificate = upload({
 })
   .input(certificateInput)
   .middleware(async ({ req, input, files }) => {
-    const { session } = await getSiteStaffSession({ module: "products" }, req.headers);
+    const { session } = await getSiteStaffSession({ permission: "catalog.products.update" }, req.headers);
     if (!session) throw new UploadThingError("No autorizado para subir certificados.");
     if (!env.UPLOADTHING_TOKEN) throw new UploadThingError("El servicio de archivos no está configurado.");
     if (files.length !== 1) throw new UploadThingError("Sube un certificado a la vez.");
@@ -199,10 +199,10 @@ const customerPaymentReceipt = upload({
 
 export const uploadRouter = {
   profileImage,
-  productImage: imageRoute("products", 8),
-  bannerImage: imageRoute("banners"),
-  categoryImage: imageRoute("categories"),
-  siteImage: imageRoute("site-assets"),
+  productImage: imageRoute("products", { permission: ["catalog.products.create", "catalog.products.update"] }, 8),
+  bannerImage: imageRoute("banners", { permission: "site.banners.update" }),
+  categoryImage: imageRoute("categories", { permission: ["catalog.categories.create", "catalog.categories.update"] }),
+  siteImage: imageRoute("site-assets", { permission: "site.content.update" }),
   supplierPaymentReceipt,
   productCertificate,
   customerPaymentReceipt,

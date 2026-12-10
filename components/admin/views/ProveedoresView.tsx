@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { GhostButton, PrimaryButton, useAdminModuleAccess } from "@/components/admin";
+import { GhostButton, PrimaryButton, useAdminPermission } from "@/components/admin";
 import { SupplierFormCard } from "@/components/admin/views/catalog/suppliers/SupplierFormCard";
 import { SupplierList } from "@/components/admin/views/catalog/suppliers/SupplierList";
 import { SupplierProductsCard } from "@/components/admin/views/catalog/suppliers/SupplierProductsCard";
@@ -30,8 +30,12 @@ export function ProveedoresView() {
   const [savingSupplier, setSavingSupplier] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
   // Los artículos viven en el catálogo: sin ese módulo solo se gestionan los proveedores.
-  const canProducts = useAdminModuleAccess("products");
-  const canStatement = useAdminModuleAccess("suppliers");
+  const canProducts = useAdminPermission(["catalog.products.view", "catalog.products.create", "catalog.products.update"]);
+  const canSupplierView = useAdminPermission("suppliers.view");
+  const canSupplierCreate = useAdminPermission("suppliers.create");
+  const canSupplierUpdate = useAdminPermission("suppliers.update");
+  const canSupplierDelete = useAdminPermission("suppliers.delete");
+  const canStatement = canSupplierView;
   const catalog = useSupplierCatalog(canProducts);
   const { products, setProducts, categories, load: loadProducts } = catalog;
 
@@ -112,7 +116,7 @@ export function ProveedoresView() {
 
   return (
     <div className="space-y-5">
-      <SupplierFormCard
+      {(editingSupplier ? canSupplierUpdate : canSupplierCreate) ? <SupplierFormCard
         form={supplierForm}
         editing={editingSupplier !== null}
         saving={savingSupplier}
@@ -122,7 +126,7 @@ export function ProveedoresView() {
           setEditingSupplier(null);
           setSupplierForm(emptySupplierForm);
         }}
-      />
+      /> : null}
 
       <SupplierList
         suppliers={suppliers}
@@ -158,9 +162,9 @@ export function ProveedoresView() {
         />
       )}
 
-      {selectedSupplier && (
+      {selectedSupplier && (canSupplierUpdate || canSupplierDelete) && (
         <div className="flex gap-2">
-          <PrimaryButton
+          {canSupplierUpdate ? <PrimaryButton
             onClick={() => {
               setEditingSupplier(selectedSupplier.id);
               setSupplierForm(formFromSupplier(selectedSupplier));
@@ -168,10 +172,10 @@ export function ProveedoresView() {
             className="px-4 py-2 text-[12px]"
           >
             Editar proveedor
-          </PrimaryButton>
-          <GhostButton onClick={() => void deleteSupplier(selectedSupplier.id, selectedSupplier.name)} className="px-4 py-2 text-[12px]">
+          </PrimaryButton> : null}
+          {canSupplierDelete ? <GhostButton onClick={() => void deleteSupplier(selectedSupplier.id, selectedSupplier.name)} className="px-4 py-2 text-[12px]">
             Eliminar proveedor
-          </GhostButton>
+          </GhostButton> : null}
         </div>
       )}
     </div>

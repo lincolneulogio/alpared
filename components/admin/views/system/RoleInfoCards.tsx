@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const ROLE_INFO = [
   { role: "SUPERADMIN", name: "Superadministrador", desc: "Control total de la plataforma y del negocio.", color: "bg-primary" },
-  { role: "ADMIN", name: "Administrador", desc: "Acceso operativo configurable por módulo.", color: "bg-accent" },
+  { role: "ADMIN", name: "Administrador", desc: "Acceso configurable por área, lectura y acción.", color: "bg-accent" },
   { role: "CUSTOMER", name: "Cliente", desc: "Explora el catálogo, compra y administra sus pedidos; sin acceso al panel.", color: "bg-[#2c7a4b]" },
 ];
 

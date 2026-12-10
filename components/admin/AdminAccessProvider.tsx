@@ -7,13 +7,15 @@ import {
   hasModuleAccess,
   type AdminAccess,
   type AdminPermissionModule,
+  type AdminPermissionKey,
+  type AdminPermissionMap,
   type AdminRole,
-  type ModulePermissionMap,
 } from "@/lib/admin-permissions";
+import { DEFAULT_STAFF_PERMISSION_ACCESS as DEFAULT_PERMISSION_SNAPSHOT } from "@/lib/admin-permissions";
 
 export interface AdminAccessSnapshot {
   role: AdminRole;
-  permissions: ModulePermissionMap;
+  permissions: AdminPermissionMap;
 }
 
 interface AdminAccessValue extends AdminAccessSnapshot {
@@ -23,18 +25,20 @@ interface AdminAccessValue extends AdminAccessSnapshot {
 const AdminAccessContext = createContext<AdminAccessValue | null>(null);
 const REFRESH_INTERVAL_MS = 30_000;
 
-function parsePermissionMap(value: unknown): ModulePermissionMap {
+function parsePermissionMap(value: unknown): AdminPermissionMap {
   if (!Array.isArray(value)) throw new Error("Permisos inválidos");
   const permissions: Record<string, boolean> = {};
   for (const entry of value) {
-    if (typeof entry !== "object" || entry === null || !("module" in entry) || !("enabled" in entry)) continue;
-    if (typeof entry.module === "string" && typeof entry.enabled === "boolean") permissions[entry.module] = entry.enabled;
+    if (typeof entry !== "object" || entry === null || !("permission" in entry) || !("enabled" in entry)) continue;
+    if (typeof entry.permission === "string" && typeof entry.enabled === "boolean") permissions[entry.permission] = entry.enabled;
   }
-  return permissions;
+  const expected = Object.keys(DEFAULT_PERMISSION_SNAPSHOT);
+  if (expected.some((permission) => typeof permissions[permission] !== "boolean")) throw new Error("Faltan permisos en la respuesta");
+  return permissions as AdminPermissionMap;
 }
 
 /** Mantiene vigentes los permisos de ADMIN (SUPERADMIN puede cambiarlos en cualquier momento). */
-function useLivePermissions(initial: AdminAccessSnapshot): ModulePermissionMap {
+function useLivePermissions(initial: AdminAccessSnapshot): AdminPermissionMap {
   const [permissions, setPermissions] = useState(initial.permissions);
 
   useEffect(() => {
@@ -88,4 +92,10 @@ export function useAdminAccess(): AdminAccessValue {
 export function useAdminModuleAccess(module: AdminPermissionModule | readonly AdminPermissionModule[]): boolean {
   const { role, permissions } = useAdminAccess();
   return hasModuleAccess(role, permissions, module);
+}
+
+export function useAdminPermission(permission: AdminPermissionKey | readonly AdminPermissionKey[]): boolean {
+  const { role, permissions } = useAdminAccess();
+  const required = typeof permission === "string" ? [permission] : permission;
+  return role === "SUPERADMIN" || (role === "ADMIN" && required.some((key) => permissions[key] === true));
 }

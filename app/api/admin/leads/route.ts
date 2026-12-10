@@ -11,10 +11,9 @@ const statusInput = z.object({
   status: z.enum(["pending", "in_progress", "resolved"]),
 }).strict();
 
-const ACCESS = { module: "leads" } as const;
 
 export async function GET() {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: ["leads.view", "leads.update"] });
   if (error) return error;
 
   const messages = await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
@@ -22,7 +21,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const error = await requireSiteStaff(ACCESS);
+  const error = await requireSiteStaff({ permission: "leads.update" });
   if (error) return error;
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));

@@ -17,6 +17,7 @@ const stageList = z.string()
   .pipe(z.array(z.enum(STAGE_IDS)).max(STAGE_IDS.length));
 
 export const adminOrderListQuery = z.object({
+  scope: z.enum(["orders", "payments", "shipping"]).default("orders"),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(ORDER_PAGE_SIZE_MAX).default(20),
   q: z.string().trim().max(120).optional(),
@@ -33,7 +34,9 @@ export const adminOrderListQuery = z.object({
   dir: z.enum(["asc", "desc"]).default("desc"),
 }).strict();
 
-export type AdminOrderListQuery = z.infer<typeof adminOrderListQuery>;
+export type AdminOrderListQuery = Omit<z.infer<typeof adminOrderListQuery>, "scope"> & {
+  scope?: "orders" | "payments" | "shipping";
+};
 /** Lo que la UI envía: todo opcional, como en la URL. */
 export type AdminOrderListParams = Partial<Omit<z.input<typeof adminOrderListQuery>, "stages" | "excludeCancelled">> & {
   stages?: readonly PipelineStage[];

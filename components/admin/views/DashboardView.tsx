@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminCard, useAdminModuleAccess } from "@/components/admin";
+import { AdminCard, useAdminPermission } from "@/components/admin";
 import { useAdminAudit } from "@/components/admin/useAdminAudit";
 import { OrdersTable } from "@/components/cuenta";
 import { useSession } from "@/components/cuenta/SessionContext";
@@ -17,17 +17,18 @@ import { useYearlyReport } from "./dashboard/useYearlyReport";
 import { useAdminOrderSummary } from "./orders/useAdminOrders";
 
 export function DashboardView() {
-  const canOrders = useAdminModuleAccess("orders");
-  const canFinance = useAdminModuleAccess("finance");
-  const canClients = useAdminModuleAccess("clients");
-  const canProducts = useAdminModuleAccess("products");
+  const canOrders = useAdminPermission("orders.view");
+  const canAnalytics = useAdminPermission("analytics.view");
+  const canFinance = useAdminPermission("finance.view");
+  const canClients = useAdminPermission("clients.view");
+  const canProducts = useAdminPermission("catalog.products.view");
   const { summary, isLoading: ordersLoading } = useAdminOrderSummary(canOrders);
   const recent = summary?.recent ?? [];
   const { role } = useSession();
   const isSuper = role === "SUPERADMIN";
   const { audit } = useAdminAudit(isSuper);
   const clients = useClientCount(canClients);
-  const yearly = useYearlyReport(canOrders);
+  const yearly = useYearlyReport(canAnalytics);
   const finance = useMonthlyFinance(canFinance);
 
   const byStatus = summary?.byStatus;
@@ -49,7 +50,7 @@ export function DashboardView() {
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        {canOrders ? <SalesByMonthCard yearly={yearly} confirmed={confirmed} shipped={shipped} delivered={delivered} /> : null}
+        {canAnalytics ? <SalesByMonthCard yearly={yearly} confirmed={confirmed} shipped={shipped} delivered={delivered} /> : null}
         <QuickAccessCard canOrders={canOrders} canFinance={canFinance} canProducts={canProducts} yearly={yearly} />
       </div>
 
@@ -60,7 +61,7 @@ export function DashboardView() {
 
         <div className="min-w-0 space-y-5">
           {canOrders ? <OperationsCard counts={summary?.byStage} loading={ordersLoading} /> : null}
-          {isSuper ? <StaffActivityCard audit={audit} /> : canOrders ? <CategoryShareCard yearly={yearly} /> : null}
+          {isSuper ? <StaffActivityCard audit={audit} /> : canAnalytics ? <CategoryShareCard yearly={yearly} /> : null}
           {canOrders && recent[0] ? <LastOrderCard order={recent[0]} /> : null}
         </div>
       </div>

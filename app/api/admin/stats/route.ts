@@ -9,7 +9,7 @@ import { orderItems, orders } from "@/lib/db/schema/orders";
 const periodSchema = z.enum(["Día", "Semana", "Mes", "Año"]);
 
 export async function GET(request: Request) {
-  const authError = await requireSiteStaff({ module: "orders" });
+  const authError = await requireSiteStaff({ permission: "analytics.view" });
   if (authError) return authError;
 
   const url = new URL(request.url);

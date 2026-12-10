@@ -21,12 +21,12 @@ import { logger } from "@/lib/logger";
 import { onlyProvided } from "@/lib/validations/partial-update";
 import { invalidInput } from "@/lib/validations/errors";
 
-const ACCESS = { module: "products" } as const;
+const VIEW_ACCESS = { permission: ["catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.products.delete"] } as const;
 const CATEGORY_NOT_FOUND = { error: "La categoría seleccionada no existe" };
 const PRODUCT_NOT_FOUND = { error: "Artículo no encontrado" };
 
 export async function GET() {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff(VIEW_ACCESS);
   if (authError) return authError;
   try {
     return NextResponse.json(await listProductsWithRelations());
@@ -41,7 +41,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.products.create" });
   if (authError) return authError;
   const parsed = productInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.products.update" });
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id : "";
@@ -144,7 +144,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authError = await requireSiteStaff(ACCESS);
+  const authError = await requireSiteStaff({ permission: "catalog.products.delete" });
   if (authError) return authError;
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !body.id)

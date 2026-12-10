@@ -21,14 +21,14 @@ const supplierInput = z.object({
 
 // El catálogo lee el listado para asignar el proveedor de cada artículo.
 export async function GET() {
-  const { error } = await getSiteStaffSession({ module: ["suppliers", "products"] });
+  const { error } = await getSiteStaffSession({ permission: ["suppliers.view", "suppliers.create", "suppliers.update", "suppliers.delete", "catalog.products.view", "catalog.products.create", "catalog.products.update"] });
   if (error) return error;
   const rows = await db.select().from(suppliers).orderBy(asc(suppliers.name));
   return Response.json(rows, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "suppliers" });
+  const { session, error } = await getSiteStaffSession({ permission: "suppliers.create" });
   if (error) return error;
   const parsed = supplierInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return invalidInput(parsed.error);
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "suppliers" });
+  const { session, error } = await getSiteStaffSession({ permission: "suppliers.update" });
   if (error) return error;
   const parsed = supplierInput.extend({ id: z.string().trim().min(1).max(128) })
     .safeParse(await request.json().catch(() => null));
@@ -72,7 +72,7 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { session, error } = await getSiteStaffSession({ module: "suppliers" });
+  const { session, error } = await getSiteStaffSession({ permission: "suppliers.delete" });
   if (error) return error;
 
   const parsed = z.object({ id: z.string().trim().min(1).max(128) }).safeParse(await request.json().catch(() => null));

@@ -4,9 +4,10 @@ import { headers } from "next/headers";
 import {
   canAccess,
   isAdminRole,
-  withDefaultModuleAccess,
+  withDefaultPermissionAccess,
   type AdminAccess,
-  type AdminPermissionModule,
+  type AdminPermissionKey,
+  type AdminPermissionMap,
   type AdminRole,
 } from "@/lib/admin-permissions";
 import { auth } from "@/lib/auth";
@@ -20,28 +21,30 @@ export interface AdminViewer {
   session: StaffSession;
   role: AdminRole;
   /** Permisos efectivos: SUPERADMIN tiene todos los módulos habilitados. */
-  permissions: Record<AdminPermissionModule, boolean>;
+  permissions: Record<AdminPermissionKey, boolean>;
 }
 
 /**
  * Requisito de un endpoint:
  * - `false` (por defecto): cualquier ADMIN o SUPERADMIN activo.
  * - `true`: solo SUPERADMIN.
- * - `{ module }`: SUPERADMIN o ADMIN con alguno de los módulos habilitado.
+ * - `{ permission }`: SUPERADMIN o ADMIN con alguna capacidad habilitada.
  */
-export type SiteStaffRequirement = boolean | { module: AdminPermissionModule | readonly AdminPermissionModule[] };
+export type SiteStaffRequirement = boolean
+  | { permission: AdminPermissionKey | readonly AdminPermissionKey[] }
+  | { module: import("@/lib/admin-permissions").AdminPermissionModule | readonly import("@/lib/admin-permissions").AdminPermissionModule[] };
 
 type SiteStaffSessionResult =
   | { session: StaffSession; role: AdminRole; error: null }
   | { session: null; role: null; error: Response };
 
 /** Permisos configurados para ADMIN, completados con los valores por defecto. */
-export async function readStaffModuleAccess(): Promise<Record<AdminPermissionModule, boolean>> {
+export async function readStaffPermissionAccess(): Promise<Record<AdminPermissionKey, boolean>> {
   const rows = await db.select({
     module: adminModulePermissions.module,
     staffAccess: adminModulePermissions.staffAccess,
   }).from(adminModulePermissions);
-  return withDefaultModuleAccess(new Map(rows.map(({ module, staffAccess }) => [module, staffAccess])));
+  return withDefaultPermissionAccess(new Map(rows.map(({ module, staffAccess }) => [module, staffAccess])));
 }
 
 type ViewerResult =
@@ -61,9 +64,9 @@ async function resolveViewer(requestHeaders?: Headers): Promise<ViewerResult> {
   // El personal debe tener activa la verificación en dos pasos antes de operar el panel.
   if (!account.twoFactorEnabled) return { viewer: null, status: 403, error: TWO_FACTOR_REQUIRED_ERROR };
 
-  const staffAccess = await readStaffModuleAccess();
+  const staffAccess = await readStaffPermissionAccess();
   const permissions = account.role === "SUPERADMIN"
-    ? (Object.fromEntries(Object.keys(staffAccess).map((key) => [key, true])) as Record<AdminPermissionModule, boolean>)
+    ? (Object.fromEntries(Object.keys(staffAccess).map((key) => [key, true])) as Record<AdminPermissionKey, boolean>)
     : staffAccess;
   return { viewer: { session, role: account.role, permissions }, status: null, error: null };
 }
@@ -76,7 +79,7 @@ export async function getAdminViewer(): Promise<AdminViewer | null> {
 function requirementToAccess(requirement: SiteStaffRequirement): AdminAccess | null {
   if (requirement === true) return "superadmin";
   if (requirement === false) return null;
-  return { module: requirement.module };
+  return "permission" in requirement ? { permission: requirement.permission } : { module: requirement.module };
 }
 
 function deny(status: 401 | 403, error: string): SiteStaffSessionResult {

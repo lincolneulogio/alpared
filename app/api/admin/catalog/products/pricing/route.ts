@@ -5,7 +5,7 @@ import { totalFixedCostsCents } from "@/lib/finance/settings";
 import { getFinanceSettings } from "@/lib/finance/store";
 
 export async function GET() {
-  const authError = await requireSiteStaff({ module: "products" });
+  const authError = await requireSiteStaff({ permission: "finance.view" });
   if (authError) return authError;
 
   const settings = await getFinanceSettings();

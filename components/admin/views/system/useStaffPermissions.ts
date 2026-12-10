@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { DEFAULT_STAFF_MODULE_ACCESS, ADMIN_PERMISSION_MODULES, type AdminPermissionModule } from "@/lib/admin-permissions";
+import { DEFAULT_STAFF_PERMISSION_ACCESS, ADMIN_PERMISSION_CAPABILITIES, type AdminPermissionKey } from "@/lib/admin-permissions";
 import { adminGet, adminSend } from "@/lib/admin/client-request";
 import { parseStaffPermissions, type StaffPermissionMap } from "./staffPermissions";
 import { useSavedFlash } from "./useSavedFlash";
@@ -10,7 +10,8 @@ type PermissionsResponse = { staffPermissions: unknown };
 
 /** Carga y guarda la matriz de permisos de ADMIN (GET/PUT /api/admin/permissions). */
 export function useStaffPermissions() {
-  const [permissions, setPermissions] = useState<StaffPermissionMap>(DEFAULT_STAFF_MODULE_ACCESS);
+  const [permissions, setPermissions] = useState<StaffPermissionMap>(DEFAULT_STAFF_PERMISSION_ACCESS);
+  const [savedPermissions, setSavedPermissions] = useState<StaffPermissionMap>(DEFAULT_STAFF_PERMISSION_ACCESS);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const { saved, flash } = useSavedFlash();
@@ -23,6 +24,7 @@ export function useStaffPermissions() {
       .then((nextPermissions) => {
         if (!active) return;
         setPermissions(nextPermissions);
+        setSavedPermissions(nextPermissions);
         setLoadError("");
       })
       .catch((cause: unknown) => {
@@ -37,17 +39,21 @@ export function useStaffPermissions() {
     };
   }, []);
 
-  const toggle = (key: AdminPermissionModule) => setPermissions((current) => ({ ...current, [key]: !current[key] }));
+  const toggle = (key: AdminPermissionKey) => setPermissions((current) => ({ ...current, [key]: !current[key] }));
+  const restoreDefaults = () => setPermissions({ ...DEFAULT_STAFF_PERMISSION_ACCESS });
+  const isDirty = ADMIN_PERMISSION_CAPABILITIES.some(({ key }) => permissions[key] !== savedPermissions[key]);
 
   const save = async () => {
     const ok = await run(async () => {
       const result = await adminSend<PermissionsResponse>("/api/admin/permissions", "PUT", "No se pudieron guardar los permisos", {
-        permissions: ADMIN_PERMISSION_MODULES.map(({ key }) => ({ module: key, enabled: permissions[key] })),
+        permissions: ADMIN_PERMISSION_CAPABILITIES.map(({ key }) => ({ permission: key, enabled: permissions[key] })),
       });
-      setPermissions(parseStaffPermissions(result.staffPermissions));
+      const nextPermissions = parseStaffPermissions(result.staffPermissions);
+      setPermissions(nextPermissions);
+      setSavedPermissions(nextPermissions);
     }, "Permisos guardados y aplicados", "No se pudieron guardar los permisos");
     if (ok) flash();
   };
 
-  return { permissions, isLoading, isSaving, saved, loadError, toggle, save };
+  return { permissions, isLoading, isSaving, saved, loadError, toggle, save, restoreDefaults, isDirty };
 }
