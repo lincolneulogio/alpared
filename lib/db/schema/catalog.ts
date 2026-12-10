@@ -1,6 +1,7 @@
 import {
   boolean,
   check,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -93,8 +94,12 @@ export const productCertificates = pgTable("product_certificates", {
   name: text("name").notNull(),
   type: text("type").notNull(),
   url: text("url").notNull(),
+  /** Clave (customId) del archivo en UploadThing, para borrarlo junto con el certificado. */
+  fileKey: text("file_key").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (table) => [
+  index("product_certificates_product_id_idx").on(table.productId),
+]);
 
 export const productReviews = pgTable("product_reviews", {
   id: text("id").primaryKey(),

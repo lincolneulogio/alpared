@@ -9,6 +9,8 @@ import { db } from "@/lib/db";
 import { orderItems } from "@/lib/db/schema/orders";
 import { env } from "@/lib/env";
 import { supplierReceiptFolder } from "@/lib/orders/supplier-receipts";
+import { certificateFolder } from "@/lib/catalog/certificates";
+import { products } from "@/lib/db/schema/catalog";
 
 const upload = createUploadthing();
 const imageInput = z.object({
@@ -100,12 +102,45 @@ const supplierPaymentReceipt = upload({
   })
   .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
 
+const certificateInput = z.object({ productId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/) });
+
+/** Certificados públicos del artículo: PDF o imagen, guardados en la carpeta del producto. */
+const productCertificate = upload({
+  pdf: { maxFileSize: "8MB", maxFileCount: 1 },
+  image: { maxFileSize: "8MB", maxFileCount: 1 },
+})
+  .input(certificateInput)
+  .middleware(async ({ req, input, files }) => {
+    const { session } = await getSiteStaffSession({ module: "products" }, req.headers);
+    if (!session) throw new UploadThingError("No autorizado para subir certificados.");
+    if (!env.UPLOADTHING_TOKEN) throw new UploadThingError("El servicio de archivos no está configurado.");
+    if (files.length !== 1) throw new UploadThingError("Sube un certificado a la vez.");
+    const file = files[0];
+    const lowerName = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" && lowerName.endsWith(".pdf");
+    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+    if (!isPdf && !isImage) throw new UploadThingError("El certificado debe ser un PDF o una imagen JPG, PNG o WebP.");
+
+    const [product] = await db.select({ id: products.id }).from(products).where(eq(products.id, input.productId)).limit(1);
+    if (!product) throw new UploadThingError("El artículo no existe.");
+
+    const folder = certificateFolder(input.productId);
+    const extension = file.name.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0]?.toLowerCase() ?? (isPdf ? ".pdf" : ".webp");
+    return {
+      userId: session.user.id,
+      folder,
+      [UTFiles]: [{ ...file, customId: `${folder}/${randomUUID()}${extension}` }],
+    };
+  })
+  .onUploadComplete(async ({ metadata }) => ({ uploadedBy: metadata.userId, folder: metadata.folder }));
+
 export const uploadRouter = {
   productImage: imageRoute("products", 8),
   bannerImage: imageRoute("banners"),
   categoryImage: imageRoute("categories"),
   siteImage: imageRoute("site-assets"),
   supplierPaymentReceipt,
+  productCertificate,
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof uploadRouter;

@@ -14,6 +14,7 @@ import { PRODUCTS_ENDPOINT, loadWithReferences, patchProduct } from "@/component
 import type { Category, Product, ProductInput, Supplier } from "@/components/admin/views/catalog/types";
 import { ProductFormPages } from "@/components/admin/views/ProductFormPages";
 import { ProductVariantsPanel } from "@/components/admin/views/ProductVariantsPanel";
+import { ProductCertificatesPanel } from "@/components/admin/views/catalog/ProductCertificatesPanel";
 import { adminHref } from "@/lib/admin/navigation";
 import { itemNoun } from "@/lib/catalog/terminology";
 
@@ -102,6 +103,8 @@ export function CatalogProductDetailView({ productId }: { productId: string }) {
       </AdminCard>
 
       <ProductVariantsPanel productId={product.id} onSellableChange={setVariantStock} />
+
+      <ProductCertificatesPanel productId={product.id} />
 
       {editing ? <ProductFormPages product={product} categories={categories} suppliers={suppliers} busy={busy} onClose={() => setEditing(false)} onSave={saveProduct} /> : null}
     </div>

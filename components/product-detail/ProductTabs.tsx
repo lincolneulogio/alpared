@@ -131,6 +131,11 @@ export function ProductTabs({
                 <Image src={product.imageSrc} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 360px" unoptimized={product.imageSrc.startsWith("https://")} className="object-cover cursor-zoom-in" />
               </ImageZoom>
             </div>
+            {product.certificates?.length ? (
+              <div className="md:col-span-2 lg:col-span-3">
+                <CertificatesDownload certificates={product.certificates} />
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -168,11 +173,6 @@ export function ProductTabs({
                 <Link href="/terminos" className="mt-2 inline-block text-[12px] font-bold text-primary hover:underline">Ver términos de compra</Link>
               </div>
             </div>
-            {product.certificates && product.certificates.length > 0 && (
-              <div className="border-t pt-6">
-                <CertificatesDownload certificates={product.certificates} />
-              </div>
-            )}
           </div>
         ) : null}
 
