@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm db:migrate && pnpm build",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm db:migrate; else echo \"Migraciones omitidas en $VERCEL_ENV\"; fi && pnpm build",
   "regions": ["cle1"]
 }

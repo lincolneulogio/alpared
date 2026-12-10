@@ -76,7 +76,7 @@ La base de datos es PostgreSQL en Neon, con una rama por entorno: `developer` pa
 
 ### Despliegue (Vercel)
 
-`vercel.json` define el build (`pnpm db:migrate && pnpm build`: las migraciones se aplican en cada despliegue a la base del entorno) y la región de las funciones (`cle1`, junto a Neon `us-east-2`). Variables por entorno en Vercel:
+`vercel.json` define el build: las migraciones (`pnpm db:migrate`) solo se aplican en los despliegues de producción (`VERCEL_ENV=production`); los Preview solo compilan, así una rama sin revisar nunca migra la base. Para probar migraciones en Preview, apunta su `DATABASE_URL` a una rama de Neon y ejecuta `pnpm db:migrate` a mano. También fija la región de las funciones (`cle1`, junto a Neon `us-east-2`). Variables por entorno en Vercel:
 
 - **Production**: `DATABASE_URL` de la rama de producción de Neon y `NEXT_PUBLIC_APP_URL` con el dominio final.
 - **Preview**: `DATABASE_URL` de la rama `developer` (nunca la de producción).
