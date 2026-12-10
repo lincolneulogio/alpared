@@ -101,6 +101,19 @@ export const productCertificates = pgTable("product_certificates", {
   index("product_certificates_product_id_idx").on(table.productId),
 ]);
 
+/** Clientes que piden un aviso cuando un artículo agotado vuelva a estar disponible. */
+export const stockAlerts = pgTable("stock_alerts", {
+  id: text("id").primaryKey(),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  notifiedAt: timestamp("notified_at"),
+}, (table) => [
+  uniqueIndex("stock_alerts_pending_unique").on(table.productId, sql`lower(${table.email})`).where(sql`${table.notifiedAt} is null`),
+  index("stock_alerts_pending_idx").on(table.productId).where(sql`${table.notifiedAt} is null`),
+]);
+
 export const productReviews = pgTable("product_reviews", {
   id: text("id").primaryKey(),
   productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),

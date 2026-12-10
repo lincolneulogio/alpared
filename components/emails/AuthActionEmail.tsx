@@ -43,7 +43,7 @@ export function AuthActionEmail({
 
           {/* Body Content */}
           <Section style={contentSection}>
-            <Text style={greeting}>Hola {name},</Text>
+            <Text style={greeting}>{name ? `Hola ${name},` : "Hola,"}</Text>
             <Heading as="h1" style={title}>
               {heading}
             </Heading>

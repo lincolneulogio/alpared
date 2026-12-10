@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AvailabilityInfo } from "./AvailabilityInfo";
 import { ContactActions } from "./ContactActions";
+import { StockAlertForm } from "./StockAlertForm";
 import type { CatalogProduct } from "@/components/catalog/data";
 import { itemNoun, outOfStockLabel } from "@/lib/catalog/terminology";
 import { getQuantityLabel } from "./data";
@@ -172,6 +173,10 @@ export function PurchasePanel({ product }: PurchasePanelProps) {
                 : `Mínimo ${minQuantity} · ${itemNoun(product.type, { capitalize: true })} bajo pedido`}
         </p>
       </div>
+
+      {product.slug && !madeToOrder && !product.variants?.length && stock <= 0 ? (
+        <StockAlertForm slug={product.slug} productName={product.name} />
+      ) : null}
 
       <ContactActions whatsappHref={whatsappHref} productName={product.name} />
 

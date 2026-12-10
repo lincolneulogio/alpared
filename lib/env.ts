@@ -26,6 +26,8 @@ export const env = createEnv({
     SMTP_FROM: z.string().min(1).optional(),
 
     UPLOADTHING_TOKEN: z.string().min(1).optional(),
+    /** Secreto que Vercel Schedules envía como `Authorization: Bearer …` a las tareas programadas. */
+    CRON_SECRET: z.string().min(16).optional(),
     CULQI_SECRET_KEY: z.string().min(1).optional(),
   },
 
@@ -57,6 +59,7 @@ export const env = createEnv({
     SMTP_PASSWORD: process.env.SMTP_PASSWORD,
     SMTP_FROM: process.env.SMTP_FROM,
     UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
+    CRON_SECRET: process.env.CRON_SECRET,
     CULQI_SECRET_KEY: process.env.CULQI_SECRET_KEY,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_CULQI_PUBLIC_KEY: process.env.NEXT_PUBLIC_CULQI_PUBLIC_KEY,

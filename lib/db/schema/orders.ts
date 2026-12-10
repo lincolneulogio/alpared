@@ -72,6 +72,10 @@ export const orders = pgTable("orders", {
   culqiChargeId: text("culqi_charge_id"),
   acceptedTerms: boolean("accepted_terms").notNull().default(false),
   sourcingStatus: text("sourcing_status").$type<"pendiente" | "confirmado">().notNull().default("pendiente"),
+  /** Cuándo se confirmó la disponibilidad: desde ahí corre el plazo para pagar el adelanto. */
+  sourcingConfirmedAt: timestamp("sourcing_confirmed_at"),
+  /** Recordatorios de adelanto ya enviados (la tarea programada los envía una sola vez cada uno). */
+  depositRemindersSent: integer("deposit_reminders_sent").notNull().default(0),
   cardAttemptStatus: text("card_attempt_status").$type<"procesando" | "revision">(),
   checkoutIpHash: text("checkout_ip_hash"),
   internalNotes: text("internal_notes").notNull().default(""),

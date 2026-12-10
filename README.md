@@ -82,6 +82,19 @@ La base de datos es PostgreSQL en Neon, con una rama por entorno: `developer` pa
 - **Preview**: `DATABASE_URL` de la rama `developer` (nunca la de producción).
 - Ambos: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `UPLOADTHING_TOKEN`, `CULQI_SECRET_KEY`, `NEXT_PUBLIC_CULQI_PUBLIC_KEY`.
 - Opcional: `DATABASE_URL_UNPOOLED` (URL directa); si existe, las migraciones la usan.
+- **Production**: `CRON_SECRET` (cadena aleatoria de 16+ caracteres, p. ej. `openssl rand -hex 32`). Sin ella, las tareas programadas responden 401 y no hacen nada.
+
+### Tareas programadas (Vercel Schedules)
+
+Declaradas en `vercel.json` → `schedules`. Vercel las llama con `Authorization: Bearer $CRON_SECRET`; las rutas `/api/jobs/*` rechazan cualquier otra petición. Son idempotentes: repetir una ejecución no duplica correos ni cambios.
+
+| Nombre | Cuándo | Qué hace |
+|---|---|---|
+| `payment-reminders` | Cada hora | Recuerda el adelanto a las 24 h y 48 h de confirmar la disponibilidad; a las 72 h sin pago cancela la solicitud y avisa al cliente y al equipo. No toca pedidos con pago informado, cobro con tarjeta en curso ni pago en efectivo. |
+| `stock-alerts` | Cada hora | Envía los avisos de «Avísame cuando haya» de artículos que volvieron a estar disponibles. |
+| `cleanup` | 03:00 (Lima) | Borra sesiones y códigos de verificación vencidos, contadores del rate limit y avisos ya enviados hace más de 30 días. |
+
+Las tareas nuevas empiezan activas en producción e inactivas en Preview. Se ven y se ejecutan a mano en el panel de Vercel → **Schedules**.
 
 ### Pendientes conocidos
 

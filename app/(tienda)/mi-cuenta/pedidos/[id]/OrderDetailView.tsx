@@ -344,6 +344,11 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 ) : <button disabled={paying} onClick={() => void payCard(order)} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white disabled:opacity-50">{paying ? "Procesando…" : `Pagar ${twoPart ? "adelanto" : ""} ${formatPEN(firstCharge)} con tarjeta`}</button>
               ) : (
                 <div className="mt-3 space-y-2 text-[12px]">
+                  {order.depositDeadline && !order.paymentReference ? (
+                    <p className="rounded bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      Paga antes del <strong>{new Date(order.depositDeadline).toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "long", timeStyle: "short" })}</strong>; después la reserva se libera y la solicitud se cancela.
+                    </p>
+                  ) : null}
                   <p>Paga <strong>{formatPEN(firstCharge)}</strong>{twoPart ? " (adelanto del 50 %)" : ""} a {order.payment === "yape" ? <>Yape: <strong>{settings.yapeNumber}</strong> · {settings.yapeHolder}</> : <>la cuenta BCP: <strong>{settings.bcpAccount}</strong></>}</p>
                   <PaymentProofForm orderId={order.id} hasReceipt={Boolean(order.hasPaymentReceipt)} currentReference={order.paymentReference} />
                   <p>Verificaremos el pago manualmente.{twoPart ? " El saldo se paga al recibir los animales." : ""}</p>

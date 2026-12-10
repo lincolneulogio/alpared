@@ -1,5 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm db:migrate; else echo \"Migraciones omitidas en $VERCEL_ENV\"; fi && pnpm build",
-  "regions": ["cle1"]
+  "regions": [
+    "cle1"
+  ],
+  "schedules": {
+    "payment-reminders": {
+      "schedule": "15 * * * *",
+      "path": "/api/jobs/payment-reminders"
+    },
+    "stock-alerts": {
+      "schedule": "45 * * * *",
+      "path": "/api/jobs/stock-alerts"
+    },
+    "cleanup": {
+      "schedule": "0 3 * * *",
+      "timezone": "America/Lima",
+      "path": "/api/jobs/cleanup"
+    }
+  }
 }

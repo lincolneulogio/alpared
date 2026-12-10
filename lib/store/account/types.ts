@@ -77,6 +77,8 @@ export interface AccountOrder {
   paymentReference: string | null;
   /** El cliente adjuntó la captura del pago (Yape o transferencia). */
   hasPaymentReceipt?: boolean;
+  /** Hasta cuándo se mantiene la reserva sin adelanto (ISO); null si no aplica. */
+  depositDeadline?: string | null;
   paymentRejectReason: string | null;
   paidAt: string | null;
   /** Adelanto del 50 %; null en pedidos antiguos pagados al 100 %. */

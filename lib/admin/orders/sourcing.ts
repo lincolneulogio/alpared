@@ -132,6 +132,8 @@ export async function confirmSourcing(
     }
     await tx.update(orders).set({
       sourcingStatus: "confirmado",
+      sourcingConfirmedAt: new Date(),
+      depositRemindersSent: 0,
       ...(input.logisticsCostCents === undefined ? {} : { logisticsCostCents: input.logisticsCostCents }),
     }).where(eq(orders.id, orderId));
     await recordOrderAudit(tx, actor, `Confirmó con los productores la disponibilidad y el total del pedido ${order.number}`);

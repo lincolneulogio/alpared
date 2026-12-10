@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { formatPEN } from "@/lib/currency";
 import { sendEmail, createAuthEmailHtml } from "@/lib/email";
 import { logger } from "@/lib/logger";
+import { DEPOSIT_EXPIRY_HOURS } from "@/lib/jobs/deposit-deadline";
 
 interface OrderMail {
   number: string;
@@ -69,7 +70,7 @@ export async function sendOrderReceivedEmail(order: OrderMail) {
 
 export async function sendAvailabilityConfirmedEmail(order: OrderMail) {
   await deliver(order, `Disponibilidad confirmada ${order.number}`, "Tu pedido está listo para el adelanto",
-    `Confirmamos la disponibilidad de ${order.number}. Paga el adelanto desde tu cuenta para que compremos los animales al productor.${depositText(order)}`);
+    `Confirmamos la disponibilidad de ${order.number}. Paga el adelanto desde tu cuenta para que compremos los animales al productor. Mantenemos la reserva ${DEPOSIT_EXPIRY_HOURS} horas; después la solicitud se cancela automáticamente.${depositText(order)}`);
 }
 
 export async function sendPaymentResultEmail(order: OrderMail) {
@@ -109,5 +110,29 @@ export async function sendBalanceReceivedEmail(order: OrderMail) {
     `Pedido ${order.number} completado`,
     "Recibimos el saldo de tu pedido",
     `Registramos el pago del saldo contra entrega de ${order.number}. ¡Gracias por comprar en AlpaRed!`,
+  );
+}
+
+function deadlineLabel(deadline: Date): string {
+  return deadline.toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "long", timeStyle: "short" });
+}
+
+/** Recordatorio de que el adelanto sigue pendiente y hasta cuándo se mantiene la reserva. */
+export async function sendDepositReminderEmail(order: OrderMail, deadline: Date, finalNotice: boolean) {
+  await deliver(
+    order,
+    finalNotice ? `Último aviso: adelanto pendiente de ${order.number}` : `Tu adelanto de ${order.number} está pendiente`,
+    finalNotice ? "Tu reserva vence pronto" : "Recuerda pagar el adelanto",
+    `Los productores tienen reservados los animales de ${order.number}. Paga el adelanto antes del ${deadlineLabel(deadline)} (hora de Lima) para mantener la reserva; después la solicitud se cancelará automáticamente.${depositText(order)} Si ya pagaste, informa el número de operación desde tu cuenta.`,
+  );
+}
+
+/** La solicitud venció sin adelanto y se canceló. */
+export async function sendOrderExpiredEmail(order: OrderMail) {
+  await deliver(
+    order,
+    `Solicitud ${order.number} cancelada por falta de adelanto`,
+    "Tu solicitud venció",
+    `Cancelamos ${order.number} porque no recibimos el adelanto dentro del plazo de reserva. No se realizó ningún cobro. Si aún te interesa, puedes hacer un nuevo pedido o escribirnos para coordinar.`,
   );
 }

@@ -72,7 +72,7 @@ describe("confirmSourcing", () => {
       table: "order_items",
       values: { supplierId: "sup-1", supplierName: "Fundo Andino", supplierUnitCostCents: 100_000 },
     });
-    expect(state.updates).toContainEqual({ table: "orders", values: { sourcingStatus: "confirmado", logisticsCostCents: 5_000 } });
+    expect(state.updates).toContainEqual({ table: "orders", values: { sourcingStatus: "confirmado", sourcingConfirmedAt: expect.any(Date), depositRemindersSent: 0, logisticsCostCents: 5_000 } });
     const audit = state.inserts.find(({ table }) => table === "audit_log");
     expect(audit?.values).toMatchObject({ actorId: "staff", module: "Pedidos" });
     const notification = state.inserts.find(({ table }) => table === "user_notifications");

@@ -5,6 +5,7 @@ import { orderItems, orders } from "@/lib/db/schema/orders";
 import { claimGuestOrdersForUser } from "@/lib/orders/claim-guest-orders";
 import { requireCustomerSession } from "../auth";
 import { solesFromCents } from "@/lib/currency";
+import { depositDeadline } from "@/lib/jobs/deposit-deadline";
 
 export async function GET() {
   const { session, error } = await requireCustomerSession();
@@ -60,6 +61,7 @@ export async function GET() {
     cardAttemptStatus: order.cardAttemptStatus,
     paymentReference: order.paymentReference,
     hasPaymentReceipt: order.paymentReceiptKey !== null,
+    depositDeadline: order.sourcingConfirmedAt && order.paymentMethod !== "efectivo" ? depositDeadline(order.sourcingConfirmedAt).toISOString() : null,
     paymentRejectReason: order.paymentRejectReason,
     paidAt: order.paidAt?.toISOString() ?? null,
     deposit: order.depositCents === null ? null : solesFromCents(order.depositCents),

@@ -35,6 +35,7 @@ export const RATE_LIMITS = {
   newsletter: { name: "newsletter", limit: 10, windowMs: 60 * MINUTE },
   newsletterUnsubscribe: { name: "newsletter-unsubscribe", limit: 20, windowMs: 60 * MINUTE },
   staffInvitation: { name: "staff-invitation", limit: 10, windowMs: 15 * MINUTE },
+  stockAlert: { name: "stock-alert", limit: 10, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Probabilidad de purgar contadores vencidos al abrir una ventana nueva. */
