@@ -29,7 +29,7 @@ export function PublishStep({ draft, set, noun, categories }: PublishStepProps) 
             <>
               <SummaryRow term="Precio de compra al proveedor">{formatPEN(costPrice)}</SummaryRow>
               <div>
-                <dt className="text-[#66736a] dark:text-muted-foreground">Tu ganancia por unidad</dt>
+                <dt className="text-[#66736a] dark:text-muted-foreground">Margen antes de flete, costos fijos e impuestos</dt>
                 <dd className="mt-0.5 font-bold text-primary dark:text-[#78c895]">{formatPEN(price - costPrice)}</dd>
               </div>
             </>

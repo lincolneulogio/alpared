@@ -4,6 +4,7 @@ import {
   SourcingRuleError,
   assertCanConfirmSourcing,
   assertCanRegisterPurchase,
+  assertCustomerDepositCoversSupplierAdvances,
   resolveSourcingAssignments,
 } from "./sourcing-rules";
 
@@ -49,6 +50,15 @@ describe("resolveSourcingAssignments", () => {
 });
 
 describe("transiciones de abastecimiento", () => {
+  it("exige que el adelanto del cliente cubra el anticipo al proveedor", () => {
+    expect(() => assertCustomerDepositCoversSupplierAdvances(150_000, [
+      { unitCostCents: 10_000, quantity: 10 },
+    ])).not.toThrow();
+    expect(() => assertCustomerDepositCoversSupplierAdvances(150_000, [
+      { unitCostCents: 16_000, quantity: 10 },
+    ])).toThrow("no alcanza para cubrir el anticipo de los proveedores");
+  });
+
   it("solo confirma solicitudes pendientes y sin pagar", () => {
     expect(() => assertCanConfirmSourcing({ status: "pendiente", paymentStatus: "pendiente", sourcingStatus: "pendiente" })).not.toThrow();
     expect(() => assertCanConfirmSourcing({ status: "pendiente", paymentStatus: "pendiente", sourcingStatus: "confirmado" })).toThrow();

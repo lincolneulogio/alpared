@@ -5,7 +5,7 @@ import { orders } from "@/lib/db/schema/orders";
 import { assertSupplierPurchasesRecorded, notifyOrderCustomer } from "@/lib/admin/orders/common";
 import { STATUS_LABEL, type StatusInput } from "@/lib/admin/orders/schemas";
 import { commitOrderInventory, releaseOrderInventory, type LowStockChange } from "@/lib/orders/inventory";
-import { planStatusChange } from "@/lib/orders/order-rules";
+import { planStatusChange, shipmentStatusForOrderStatus } from "@/lib/orders/order-rules";
 import { minStockOf } from "@/lib/orders/stock-alerts";
 
 /** Cambia el estado del pedido; devuelve `order: null` si no existe. */
@@ -15,6 +15,7 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
       .select({
         userId: orders.userId,
         status: orders.status,
+        shipmentStatus: orders.shipmentStatus,
         number: orders.number,
         paymentStatus: orders.paymentStatus,
         sourcingStatus: orders.sourcingStatus,
@@ -31,6 +32,7 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
     const nextStatus = input.status;
     const plan = planStatusChange(current, nextStatus);
     if (plan.requireSupplierPurchases) await assertSupplierPurchasesRecorded(tx, input.id);
+    const nextShipmentStatus = shipmentStatusForOrderStatus(nextStatus);
 
     let lowStock: LowStockChange[] = [];
     if (plan.inventory === "release") {
@@ -42,9 +44,12 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
 
     const [order] = await tx
       .update(orders)
-      .set({ status: nextStatus })
+      .set({
+        status: nextStatus,
+        ...(nextShipmentStatus ? { shipmentStatus: nextShipmentStatus } : {}),
+      })
       .where(eq(orders.id, input.id))
-      .returning({ id: orders.id, status: orders.status });
+      .returning({ id: orders.id, status: orders.status, shipmentStatus: orders.shipmentStatus });
 
     if (current.userId && current.status !== nextStatus) {
       await notifyOrderCustomer(tx, current.userId, input.id, {

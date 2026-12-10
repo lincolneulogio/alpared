@@ -8,6 +8,7 @@ import { AdminCard } from "@/components/admin";
 import { adminHref } from "@/lib/admin/navigation";
 import { formatPEN } from "@/lib/currency";
 import { api, readApiError } from "@/lib/http";
+import { supplierPaymentSplit } from "@/lib/orders/payment-plan";
 import { SupplierPaymentsCard } from "./orders/abastecimiento/SupplierPaymentsCard";
 import { solesInputToCents, sourcingUrl, type Sourcing } from "./orders/abastecimiento/types";
 
@@ -61,6 +62,12 @@ function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; 
   const complete = data.lines.length > 0 && data.lines.every((line) => drafts[line.id]?.supplierId && costOf(line.id) !== null);
   const logisticsCents = solesInputToCents(logistics, { allowZero: true });
   const supplierTotal = data.lines.reduce((sum, line) => sum + (costOf(line.id) ?? 0) * line.quantity, 0);
+  const supplierAdvanceCents = data.lines.reduce((sum, line) => {
+    const cost = costOf(line.id);
+    return sum + (cost === null ? 0 : supplierPaymentSplit(cost, line.quantity).firstCents);
+  }, 0);
+  const customerDepositCents = data.depositCents ?? 0;
+  const depositCoversSupplierAdvances = supplierAdvanceCents <= customerDepositCents;
   const contribution = data.totalCents - supplierTotal - (logisticsCents ?? 0);
 
   async function submit() {
@@ -119,8 +126,13 @@ function ConfirmSourcingForm({ orderId, data, onConfirmed }: { orderId: string; 
           Venta {formatPEN(data.totalCents / 100)} − productores {formatPEN(supplierTotal / 100)} − flete {formatPEN((logisticsCents ?? 0) / 100)} = <strong>margen de contribución {formatPEN(contribution / 100)}</strong>
         </p>
       ) : null}
+      {complete && !depositCoversSupplierAdvances ? (
+        <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">
+          El adelanto del cliente ({formatPEN(customerDepositCents / 100)}) no cubre los anticipos a productores ({formatPEN(supplierAdvanceCents / 100)}). Ajusta el precio de venta o renegocia el costo.
+        </p>
+      ) : null}
       <label className="mt-4 flex gap-2 text-sm"><input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} /> Confirmé con los productores cada línea y acepto el total del pedido sin cambios.</label>
-      <button type="button" disabled={saving || !verified || !complete || logisticsCents === null} onClick={() => void submit()} className="mt-3 rounded bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar y habilitar el adelanto</button>
+      <button type="button" disabled={saving || !verified || !complete || !depositCoversSupplierAdvances || logisticsCents === null} onClick={() => void submit()} className="mt-3 rounded bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar y habilitar el adelanto</button>
     </AdminCard>
   );
 }

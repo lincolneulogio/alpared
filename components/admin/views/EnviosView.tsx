@@ -39,8 +39,9 @@ export function EnviosView() {
   const { zones, editingZone } = zonesState;
   const { form, savingOrderId, patchDraft, save } = useShipmentDrafts(orders);
 
-  const counts = useMemo(() => countByShipmentStatus(orders), [orders]);
-  const filtered = useMemo(() => filterShipments(orders, { query, status, method }), [orders, query, status, method]);
+  const activeOrders = useMemo(() => orders.filter((order) => order.status !== "cancelado"), [orders]);
+  const counts = useMemo(() => countByShipmentStatus(activeOrders), [activeOrders]);
+  const filtered = useMemo(() => filterShipments(activeOrders, { query, status, method }), [activeOrders, query, status, method]);
 
   const toggleStatus = (next: ShipmentStatus) => {
     void setStatus(status === next ? "todos" : next);

@@ -1,3 +1,5 @@
+import { depositCentsFor, supplierPaymentSplit } from "@/lib/orders/payment-plan";
+
 /**
  * Reglas puras del abastecimiento con proveedores. Sin dependencias de
  * infraestructura para poder testearlas de forma aislada.
@@ -56,6 +58,24 @@ export function assertCanRegisterPurchase(
   }
   if (!line.supplierId) throw new SourcingRuleError("La línea no tiene un proveedor asignado.", 409);
   if (line.supplierPurchasedAt) throw new SourcingRuleError("El anticipo de esta línea ya está registrado.", 409);
+}
+
+/** El adelanto cobrado al cliente debe alcanzar para pagar los anticipos acordados a los proveedores. */
+export function assertCustomerDepositCoversSupplierAdvances(
+  saleTotalCents: number,
+  lines: readonly { unitCostCents: number; quantity: number }[],
+): void {
+  const customerDepositCents = depositCentsFor(saleTotalCents);
+  const supplierAdvancesCents = lines.reduce(
+    (total, line) => total + supplierPaymentSplit(line.unitCostCents, line.quantity).firstCents,
+    0,
+  );
+  if (supplierAdvancesCents > customerDepositCents) {
+    throw new SourcingRuleError(
+      "El adelanto del cliente no alcanza para cubrir el anticipo de los proveedores. Ajusta el precio o renegocia el costo.",
+      409,
+    );
+  }
 }
 
 /**

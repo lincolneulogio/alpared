@@ -56,6 +56,29 @@ function isSourcingOrder(order: OrderSnapshot): boolean {
   return order.sourcingStatus !== null;
 }
 
+/** Convierte el estado general en su etapa equivalente de despacho. */
+export function shipmentStatusForOrderStatus(status: OrderStatus): ShipmentStatus | null {
+  switch (status) {
+    case "pendiente":
+    case "confirmado": return "pendiente";
+    case "preparando": return "preparando";
+    case "en-camino": return "en-ruta";
+    case "entregado": return "entregado";
+    case "cancelado": return null;
+  }
+}
+
+/** Convierte una etapa de despacho al estado general, preservando incidencias y cancelaciones. */
+export function orderStatusForShipmentStatus(order: OrderSnapshot, shipmentStatus: ShipmentStatus): OrderStatus {
+  if (order.status === "cancelado" || shipmentStatus === "incidencia") return order.status;
+  switch (shipmentStatus) {
+    case "pendiente": return order.paymentStatus === "confirmado" ? "confirmado" : "pendiente";
+    case "preparando": return "preparando";
+    case "en-ruta": return "en-camino";
+    case "entregado": return "entregado";
+  }
+}
+
 function assertNoCardAttempt(order: OrderSnapshot): void {
   if (order.cardAttemptStatus) {
     throw new OrderOperationError("Hay un cobro con tarjeta pendiente de conciliación. No modifiques el pedido hasta revisarlo.", 409);
@@ -167,6 +190,9 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
 export function planShipmentChange(current: OrderSnapshot, shipmentStatus: ShipmentStatus): { requireSupplierPurchases: boolean } {
   assertNoCardAttempt(current);
   const ships = shipmentStatus === "en-ruta" || shipmentStatus === "entregado";
+  if (current.status === "cancelado" && shipmentStatus !== "pendiente" && shipmentStatus !== "incidencia") {
+    throw new OrderOperationError("No se puede avanzar el envío de un pedido cancelado.", 409);
+  }
   if (!isSourcingOrder(current) || !ships) return { requireSupplierPurchases: false };
   if (current.paymentStatus !== "confirmado" || current.status === "cancelado") {
     throw new OrderOperationError("Confirma el pago antes de registrar el envío.", 409);

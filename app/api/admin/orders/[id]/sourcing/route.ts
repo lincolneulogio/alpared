@@ -16,6 +16,7 @@ import { orderErrorResponse } from "@/lib/admin/orders/common";
 import {
   SourcingRuleError,
   assertCanConfirmSourcing,
+  assertCustomerDepositCoversSupplierAdvances,
   resolveSourcingAssignments,
 } from "@/lib/orders/sourcing-rules";
 import { invalidInput } from "@/lib/validations/errors";
@@ -104,12 +105,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!order) return null;
       assertCanConfirmSourcing(order);
 
-      const lines = await tx.select({ id: orderItems.id, productId: orderItems.productId })
+      const lines = await tx.select({ id: orderItems.id, productId: orderItems.productId, quantity: orderItems.quantity })
         .from(orderItems).where(eq(orderItems.orderId, id)).for("update");
       const supplierIds = [...new Set(parsed.data.lines.map((line) => line.supplierId))];
       const activeSuppliers = await tx.select({ id: suppliers.id, name: suppliers.name })
         .from(suppliers).where(and(inArray(suppliers.id, supplierIds), eq(suppliers.isActive, true))).for("share");
       const resolved = resolveSourcingAssignments(lines, parsed.data.lines, activeSuppliers);
+      const quantities = new Map(lines.map((line) => [line.id, line.quantity]));
+      assertCustomerDepositCoversSupplierAdvances(order.totalCents, resolved.map((line) => ({
+        unitCostCents: line.unitCostCents,
+        quantity: quantities.get(line.itemId) ?? 0,
+      })));
 
       for (const line of resolved) {
         await tx.update(orderItems).set({

@@ -2,13 +2,23 @@ import { adminInput } from "@/components/admin";
 import { formatPEN } from "@/lib/currency";
 import { Field as FormField } from "@/components/admin/ui/fields";
 import { isDraftPriceAtOrBelowCost, isMinOrderQuantityValid, type DraftSetter, type ProductDraft } from "./productDraft";
+import { targetSalePriceCents, TARGET_MONTHLY_ANIMALS, TARGET_NET_PER_ANIMAL_CENTS } from "@/lib/catalog/target-price";
 
-type PriceStepProps = { draft: ProductDraft; set: DraftSetter; noun: string; isNew: boolean };
+type ProductPricing = { fixedCostsCents: number; logisticsPerAnimalCents: number; incomeTaxRate: number };
+type PriceStepProps = { draft: ProductDraft; set: DraftSetter; noun: string; isNew: boolean; pricing: ProductPricing | null; pricingError: boolean };
 
-export function PriceStep({ draft, set, noun }: PriceStepProps) {
+export function PriceStep({ draft, set, noun, pricing, pricingError }: PriceStepProps) {
   const { costPrice, price, minOrderQuantity } = draft;
   const belowCost = isDraftPriceAtOrBelowCost(draft);
   const minValid = isMinOrderQuantityValid(minOrderQuantity);
+  const suggestedPriceCents = pricing && costPrice !== null && costPrice > 0
+    ? targetSalePriceCents({
+      supplierCostCents: Math.round(costPrice * 100),
+      logisticsPerAnimalCents: pricing.logisticsPerAnimalCents,
+      fixedCostsCents: pricing.fixedCostsCents,
+      incomeTaxRate: pricing.incomeTaxRate,
+    })
+    : null;
 
   return (
     <div className="space-y-4">
@@ -37,6 +47,22 @@ export function PriceStep({ draft, set, noun }: PriceStepProps) {
           </p>
         </div>
       )}
+      {suggestedPriceCents !== null && pricing ? (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3" role="note">
+          <p className="text-[12px] font-bold text-[#17251c] dark:text-foreground">Precio sugerido para apuntar a {formatPEN(TARGET_NET_PER_ANIMAL_CENTS / 100)} netos por animal</p>
+          <p className="mt-1 text-[11.5px] text-[#66736a] dark:text-muted-foreground">
+            Considera el costo completo del proveedor, flete/SENASA de {formatPEN(pricing.logisticsPerAnimalCents / 100)}, costos fijos repartidos entre {TARGET_MONTHLY_ANIMALS} animales ({formatPEN(Math.ceil(pricing.fixedCostsCents / TARGET_MONTHLY_ANIMALS) / 100)} por animal) e impuesto estimado de {pricing.incomeTaxRate}%. No descuenta la comisión de Culqi, que aún no está configurada en Finanzas.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <strong className="text-primary dark:text-[#78c895]">{formatPEN(suggestedPriceCents / 100)}</strong>
+            <button type="button" onClick={() => set("price", suggestedPriceCents / 100)} className="text-[12px] font-bold text-primary underline dark:text-[#78c895]">Usar precio sugerido</button>
+          </div>
+        </div>
+      ) : pricingError ? (
+        <p role="status" className="text-[11.5px] text-amber-700">No se pudieron cargar los parámetros financieros; el precio sugerido no está disponible.</p>
+      ) : pricing && costPrice !== null && costPrice > 0 && pricing.incomeTaxRate >= 100 ? (
+        <p role="alert" className="text-[11.5px] text-red-700">No se puede estimar este precio con una tasa de impuesto del 100%.</p>
+      ) : null}
       <FormField
         label="Unidad"
         hint="En qué se mide el precio: por ejemplo kg, ejemplar u ovillo. Se muestra junto al precio, como «S/ 45.00 / kg»."

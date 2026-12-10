@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { GhostButton, PrimaryButton } from "@/components/admin";
 import { itemNoun } from "@/lib/catalog/terminology";
@@ -18,6 +18,9 @@ import {
 import { useProductImageUpload } from "@/components/admin/views/catalog/form/useProductImageUpload";
 import type { Category, Product, ProductInput, Supplier } from "@/components/admin/views/catalog/types";
 import { useEnsuredId } from "@/components/admin/views/catalog/useEnsuredId";
+import { noStore, requestJson } from "@/lib/admin/client-request";
+
+type ProductPricing = { fixedCostsCents: number; logisticsPerAnimalCents: number; incomeTaxRate: number };
 
 type ProductFormPagesProps = {
   product?: Product;
@@ -36,9 +39,19 @@ const barClass =
 
 export function ProductFormPages({ product, categories, suppliers, defaultSupplierId, busy, onClose, onSave }: ProductFormPagesProps) {
   const [page, setPage] = useState(0);
+  const [pricing, setPricing] = useState<ProductPricing | null>(null);
+  const [pricingError, setPricingError] = useState(false);
   const [draft, setDraft] = useState<ProductDraft>(() => initialDraft(product, categories, defaultSupplierId));
   const ensureProductId = useEnsuredId(product?.id);
   const noun = itemNoun(draft.type);
+
+  useEffect(() => {
+    let active = true;
+    void requestJson<ProductPricing>("/api/admin/catalog/products/pricing", noStore, "No se pudieron cargar los parámetros financieros")
+      .then((data) => { if (active) setPricing(data); })
+      .catch(() => { if (active) setPricingError(true); });
+    return () => { active = false; };
+  }, []);
 
   const set: DraftSetter = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
   const { uploadError, isUploading, uploadImages } = useProductImageUpload(
@@ -68,7 +81,7 @@ export function ProductFormPages({ product, categories, suppliers, defaultSuppli
           {page === 0 && (
             <InfoStep draft={draft} set={set} noun={noun} categories={categories} suppliers={suppliers} currentCategoryId={product?.categoryId} />
           )}
-          {page === 1 && <PriceStep draft={draft} set={set} noun={noun} isNew={!product} />}
+          {page === 1 && <PriceStep draft={draft} set={set} noun={noun} isNew={!product} pricing={pricing} pricingError={pricingError} />}
           {page === 2 && (
             <ImagesStep draft={draft} set={set} busy={busy} isUploading={isUploading} uploadError={uploadError} onUpload={(e) => void uploadImages(e)} />
           )}

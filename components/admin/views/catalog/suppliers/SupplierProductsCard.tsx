@@ -41,7 +41,7 @@ export function SupplierProductsCard({ supplierName, products, loading, canCreat
                       </p>
                       {product.costPriceCents && (
                         <p className="text-[11.5px] text-muted-foreground">
-                          Costo: S/ {(product.costPriceCents / 100).toFixed(2)} · Margen: S/ {((product.priceCents - product.costPriceCents) / 100).toFixed(2)}
+                          Costo: S/ {(product.costPriceCents / 100).toFixed(2)} · Margen comercial: S/ {((product.priceCents - product.costPriceCents) / 100).toFixed(2)}
                         </p>
                       )}
                     </div>
