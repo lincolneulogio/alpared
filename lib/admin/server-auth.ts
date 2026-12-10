@@ -44,22 +44,28 @@ export async function readStaffModuleAccess(): Promise<Record<AdminPermissionMod
   return withDefaultModuleAccess(new Map(rows.map(({ module, staffAccess }) => [module, staffAccess])));
 }
 
-type ViewerResult = { viewer: AdminViewer; status: null } | { viewer: null; status: 401 | 403 };
+type ViewerResult =
+  | { viewer: AdminViewer; status: null; error: null }
+  | { viewer: null; status: 401 | 403; error: string };
+
+export const TWO_FACTOR_REQUIRED_ERROR = "Activa la verificación en dos pasos para usar el panel.";
 
 async function resolveViewer(requestHeaders?: Headers): Promise<ViewerResult> {
   const session = await auth.api.getSession({ headers: requestHeaders ?? await headers() }).catch(() => null);
-  if (!session) return { viewer: null, status: 401 };
-  const [account] = await db.select({ role: user.role, isActive: user.isActive })
+  if (!session) return { viewer: null, status: 401, error: "No autorizado" };
+  const [account] = await db.select({ role: user.role, isActive: user.isActive, twoFactorEnabled: user.twoFactorEnabled })
     .from(user)
     .where(eq(user.id, session.user.id))
     .limit(1);
-  if (!account?.isActive || !isAdminRole(account.role)) return { viewer: null, status: 403 };
+  if (!account?.isActive || !isAdminRole(account.role)) return { viewer: null, status: 403, error: "No autorizado" };
+  // El personal debe tener activa la verificación en dos pasos antes de operar el panel.
+  if (!account.twoFactorEnabled) return { viewer: null, status: 403, error: TWO_FACTOR_REQUIRED_ERROR };
 
   const staffAccess = await readStaffModuleAccess();
   const permissions = account.role === "SUPERADMIN"
     ? (Object.fromEntries(Object.keys(staffAccess).map((key) => [key, true])) as Record<AdminPermissionModule, boolean>)
     : staffAccess;
-  return { viewer: { session, role: account.role, permissions }, status: null };
+  return { viewer: { session, role: account.role, permissions }, status: null, error: null };
 }
 
 /** Sesión de personal activo con sus permisos efectivos, o null si no aplica. */
@@ -82,8 +88,8 @@ export async function getSiteStaffSession(
   requirement: SiteStaffRequirement = false,
   requestHeaders?: Headers,
 ): Promise<SiteStaffSessionResult> {
-  const { viewer, status } = await resolveViewer(requestHeaders);
-  if (!viewer) return deny(status, "No autorizado");
+  const { viewer, status, error } = await resolveViewer(requestHeaders);
+  if (!viewer) return deny(status, error);
 
   const access = requirementToAccess(requirement);
   if (access && !canAccess(viewer.role, viewer.permissions, access)) {

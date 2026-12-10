@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/react";
+import { twoFactorClient } from "better-auth/client/plugins";
 import { env } from "@/lib/env";
 
 /**
@@ -12,5 +13,7 @@ import { env } from "@/lib/env";
  */
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
+  // El paso del código se gestiona en la propia pantalla de login (respuesta `twoFactorRedirect`).
+  plugins: [twoFactorClient()],
 });
 

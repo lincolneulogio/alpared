@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Lock, MailPlus } from "lucide-react";
 
-import { AdminCard, PrimaryButton } from "@/components/admin";
+import { AdminCard, PrimaryButton, useConfirm } from "@/components/admin";
 import { InviteStaffModal } from "./system/InviteStaffModal";
 import { StaffTable } from "./system/StaffTable";
 import { useStaff } from "./system/useStaff";
@@ -11,6 +11,7 @@ import { useStaff } from "./system/useStaff";
 export function PersonalView(): React.JSX.Element {
   const { users, invitations, loading, busy, error, setError, updateUser, sendInvitation, cancelInvitation } = useStaff();
   const [invite, setInvite] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
   return (
     <div className="space-y-4">
@@ -32,11 +33,17 @@ export function PersonalView(): React.JSX.Element {
             invitations={invitations}
             busy={busy}
             onUpdateUser={(id, patch) => void updateUser(id, patch)}
+            onResetTwoFactor={(member) => confirm({
+              title: "Restablecer verificación en dos pasos",
+              text: `${member.name} perderá su app autenticadora y sus códigos de respaldo, se cerrarán sus sesiones y deberá configurar la verificación de nuevo al ingresar. Úsalo solo si confirmaste su identidad.`,
+              action: () => void updateUser(member.id, { resetTwoFactor: true }),
+            })}
             onCancelInvitation={(invitation) => void cancelInvitation(invitation)}
           />
         )}
       </AdminCard>
 
+      {dialog}
       {invite ? (
         <InviteStaffModal busy={busy === "invite"} error={error} onClose={() => setInvite(false)} onSubmit={sendInvitation} />
       ) : null}

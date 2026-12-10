@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api, readApiError } from "@/lib/http";
-import type { AssignableRole, StaffInvitation, StaffResponse, StaffUser } from "./staffTypes";
+import type { StaffInvitation, StaffResponse, StaffUser, StaffUserPatch } from "./staffTypes";
 
 /** Carga de personal e invitaciones + mutaciones (GET/PATCH/POST/DELETE admin/staff). */
 export function useStaff() {
@@ -43,7 +43,7 @@ export function useStaff() {
     }
   }
 
-  const updateUser = (id: string, patch: { role?: AssignableRole; isActive?: boolean }) =>
+  const updateUser = (id: string, patch: StaffUserPatch) =>
     mutate(id, () => api.patch("admin/staff", { json: { id, ...patch } }), "No se pudo guardar el cambio.");
 
   const sendInvitation = (name: string, email: string) =>

@@ -10,6 +10,7 @@ import { AuthCard } from "@/components/auth/AuthCard";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { TwoFactorStep } from "@/components/auth/TwoFactorStep";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import type { UserRole } from "@/lib/store/session-store";
@@ -20,6 +21,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [step, setStep] = useState<"credentials" | "two-factor">("credentials");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,7 +41,7 @@ function LoginForm() {
 
     setLoading(true);
     try {
-      const { error: signInError } = await authClient.signIn.email({
+      const { data, error: signInError } = await authClient.signIn.email({
         ...parsed.data,
         rememberMe: formData.get("remember") === "on",
       });
@@ -47,33 +49,53 @@ function LoginForm() {
         setError(signInError.message ?? "No se pudo iniciar sesión.");
         return;
       }
-      const { data: sessionData } = await authClient.getSession();
-      const roleValue = (sessionData?.user as { role?: unknown } | undefined)
-        ?.role;
-      const role: UserRole | null =
-        roleValue === "CUSTOMER" ||
-        roleValue === "ADMIN" ||
-        roleValue === "SUPERADMIN"
-          ? roleValue
-          : null;
-      const home = role === "CUSTOMER" ? "/mi-cuenta" : "/panel";
-      const next = searchParams.get("next");
-      const allowedNext = Boolean(
-        next?.startsWith("/") &&
-        !next.startsWith("//") &&
-        ((role !== "CUSTOMER" &&
-          (next.startsWith("/panel") ||
-            next.startsWith("/staff") ||
-            next.startsWith("/superadmin"))) ||
-          (role === "CUSTOMER" && next.startsWith("/mi-cuenta"))),
-      );
-      router.push(allowedNext && next ? next : home);
-      router.refresh();
+      if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+        setStep("two-factor");
+        return;
+      }
+      await goToHome();
     } catch {
       setError("No pudimos conectar con el servicio. Inténtalo nuevamente.");
     } finally {
       setLoading(false);
     }
+  }
+
+  async function goToHome() {
+    const { data: sessionData } = await authClient.getSession();
+    const roleValue = (sessionData?.user as { role?: unknown } | undefined)
+      ?.role;
+    const role: UserRole | null =
+      roleValue === "CUSTOMER" ||
+      roleValue === "ADMIN" ||
+      roleValue === "SUPERADMIN"
+        ? roleValue
+        : null;
+    const home = role === "CUSTOMER" ? "/mi-cuenta" : "/panel";
+    const next = searchParams.get("next");
+    const allowedNext = Boolean(
+      next?.startsWith("/") &&
+      !next.startsWith("//") &&
+      ((role !== "CUSTOMER" &&
+        (next.startsWith("/panel") ||
+          next.startsWith("/staff") ||
+          next.startsWith("/superadmin"))) ||
+        (role === "CUSTOMER" && next.startsWith("/mi-cuenta"))),
+    );
+    router.push(allowedNext && next ? next : home);
+    router.refresh();
+  }
+
+  if (step === "two-factor") {
+    return (
+      <TwoFactorStep
+        onVerified={goToHome}
+        onCancel={() => {
+          setError("");
+          setStep("credentials");
+        }}
+      />
+    );
   }
 
   return (

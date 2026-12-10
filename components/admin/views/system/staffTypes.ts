@@ -8,6 +8,7 @@ export type StaffUser = {
   email: string;
   role: UserRole;
   active: boolean;
+  twoFactorEnabled: boolean;
   lastActivity: string;
 };
 
@@ -17,5 +18,7 @@ export type StaffInvitation = {
   email: string;
   expiresAt: string;
 };
+
+export type StaffUserPatch = { role?: AssignableRole; isActive?: boolean; resetTwoFactor?: true };
 
 export type StaffResponse = { users: StaffUser[]; invitations: StaffInvitation[] };

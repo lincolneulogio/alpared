@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { AdminProvider } from "@/components/admin";
-import { requireRole } from "@/lib/auth-guards";
+import { requireStaffWithTwoFactor } from "@/lib/auth-guards";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
-  await requireRole(["ADMIN", "SUPERADMIN"]);
+  await requireStaffWithTwoFactor();
   return <AdminProvider>{children}</AdminProvider>;
 }

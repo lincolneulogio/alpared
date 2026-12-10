@@ -17,9 +17,11 @@ export const updateInput = z
     id: idField,
     role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
     isActive: z.boolean().optional(),
+    /** Borra el segundo factor (p. ej. teléfono perdido): deberá configurarlo de nuevo al ingresar. */
+    resetTwoFactor: z.literal(true).optional(),
   })
   .strict()
-  .refine((value) => value.role !== undefined || value.isActive !== undefined);
+  .refine((value) => value.role !== undefined || value.isActive !== undefined || value.resetTwoFactor !== undefined);
 
 export const cancelInvitationInput = z.object({ id: idField }).strict();
 

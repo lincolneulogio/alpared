@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins";
 
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
@@ -102,6 +103,13 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [appUrl],
+  plugins: [
+    // Verificación en dos pasos (TOTP + códigos de respaldo); obligatoria para el personal.
+    twoFactor({
+      issuer: "AlpaRed",
+      trustDeviceMaxAge: 7 * 24 * 60 * 60,
+    }),
+  ],
   databaseHooks: {
     user: {
       create: {

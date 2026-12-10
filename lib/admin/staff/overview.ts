@@ -21,6 +21,7 @@ export async function loadStaffOverview() {
         email: user.email,
         role: user.role,
         active: user.isActive,
+        twoFactorEnabled: user.twoFactorEnabled,
       })
       .from(user)
       .orderBy(desc(user.createdAt)),

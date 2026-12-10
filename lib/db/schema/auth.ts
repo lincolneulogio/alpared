@@ -1,5 +1,7 @@
 import {
   boolean,
+  index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -18,6 +20,7 @@ export const user = pgTable("user", {
   termsAccepted: boolean("terms_accepted").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   role: userRole("role").notNull().default("CUSTOMER"),
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at")
     .notNull()
@@ -86,4 +89,24 @@ export const staffInvitation = pgTable("staff_invitation", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const authSchema = { user, session, account, verification };
+/** Secreto TOTP y códigos de respaldo (cifrados) del complemento twoFactor de Better Auth. */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+    lockedUntil: timestamp("locked_until"),
+  },
+  (table) => [
+    index("two_factor_secret_idx").on(table.secret),
+    index("two_factor_user_id_idx").on(table.userId),
+  ],
+);
+
+export const authSchema = { user, session, account, verification, twoFactor };

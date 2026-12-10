@@ -41,7 +41,11 @@ export async function seedCatalog(db: Db, overrides: Partial<typeof products.$in
 }
 
 /** Miembro del equipo que firma los cambios (la auditoría exige un usuario real). */
-export async function seedStaff(db: Db): Promise<{ id: string; name: string }> {
+/** Personal activo; por defecto con la verificación en dos pasos ya activada, como exige el panel. */
+export async function seedStaff(
+  db: Db,
+  { twoFactorEnabled = true }: { twoFactorEnabled?: boolean } = {},
+): Promise<{ id: string; name: string }> {
   const id = ulid();
   const name = "Equipo AlpaRed";
   await db.insert(user).values({
@@ -50,6 +54,7 @@ export async function seedStaff(db: Db): Promise<{ id: string; name: string }> {
     email: `staff-${id.toLowerCase()}@example.com`,
     emailVerified: true,
     role: "ADMIN",
+    twoFactorEnabled,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
