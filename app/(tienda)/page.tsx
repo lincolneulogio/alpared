@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SchemaMarkupScript } from "@/components/common";
 import { env } from "@/lib/env";
 import {
@@ -11,6 +12,12 @@ import {
   ImpactSection,
   SiteFooter,
 } from "@/components/home";
+
+export const metadata: Metadata = {
+  title: "AlpaRed | Ovinos y camélidos de los Andes",
+  description: "Compra ovinos y camélidos de proveedores seleccionados de los Andes, con adelanto del 50 % y flete incluido a todo el Perú.",
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   const localBusinessSchema = {
