@@ -7,6 +7,8 @@ import { env } from "@/lib/env";
 import { orders } from "@/lib/db/schema/orders";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
 
+export { clientIp } from "@/lib/rate-limit";
+
 const SHORT_WINDOW_MS = 15 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DEVELOPMENT_LIMITS = {
@@ -25,15 +27,6 @@ export class CheckoutRateLimitError extends Error {
     super("Demasiados pedidos en poco tiempo. Espera unos minutos antes de intentar de nuevo.");
     this.name = "CheckoutRateLimitError";
   }
-}
-
-export function clientIp(request: Request): string | null {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded) return forwarded;
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  const cloudflareIp = request.headers.get("cf-connecting-ip")?.trim();
-  return cloudflareIp || null;
 }
 
 export function checkoutIpHash(ip: string): string {

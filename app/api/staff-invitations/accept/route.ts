@@ -9,6 +9,7 @@ import { account, staffInvitation, user } from "@/lib/db/schema/auth";
 import { auditLog } from "@/lib/db/schema/audit";
 import { passwordSchema } from "@/lib/validations/auth";
 import { invalidInput } from "@/lib/validations/errors";
+import { RATE_LIMITS, enforceRateLimit } from "@/lib/rate-limit";
 
 const acceptInput = z.object({
   token: z.string().min(40).max(64),
@@ -20,6 +21,9 @@ function hashToken(token: string) {
 }
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, RATE_LIMITS.staffInvitation);
+  if (limited) return limited;
+
   const parsed = acceptInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return invalidInput(parsed.error);

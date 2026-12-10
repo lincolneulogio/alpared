@@ -7,6 +7,7 @@ import { getStoreSettings } from "@/lib/site/queries";
 import { contactMessageInput } from "@/lib/validations/leads";
 import { logger } from "@/lib/logger";
 import { invalidInput } from "@/lib/validations/errors";
+import { RATE_LIMITS, enforceRateLimit } from "@/lib/rate-limit";
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
@@ -22,6 +23,9 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, RATE_LIMITS.contact);
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return Response.json({ error: "Datos de contacto inválidos" }, { status: 400 });
@@ -48,7 +52,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     logger.error("No se pudo guardar la consulta de contacto", {
-      email: input.email,
       cause: error instanceof Error ? error.message : "error",
     });
     return Response.json({ error: "No pudimos guardar tu mensaje. Inténtalo de nuevo." }, { status: 500 });
@@ -71,7 +74,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     logger.error("La consulta quedó guardada, pero no se pudo enviar el aviso por correo", {
-      email: input.email,
       cause: error instanceof Error ? error.message : "error",
     });
   }
