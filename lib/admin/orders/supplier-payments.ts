@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { ulid } from "ulid";
 
+import { recordOrderAudit, type OrderActor } from "@/lib/admin/orders/common";
 import { db } from "@/lib/db";
-import { auditLog } from "@/lib/db/schema/audit";
 import { orderItems, orders } from "@/lib/db/schema/orders";
 import { formatPEN } from "@/lib/currency";
 import { assertCanPaySupplierBalance } from "@/lib/orders/balance-rules";
@@ -36,7 +35,7 @@ const METHOD_LABEL: Record<SupplierPaymentMethod, string> = {
 export async function registerSupplierPayment(
   orderId: string,
   input: SupplierPaymentRequest,
-  actor: { id: string; name: string },
+  actor: OrderActor,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update").limit(1);
@@ -68,11 +67,7 @@ export async function registerSupplierPayment(
         ? { supplierAdvancePreparedAt: new Date(), supplierAdvanceMethod: input.method, supplierAdvanceDestination: destination }
         : { supplierBalancePreparedAt: new Date(), supplierBalanceMethod: input.method, supplierBalanceDestination: destination };
       await tx.update(orderItems).set(prepared).where(eq(orderItems.id, line.id));
-      await tx.insert(auditLog).values({
-        id: ulid(), actorId: actor.id, actorName: actor.name,
-        action: `Preparó el ${paymentLabel} al proveedor ${line.supplierName ?? ""} por ${line.productName} del pedido ${order.number} mediante ${METHOD_LABEL[input.method]}`,
-        module: "Pedidos",
-      });
+      await recordOrderAudit(tx, actor, `Preparó el ${paymentLabel} al proveedor ${line.supplierName ?? ""} por ${line.productName} del pedido ${order.number} mediante ${METHOD_LABEL[input.method]}`);
       return true;
     }
 
@@ -103,11 +98,7 @@ export async function registerSupplierPayment(
         supplierBalanceReceiptKey: input.receiptKey ?? null,
       };
     await tx.update(orderItems).set(completed).where(eq(orderItems.id, line.id));
-    await tx.insert(auditLog).values({
-      id: ulid(), actorId: actor.id, actorName: actor.name,
-      action: `Confirmó el pago del ${paymentLabel} por ${formatPEN(amountCents / 100)} al proveedor ${line.supplierName ?? ""} por ${line.productName} del pedido ${order.number} mediante ${METHOD_LABEL[method]}${input.reference?.trim() ? `, operación ${input.reference.trim()}` : ""}`,
-      module: "Pedidos",
-    });
+    await recordOrderAudit(tx, actor, `Confirmó el pago del ${paymentLabel} por ${formatPEN(amountCents / 100)} al proveedor ${line.supplierName ?? ""} por ${line.productName} del pedido ${order.number} mediante ${METHOD_LABEL[method]}${input.reference?.trim() ? `, operación ${input.reference.trim()}` : ""}`);
     return true;
   });
 }

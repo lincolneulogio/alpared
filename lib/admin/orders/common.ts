@@ -6,6 +6,7 @@ import { auditLog } from "@/lib/db/schema/audit";
 import { orderItems } from "@/lib/db/schema/orders";
 import { InsufficientStockError } from "@/lib/orders/inventory";
 import { OrderOperationError } from "@/lib/orders/order-rules";
+import { SourcingRuleError } from "@/lib/orders/sourcing-rules";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
 
 /** Miembro del equipo que realiza un cambio, para inventario y auditoría. */
@@ -21,7 +22,7 @@ export async function recordOrderAudit(tx: DbTransaction, actor: OrderActor, act
 
 /** Traduce errores de dominio de pedidos a respuesta HTTP; null si no es uno de ellos. */
 export function orderErrorResponse(error: unknown): Response | null {
-  if (error instanceof OrderOperationError) {
+  if (error instanceof OrderOperationError || error instanceof SourcingRuleError) {
     return Response.json({ error: error.message }, { status: error.statusCode });
   }
   if (error instanceof InsufficientStockError) {
