@@ -36,12 +36,12 @@ const chargeForReconciliation = z.object({
   current_amount: z.number().int().nonnegative(),
   amount_refunded: z.number().int().nonnegative(),
   currency: z.literal("PEN"),
-  response_code: z.literal("venta_exitosa"),
-  state: z.literal("Exitosa"),
+  response_code: z.string(),
+  state: z.string(),
   metadata: z.object({ order_id: z.string().min(1) }),
 });
 
-export async function getCulqiChargeForReconciliation(chargeId: string) {
+export async function getCulqiChargeOutcomeForReconciliation(chargeId: string) {
   if (!env.CULQI_SECRET_KEY) throw new Error("Culqi no está configurado.");
   const response = await fetch(`https://api.culqi.com/v2/charges/${encodeURIComponent(chargeId)}`, {
     headers: { Authorization: `Bearer ${env.CULQI_SECRET_KEY}` },
@@ -50,11 +50,25 @@ export async function getCulqiChargeForReconciliation(chargeId: string) {
   });
   if (!response.ok) throw new Error(`No se pudo consultar el cargo en Culqi (${response.status}).`);
   const parsed = chargeForReconciliation.safeParse(await response.json());
-  if (!parsed.success || parsed.data.id !== chargeId ||
-      parsed.data.amount_refunded !== 0 || parsed.data.current_amount !== parsed.data.amount) {
+  if (!parsed.success || parsed.data.id !== chargeId || parsed.data.amount_refunded !== 0) {
+    throw new Error("El cargo no tiene datos verificables para conciliar.");
+  }
+  if (parsed.data.response_code === "venta_exitosa" && parsed.data.state === "Exitosa" &&
+      parsed.data.current_amount === parsed.data.amount) {
+    return { outcome: "successful" as const, charge: parsed.data };
+  }
+  if (parsed.data.state === "Rechazada" && parsed.data.current_amount === 0) {
+    return { outcome: "rejected" as const, charge: parsed.data };
+  }
+  throw new Error("El cargo no es una venta exitosa ni un rechazo definitivo verificable.");
+}
+
+export async function getCulqiChargeForReconciliation(chargeId: string) {
+  const result = await getCulqiChargeOutcomeForReconciliation(chargeId);
+  if (result.outcome !== "successful") {
     throw new Error("El cargo no es una venta exitosa sin reembolsos verificable.");
   }
-  return parsed.data;
+  return result.charge;
 }
 
 /**

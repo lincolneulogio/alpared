@@ -11,7 +11,7 @@ import { orders } from "@/lib/db/schema/orders";
 import { logger } from "@/lib/logger";
 import { sendPaymentResultEmail } from "@/lib/orders/customer-mail";
 import { firstChargeCents } from "@/lib/orders/payment-plan";
-import { getCulqiChargeForReconciliation } from "@/lib/payments/culqi";
+import { getCulqiChargeOutcomeForReconciliation } from "@/lib/payments/culqi";
 import { invalidInput } from "@/lib/validations/errors";
 
 const input = z.object({ chargeId: z.string().trim().regex(/^chr_(test|live)_[a-zA-Z0-9]+$/).max(80) }).strict();
@@ -32,17 +32,36 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ error: "El pedido no tiene un cobro pendiente de conciliación." }, { status: 409 });
   }
 
-  let charge: Awaited<ReturnType<typeof getCulqiChargeForReconciliation>>;
+  let verification: Awaited<ReturnType<typeof getCulqiChargeOutcomeForReconciliation>>;
   try {
-    charge = await getCulqiChargeForReconciliation(parsed.data.chargeId);
+    verification = await getCulqiChargeOutcomeForReconciliation(parsed.data.chargeId);
   } catch (cause) {
     logger.error("No se pudo verificar el cargo Culqi para conciliación", {
       orderId: id, chargeId: parsed.data.chargeId, cause: cause instanceof Error ? cause.message : "error",
     });
     return Response.json({ error: "No se pudo verificar un cargo exitoso y sin reembolsos en Culqi. El pedido permanece bloqueado." }, { status: 409 });
   }
+  const charge = verification.charge;
   if (charge.metadata.order_id !== id || charge.amount !== firstChargeCents(order)) {
     return Response.json({ error: "El cargo no corresponde a este pedido o su importe no coincide." }, { status: 409 });
+  }
+
+  if (verification.outcome === "rejected") {
+    const released = await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(orders).where(eq(orders.id, id)).for("update").limit(1);
+      if (!current || current.sourcingStatus !== "confirmado" || current.paymentMethod !== "tarjeta" ||
+          current.paymentStatus !== "pendiente" || current.status !== "pendiente" || !current.cardAttemptStatus ||
+          firstChargeCents(current) !== charge.amount) return false;
+      await tx.update(orders).set({ cardAttemptStatus: null }).where(eq(orders.id, id));
+      await tx.insert(auditLog).values({
+        id: ulid(), actorId: session.user.id, actorName: session.user.name,
+        action: `Verificó que el cargo ${charge.id} fue rechazado en Culqi y habilitó un nuevo intento para ${current.number}`,
+        module: "Pedidos",
+      });
+      return true;
+    });
+    if (!released) return Response.json({ error: "El pedido cambió durante la verificación del rechazo." }, { status: 409 });
+    return Response.json({ ok: true, rejected: true });
   }
 
   const result = await db.transaction(async (tx) => {

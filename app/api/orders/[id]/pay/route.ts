@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { AbortError } from "p-retry";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth";
@@ -78,6 +79,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }, order.sourcingStatus === null ? {} : { retries: 0 });
   } catch (cause) {
     logger.error("Culqi rechazó el cargo", { orderId: order.id, cause: cause instanceof Error ? cause.message : "error" });
+    // Culqi usa errores 4xx para rechazos definitivos (la compra no se realizó).
+    // Solo los resultados ambiguos de red/servidor deben bloquear reintentos.
+    if (cause instanceof AbortError) {
+      if (order.sourcingStatus !== null) {
+        await db.update(orders).set({ cardAttemptStatus: null }).where(and(
+          eq(orders.id, order.id), eq(orders.paymentStatus, "pendiente"), eq(orders.cardAttemptStatus, "procesando"),
+        ));
+      }
+      return Response.json({
+        error: cause.message || "Culqi rechazó el pago. Revisa los datos o intenta con otra tarjeta.",
+      }, { status: 402 });
+    }
     if (order.sourcingStatus !== null) {
       await db.update(orders).set({ cardAttemptStatus: "revision" }).where(and(
         eq(orders.id, order.id), eq(orders.paymentStatus, "pendiente"), eq(orders.cardAttemptStatus, "procesando"),
