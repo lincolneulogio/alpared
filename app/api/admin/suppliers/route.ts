@@ -95,7 +95,7 @@ export async function DELETE(request: Request) {
       id: ulid(),
       actorId: session.user.id,
       actorName: session.user.name,
-      action: `Eliminó proveedor ${supplier.name} y sus artículos`,
+      action: `Eliminó proveedor ${supplier.name}`,
       module: "Proveedores",
     });
     return supplier;

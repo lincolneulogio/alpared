@@ -6,6 +6,7 @@ import { GhostButton, PrimaryButton, useAdminModuleAccess } from "@/components/a
 import { SupplierFormCard } from "@/components/admin/views/catalog/suppliers/SupplierFormCard";
 import { SupplierList } from "@/components/admin/views/catalog/suppliers/SupplierList";
 import { SupplierProductsCard } from "@/components/admin/views/catalog/suppliers/SupplierProductsCard";
+import { SupplierStatementCard } from "@/components/admin/views/catalog/suppliers/SupplierStatementCard";
 import {
   emptySupplierForm,
   formFromSupplier,
@@ -30,6 +31,7 @@ export function ProveedoresView() {
   const [showProductModal, setShowProductModal] = useState(false);
   // Los artículos viven en el catálogo: sin ese módulo solo se gestionan los proveedores.
   const canProducts = useAdminModuleAccess("products");
+  const canStatement = useAdminModuleAccess("suppliers");
   const catalog = useSupplierCatalog(canProducts);
   const { products, setProducts, categories, load: loadProducts } = catalog;
 
@@ -80,7 +82,7 @@ export function ProveedoresView() {
   }
 
   async function deleteSupplier(id: string, name: string) {
-    if (!confirm(`¿Eliminar el proveedor "${name}" y todos sus artículos?`)) return;
+    if (!confirm(`¿Eliminar el proveedor "${name}"? Solo es posible si no tiene artículos ni pedidos.`)) return;
 
     try {
       await api.delete("admin/suppliers", { json: { id } });
@@ -131,6 +133,8 @@ export function ProveedoresView() {
           void loadProducts();
         }}
       />
+
+      {selectedSupplier && canStatement ? <SupplierStatementCard supplierId={selectedSupplier.id} /> : null}
 
       {selectedSupplier && canProducts && (
         <SupplierProductsCard
