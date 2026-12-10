@@ -7,7 +7,7 @@ import { api } from "@/lib/http";
 export function useClientCount(enabled: boolean): { count: number | null; error: boolean } {
   const { data, isError } = useQuery({
     queryKey: ["admin", "clients", "count"],
-    queryFn: async () => (await api.get("admin/clients").json<{ id: string }[]>()).length,
+    queryFn: async () => (await api.get("admin/clients/count").json<{ count: number }>()).count,
     enabled,
   });
   return { count: enabled ? data ?? null : null, error: enabled && isError };
