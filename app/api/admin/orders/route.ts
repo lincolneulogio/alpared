@@ -19,7 +19,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   const access = await getSiteStaffSession(ACCESS);
   if (access.error) return access.error;
-  const actor = access.session.user.name || access.session.user.email;
+  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
 
   const parsed = statusInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -41,7 +41,7 @@ export async function PUT(request: Request) {
 export async function PATCH(request: Request) {
   const access = await getSiteStaffSession(ACCESS);
   if (access.error) return access.error;
-  const actor = access.session.user.name || access.session.user.email;
+  const actor = { id: access.session.user.id, name: access.session.user.name || access.session.user.email };
 
   const parsed = orderPatchInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

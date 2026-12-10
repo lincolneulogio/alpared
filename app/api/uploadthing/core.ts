@@ -1,24 +1,31 @@
 import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTFiles } from "uploadthing/server";
 import { z } from "zod";
 
-import { auth } from "@/lib/auth";
+import { getSiteStaffSession } from "@/lib/admin/server-auth";
+import { db } from "@/lib/db";
+import { orderItems } from "@/lib/db/schema/orders";
 import { env } from "@/lib/env";
+import { supplierReceiptFolder } from "@/lib/orders/supplier-receipts";
 
 const upload = createUploadthing();
 const imageInput = z.object({
   resourceId: z.string().trim().min(1).max(80).regex(/^[a-zA-Z0-9_-]+$/),
+});
+const receiptInput = z.object({
+  orderId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+  itemId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+  kind: z.enum(["advance", "balance"]),
 });
 
 function imageRoute(folder: string, maxFileCount = 1) {
   return upload({ image: { maxFileSize: "4MB", maxFileCount } })
     .input(imageInput)
     .middleware(async ({ req, input, files }) => {
-      const session = await auth.api.getSession({ headers: req.headers });
-      if (!session || !["ADMIN", "SUPERADMIN"].includes(session.user.role ?? "")) {
-        throw new UploadThingError("No autorizado para subir imágenes.");
-      }
+      const { session } = await getSiteStaffSession(false, req.headers);
+      if (!session) throw new UploadThingError("No autorizado para subir imágenes.");
       if (!env.UPLOADTHING_TOKEN) {
         throw new UploadThingError("El servicio de imágenes no está configurado.");
       }
@@ -60,12 +67,10 @@ const supplierPaymentReceipt = upload({
   image: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
   pdf: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
 })
-  .input(imageInput)
+  .input(receiptInput)
   .middleware(async ({ req, input, files }) => {
-    const session = await auth.api.getSession({ headers: req.headers });
-    if (!session || !["ADMIN", "SUPERADMIN"].includes(session.user.role ?? "")) {
-      throw new UploadThingError("No autorizado para subir comprobantes.");
-    }
+    const { session } = await getSiteStaffSession({ module: "orders" }, req.headers);
+    if (!session) throw new UploadThingError("No autorizado para subir comprobantes.");
     if (!env.UPLOADTHING_TOKEN) {
       throw new UploadThingError("El servicio de archivos no está configurado.");
     }
@@ -79,7 +84,11 @@ const supplierPaymentReceipt = upload({
       throw new UploadThingError("El comprobante debe ser una imagen JPG, PNG o WebP, o un PDF.");
     }
 
-    const folder = `supplier-payment-receipts/${input.resourceId}`;
+    const [line] = await db.select({ id: orderItems.id }).from(orderItems)
+      .where(and(eq(orderItems.orderId, input.orderId), eq(orderItems.id, input.itemId))).limit(1);
+    if (!line) throw new UploadThingError("La línea no pertenece a este pedido.");
+
+    const folder = supplierReceiptFolder(input.orderId, input.itemId, input.kind);
     return {
       userId: session.user.id,
       folder,

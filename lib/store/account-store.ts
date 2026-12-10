@@ -23,6 +23,10 @@ export interface AccountPaymentUpdate {
   status?: PaymentStatus;
   reference?: string;
   rejectReason?: string;
+  /** Obligatorio al reembolsar. */
+  refundReason?: string;
+  /** Reembolso con pagos a productores ya hechos: el equipo asume ese importe. */
+  acknowledgeSupplierPayments?: boolean;
 }
 
 export interface AccountShipmentUpdate {

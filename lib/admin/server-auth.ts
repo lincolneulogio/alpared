@@ -46,8 +46,8 @@ export async function readStaffModuleAccess(): Promise<Record<AdminPermissionMod
 
 type ViewerResult = { viewer: AdminViewer; status: null } | { viewer: null; status: 401 | 403 };
 
-async function resolveViewer(): Promise<ViewerResult> {
-  const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
+async function resolveViewer(requestHeaders?: Headers): Promise<ViewerResult> {
+  const session = await auth.api.getSession({ headers: requestHeaders ?? await headers() }).catch(() => null);
   if (!session) return { viewer: null, status: 401 };
   const [account] = await db.select({ role: user.role, isActive: user.isActive })
     .from(user)
@@ -77,8 +77,12 @@ function deny(status: 401 | 403, error: string): SiteStaffSessionResult {
   return { session: null, role: null, error: Response.json({ error }, { status }) };
 }
 
-export async function getSiteStaffSession(requirement: SiteStaffRequirement = false): Promise<SiteStaffSessionResult> {
-  const { viewer, status } = await resolveViewer();
+/** `requestHeaders` permite usarlo fuera del contexto de `next/headers` (p. ej. middleware de UploadThing). */
+export async function getSiteStaffSession(
+  requirement: SiteStaffRequirement = false,
+  requestHeaders?: Headers,
+): Promise<SiteStaffSessionResult> {
+  const { viewer, status } = await resolveViewer(requestHeaders);
   if (!viewer) return deny(status, "No autorizado");
 
   const access = requirementToAccess(requirement);

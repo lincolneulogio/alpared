@@ -98,7 +98,7 @@ export function SupplierPaymentStep({ orderId, line, kind, amountCents, singlePa
     setReceiptKey("");
     setReceiptName(file.name);
     try {
-      await startUpload([file], { resourceId: `${orderId}_${line.id}_${kind}` });
+      await startUpload([file], { orderId, itemId: line.id, kind });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo subir el comprobante.");
     }

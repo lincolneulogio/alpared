@@ -5,12 +5,15 @@ import { Download } from "lucide-react";
 import { useQueryState, parseAsString, parseAsStringEnum } from "nuqs";
 
 import { AdminCard, AdminSearch, GhostButton } from "@/components/admin";
+import { formatPEN } from "@/lib/currency";
+import { supplierPaidCents } from "@/lib/orders/payment-plan";
+import type { AccountOrder } from "@/lib/store/account-store";
 import { downloadExcel } from "@/components/admin/excel";
 import { cn } from "@/lib/utils";
 import { FilterSelect } from "./orders/FilterSelect";
 import { PAY_FILTERS, PAY_LABEL, type PayFilter } from "./orders/pagos/paymentMeta";
 import { PaymentRow } from "./orders/pagos/PaymentRow";
-import { RejectPaymentModal } from "./orders/pagos/RejectPaymentModal";
+import { PaymentReasonModal, type PaymentReasonKind } from "./orders/pagos/PaymentReasonModal";
 import { usePaymentActions } from "./orders/pagos/usePaymentActions";
 
 const HEADINGS = ["Pedido", "Cliente", "Método", "Monto", "Referencia de operación", "Estado", "Motivo", "Acciones"];
@@ -20,7 +23,17 @@ export function PagosView() {
 
   const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const [filter, setFilter] = useQueryState("estado", parseAsStringEnum<PayFilter>(PAY_FILTERS).withDefault("todos"));
-  const [rejectId, setRejectId] = useState<string | null>(null);
+  const [reasonRequest, setReasonRequest] = useState<{ orderId: string; kind: PaymentReasonKind; supplierPaidCents: number } | null>(null);
+
+  const requestRefund = (order: AccountOrder) => {
+    const paidCents = supplierPaidCents(order.lines.map((line) => ({
+      supplierUnitCostCents: line.supplierUnitCostCents ?? null,
+      quantity: line.qty,
+      supplierPurchasedAt: line.supplierPurchasedAt ?? null,
+      supplierBalancePaidAt: line.supplierBalancePaidAt ?? null,
+    })), order.deposit != null);
+    setReasonRequest({ orderId: order.id, kind: "reembolso", supplierPaidCents: paidCents });
+  };
 
   const rows = useMemo(
     () =>
@@ -70,8 +83,8 @@ export function PagosView() {
                   onReferenceChange={(value) => setReferenceDraft(order.id, value)}
                   onSaveReference={() => void savePayment(order.id, order.paymentStatus, undefined, true)}
                   onConfirm={() => void savePayment(order.id, "confirmado")}
-                  onRefund={() => void savePayment(order.id, "reembolso")}
-                  onReject={() => setRejectId(order.id)}
+                  onRefund={() => requestRefund(order)}
+                  onReject={() => setReasonRequest({ orderId: order.id, kind: "rechazado", supplierPaidCents: 0 })}
                 />
               ))}
             </tbody>
@@ -79,14 +92,19 @@ export function PagosView() {
         </div>
       </AdminCard>
 
-      {rejectId ? (
-        <RejectPaymentModal
-          key={rejectId}
-          busy={savingOrderId === rejectId}
-          onClose={() => setRejectId(null)}
+      {reasonRequest ? (
+        <PaymentReasonModal
+          key={`${reasonRequest.kind}-${reasonRequest.orderId}`}
+          kind={reasonRequest.kind}
+          busy={savingOrderId === reasonRequest.orderId}
+          notice={reasonRequest.supplierPaidCents > 0
+            ? `Ya pagaste ${formatPEN(reasonRequest.supplierPaidCents / 100)} a productores por este pedido. Si reembolsas al cliente, AlpaRed asume ese importe.`
+            : undefined}
+          onClose={() => setReasonRequest(null)}
           onSubmit={(reason) => {
-            void savePayment(rejectId, "rechazado", reason).then((saved) => {
-              if (saved) setRejectId(null);
+            const { orderId, kind, supplierPaidCents: paid } = reasonRequest;
+            void savePayment(orderId, kind, reason, false, paid > 0).then((saved) => {
+              if (saved) setReasonRequest(null);
             });
           }}
         />

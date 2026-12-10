@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { orders } from "@/lib/db/schema/orders";
-import { assertSupplierPurchasesRecorded } from "@/lib/admin/orders/common";
+import { assertSupplierPurchasesRecorded, recordOrderAudit, type OrderActor } from "@/lib/admin/orders/common";
 import type { LockedOrder } from "@/lib/admin/orders/current";
 import { STATUS_LABEL, type ShipmentInput } from "@/lib/admin/orders/schemas";
 import { orderStatusForShipmentStatus, planShipmentChange, planStatusChange } from "@/lib/orders/order-rules";
@@ -14,8 +14,9 @@ export async function applyShipmentChange(
   orderId: string,
   shipment: ShipmentInput,
   notifyCustomer: boolean,
+  actor: OrderActor,
 ) {
-  const shipmentPlan = planShipmentChange(current, shipment.status);
+  const shipmentPlan = planShipmentChange(current, shipment);
   const nextOrderStatus = orderStatusForShipmentStatus(current, shipment.status);
   const orderPlan = nextOrderStatus === current.status ? null : planStatusChange(current, nextOrderStatus);
   if (shipmentPlan.requireSupplierPurchases || orderPlan?.requireSupplierPurchases) {
@@ -37,6 +38,11 @@ export async function applyShipmentChange(
       shipmentTracking: orders.shipmentTracking,
       shipmentStatus: orders.shipmentStatus,
     });
+
+  const tracking = shipment.tracking ? `, guía ${shipment.tracking}` : "";
+  const carrier = shipment.carrier ? `, transportista ${shipment.carrier}` : "";
+  await recordOrderAudit(tx, actor,
+    `Actualizó el envío del pedido ${current.number}: de «${current.shipmentStatus}» a «${shipment.status}»${carrier}${tracking}`);
 
   const notification = current.shipmentStatus !== shipment.status || current.status !== nextOrderStatus || notifyCustomer
     ? {

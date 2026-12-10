@@ -10,6 +10,7 @@ import { formatPEN } from "@/lib/currency";
 import { api, readApiError } from "@/lib/http";
 import type { AccountOrder } from "@/lib/store/account-store";
 import { solesInputToCents } from "../abastecimiento/types";
+import { RevertBalanceForm } from "./RevertBalanceForm";
 
 type BalanceMethod = "efectivo" | "yape" | "transferencia" | "tarjeta";
 
@@ -41,15 +42,24 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
     && order.status !== "cancelado";
   const logisticsCents = solesInputToCents(logistics, { allowZero: true });
 
-  async function save(json: object, success: string) {
+  const delivered = order.status === "entregado" || order.shipmentStatus === "entregado";
+  const revertBlockedReason = delivered
+    ? "El pedido ya está entregado: el saldo no se puede revertir."
+    : order.lines.some((line) => line.supplierBalancePaidAt)
+      ? "Ya pagaste el saldo a un productor con este cobro: no se puede revertir."
+      : null;
+
+  async function save(json: object, success: string): Promise<boolean> {
     setSaving(true); setMessage(null);
     try {
       await api.patch("admin/orders", { json: { id: order.id, ...json } });
       await queryClient.invalidateQueries({ queryKey: ["account"] });
       setMessage({ ok: true, text: success });
       setReference("");
+      return true;
     } catch (cause) {
       setMessage({ ok: false, text: await readApiError(cause, "No se pudo guardar.") });
+      return false;
     } finally { setSaving(false); }
   }
 
@@ -97,7 +107,22 @@ export function CustomerPaymentsCard({ order }: { order: AccountOrder }) {
         </form>
       ) : null}
 
-      {order.sourcingStatus === "confirmado" ? (
+      {twoPart && order.balanceStatus === "confirmado" ? (
+        <RevertBalanceForm
+          blockedReason={revertBlockedReason}
+          saving={saving}
+          onRevert={(reason) => save({ balanceRevert: { reason } }, "Saldo revertido. Vuelve a registrarlo cuando recibas el pago.")}
+        />
+      ) : null}
+
+      {order.sourcingStatus === "confirmado" && delivered ? (
+        <p className="mt-3 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border">
+          <span className="font-bold">Flete y SENASA reales:</span>{" "}
+          {order.logisticsCost == null ? "Sin registrar" : formatPEN(order.logisticsCost)}
+          <span className="block text-[11.5px] text-[#66736a] dark:text-gray-300">El pedido está entregado: el flete ya no se puede editar.</span>
+        </p>
+      ) : null}
+      {order.sourcingStatus === "confirmado" && !delivered ? (
         <form noValidate className="mt-3 space-y-2 border-t border-[#eef0ec] pt-3 text-[12.5px] dark:border-border" onSubmit={(event) => {
           event.preventDefault();
           void save({ logisticsCostCents: logisticsCents }, "Costo de flete y SENASA actualizado.");

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { SalesReport } from "@/lib/admin/sales-types";
-import { api } from "@/lib/http";
+import { salesReportQuery } from "./useSalesReport";
 
 export interface YearlyState {
   report: SalesReport | null;
@@ -12,34 +12,10 @@ export interface YearlyState {
 
 /** Reporte de ventas del año en curso (todas las categorías); solo si `enabled`. */
 export function useYearlyReport(enabled: boolean): YearlyState {
-  const [report, setReport] = useState<SalesReport | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    if (!enabled) {
-      setReport(null);
-      setError(false);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    setError(false);
-    api.get("admin/stats", { searchParams: { period: "Año", category: "Todas" } })
-      .json<SalesReport>()
-      .then((nextReport) => {
-        if (active) setReport(nextReport);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled]);
-
-  return { report, loading, error };
+  const { data, isLoading, isError } = useQuery({ ...salesReportQuery("Año", "Todas"), enabled });
+  return {
+    report: enabled ? data ?? null : null,
+    loading: enabled && isLoading,
+    error: enabled && isError,
+  };
 }

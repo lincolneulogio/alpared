@@ -12,6 +12,7 @@ import { useAccount } from "@/components/cuenta";
 import { adminHref } from "@/lib/admin/navigation";
 import { ORDER_STATUSES } from "@/components/admin/views/orders/orderStatuses";
 import type { AccountOrder } from "@/lib/store/account-store";
+import { isClosedOrder } from "@/lib/orders/order-rules";
 import { cn } from "@/lib/utils";
 
 const FULFILLMENT_STATUSES: ReadonlySet<AccountOrder["status"]> = new Set([
@@ -34,6 +35,9 @@ interface OrderStatusSelectProps {
  */
 function blockedReason(order: OrderStatusInfo, next: AccountOrder["status"]): string | null {
   if (next === order.status) return null;
+  if (isClosedOrder(order)) {
+    return "El pedido ya fue entregado y está cerrado. Para un reclamo, registra una incidencia en el envío.";
+  }
   if (FULFILLMENT_STATUSES.has(next) && order.paymentStatus !== "confirmado") {
     return "Confirma el pago en Pagos antes de avanzar el pedido.";
   }
@@ -48,6 +52,7 @@ export function OrderStatusSelect({ order, fullWidth = false }: OrderStatusSelec
   const { log } = useAdmin();
   const [saving, setSaving] = useState(false);
   const needsPayment = order.paymentStatus !== "confirmado";
+  const closed = isClosedOrder(order);
 
   const handleChange = (nextStatus: AccountOrder["status"]) => {
     if (nextStatus === order.status || saving) return;
@@ -73,13 +78,14 @@ export function OrderStatusSelect({ order, fullWidth = false }: OrderStatusSelec
       <span className={cn("relative inline-block", fullWidth && "block w-full")}>
         <select
           value={order.status}
-          disabled={saving}
+          disabled={saving || closed}
           onChange={(e) => handleChange(e.target.value as AccountOrder["status"])}
           aria-label={`Cambiar estado del pedido ${order.number}`}
-          title={needsPayment ? "Este pedido aún no tiene el pago confirmado" : undefined}
+          title={closed ? "Pedido entregado: estado final" : needsPayment ? "Este pedido aún no tiene el pago confirmado" : undefined}
           className={cn(
             "appearance-none rounded-lg border border-[#e5e8e3] bg-[#fafafa] py-1.5 pr-8 pl-2.5 text-[12px] font-semibold focus:border-primary focus:outline-none disabled:cursor-wait disabled:opacity-60 dark:border-border dark:bg-input dark:text-foreground dark:[color-scheme:dark]",
             fullWidth && "w-full px-3 py-2.5 pr-9 text-[13px]",
+            closed && "disabled:cursor-not-allowed",
           )}
         >
           {ORDER_STATUSES.map((s) => {

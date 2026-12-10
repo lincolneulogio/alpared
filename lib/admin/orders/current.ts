@@ -15,6 +15,8 @@ export async function lockOrderForPatch(tx: DbTransaction, orderId: string) {
       paymentRejectReason: orders.paymentRejectReason,
       paidAt: orders.paidAt,
       shipmentStatus: orders.shipmentStatus,
+      shipmentCarrier: orders.shipmentCarrier,
+      shipmentTracking: orders.shipmentTracking,
       sourcingStatus: orders.sourcingStatus,
       cardAttemptStatus: orders.cardAttemptStatus,
       paymentMethod: orders.paymentMethod,

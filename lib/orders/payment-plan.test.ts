@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { balanceCents, depositCentsFor, firstChargeCents, splitInTwo, supplierPaymentSplit } from "./payment-plan";
+import { balanceCents, depositCentsFor, firstChargeCents, splitInTwo, supplierPaidCents, supplierPaymentSplit } from "./payment-plan";
 
 describe("plan de pagos 50 % / 50 %", () => {
   it("divide el lote de 150 animales del plan de negocios", () => {
@@ -22,5 +22,20 @@ describe("plan de pagos 50 % / 50 %", () => {
   it("rechaza importes inválidos", () => {
     expect(() => splitInTwo(-1)).toThrow(RangeError);
     expect(() => splitInTwo(1.5)).toThrow(RangeError);
+  });
+});
+
+describe("importe ya pagado a productores", () => {
+  const line = { supplierUnitCostCents: 1_001, quantity: 3, supplierPurchasedAt: null, supplierBalancePaidAt: null };
+
+  it("suma anticipos y saldos pagados en pedidos en dos partes", () => {
+    expect(supplierPaidCents([line], true)).toBe(0);
+    expect(supplierPaidCents([{ ...line, supplierPurchasedAt: new Date() }], true)).toBe(1_502);
+    expect(supplierPaidCents([{ ...line, supplierPurchasedAt: new Date(), supplierBalancePaidAt: new Date() }], true)).toBe(3_003);
+  });
+
+  it("en pedidos antiguos el anticipo es el pago único y sin costo no suma", () => {
+    expect(supplierPaidCents([{ ...line, supplierPurchasedAt: "2026-01-01" }], false)).toBe(3_003);
+    expect(supplierPaidCents([{ ...line, supplierUnitCostCents: null, supplierPurchasedAt: new Date() }], true)).toBe(0);
   });
 });

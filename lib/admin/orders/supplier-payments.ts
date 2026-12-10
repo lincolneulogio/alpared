@@ -8,6 +8,7 @@ import { formatPEN } from "@/lib/currency";
 import { assertCanPaySupplierBalance } from "@/lib/orders/balance-rules";
 import { assertCanRegisterPurchase, SourcingRuleError } from "@/lib/orders/sourcing-rules";
 import { supplierPaymentSplit } from "@/lib/orders/payment-plan";
+import { isReceiptForPayment } from "@/lib/orders/supplier-receipts";
 
 export type SupplierPaymentKind = "advance" | "balance";
 export type SupplierPaymentMethod = "efectivo" | "yape" | "transferencia";
@@ -80,6 +81,9 @@ export async function registerSupplierPayment(
     }
     if (method !== "efectivo" && !input.reference?.trim()) {
       throw new SourcingRuleError("Ingresa el número de operación del pago.");
+    }
+    if (input.receiptKey && !isReceiptForPayment(input.receiptKey, orderId, line.id, input.kind)) {
+      throw new SourcingRuleError("El comprobante no corresponde a este pago. Súbelo de nuevo desde esta línea.", 409);
     }
     if (line.supplierUnitCostCents === null) {
       throw new SourcingRuleError("Registra el costo del proveedor antes de confirmar el pago.", 409);

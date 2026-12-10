@@ -2,10 +2,22 @@ import { and, eq, isNull } from "drizzle-orm";
 import { ulid } from "ulid";
 
 import { userNotifications, userPrefs } from "@/lib/db/schema/account";
+import { auditLog } from "@/lib/db/schema/audit";
 import { orderItems } from "@/lib/db/schema/orders";
 import { InsufficientStockError } from "@/lib/orders/inventory";
 import { OrderOperationError } from "@/lib/orders/order-rules";
 import type { DbTransaction } from "@/lib/orders/db-transaction";
+
+/** Miembro del equipo que realiza un cambio, para inventario y auditoría. */
+export interface OrderActor {
+  id: string;
+  name: string;
+}
+
+/** Deja constancia en la auditoría, dentro de la misma transacción del cambio. */
+export async function recordOrderAudit(tx: DbTransaction, actor: OrderActor, action: string): Promise<void> {
+  await tx.insert(auditLog).values({ id: ulid(), actorId: actor.id, actorName: actor.name, action, module: "Pedidos" });
+}
 
 /** Traduce errores de dominio de pedidos a respuesta HTTP; null si no es uno de ellos. */
 export function orderErrorResponse(error: unknown): Response | null {

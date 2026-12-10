@@ -51,3 +51,23 @@ export function balanceCents(order: OrderAmounts): number {
 export function supplierPaymentSplit(unitCostCents: number, quantity: number): TwoPartAmount {
   return splitInTwo(unitCostCents * quantity);
 }
+
+export interface SupplierPaidLine {
+  supplierUnitCostCents: number | null;
+  quantity: number;
+  supplierPurchasedAt: Date | string | null;
+  supplierBalancePaidAt: Date | string | null;
+}
+
+/**
+ * Importe ya pagado a productores. En pedidos en dos partes el anticipo y el
+ * saldo son mitades; en pedidos antiguos el «anticipo» es el pago único.
+ */
+export function supplierPaidCents(lines: readonly SupplierPaidLine[], twoPart: boolean): number {
+  return lines.reduce((sum, line) => {
+    if (line.supplierUnitCostCents === null) return sum;
+    const split = supplierPaymentSplit(line.supplierUnitCostCents, line.quantity);
+    if (!twoPart) return sum + (line.supplierPurchasedAt ? split.firstCents + split.secondCents : 0);
+    return sum + (line.supplierPurchasedAt ? split.firstCents : 0) + (line.supplierBalancePaidAt ? split.secondCents : 0);
+  }, 0);
+}

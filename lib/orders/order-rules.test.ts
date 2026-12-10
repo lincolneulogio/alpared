@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   OrderOperationError,
+  assertLogisticsEditable,
   planCustomerCancel,
   planPaymentChange,
   planShipmentChange,
@@ -20,6 +21,8 @@ const sourcingOrder: OrderSnapshot = {
   balanceStatus: "pendiente",
 };
 const legacyOrder: OrderSnapshot = { ...sourcingOrder, sourcingStatus: null };
+
+const deliveredOrder: OrderSnapshot = { ...sourcingOrder, status: "entregado", paymentStatus: "confirmado", balanceStatus: "confirmado" };
 
 describe("planStatusChange", () => {
   it("bloquea cualquier cambio con un cobro de tarjeta en conciliación", () => {
@@ -55,6 +58,13 @@ describe("planStatusChange", () => {
     expect(() => planStatusChange(inRoute, "entregado")).toThrow("saldo contra entrega");
     expect(planStatusChange({ ...inRoute, balanceStatus: "confirmado" }, "entregado").requireSupplierPurchases).toBe(true);
     expect(() => planStatusChange({ ...inRoute, depositCents: null }, "entregado")).not.toThrow();
+  });
+
+  it("un pedido entregado no retrocede ni se cancela", () => {
+    for (const next of ["confirmado", "preparando", "en-camino", "pendiente", "cancelado"] as const) {
+      expect(() => planStatusChange(deliveredOrder, next)).toThrow("entregado no se puede");
+    }
+    expect(() => planStatusChange({ ...deliveredOrder, sourcingStatus: null }, "cancelado")).toThrow("entregado no se puede");
   });
 });
 
@@ -93,26 +103,71 @@ describe("planPaymentChange", () => {
     expect(() => planPaymentChange(sourcingOrder, { status: "reembolso" })).toThrow("reembolsar");
   });
 
+  it("exige el motivo del reembolso", () => {
+    expect(() => planPaymentChange(deliveredOrder, { status: "reembolso" })).toThrow("motivo del reembolso");
+    expect(() => planPaymentChange(deliveredOrder, { status: "reembolso", refundReason: "  " })).toThrow("motivo del reembolso");
+  });
+
   it("actualizar solo la referencia no cambia el estado", () => {
     expect(planPaymentChange(sourcingOrder, { reference: "OP-9" })).toMatchObject({ changes: false, nextStatus: "pendiente" });
+  });
+
+  it("no revierte el pago de un pedido entregado o en preparación", () => {
+    expect(() => planPaymentChange(deliveredOrder, { status: "pendiente" })).toThrow("entregado no se puede revertir");
+    expect(() => planPaymentChange(deliveredOrder, { status: "rechazado" })).toThrow("entregado no se puede revertir");
+    expect(() => planPaymentChange({ ...deliveredOrder, status: "preparando" }, { status: "pendiente" })).toThrow("Regresa el pedido");
+  });
+
+  it("reembolsar un pedido entregado no devuelve unidades al inventario", () => {
+    expect(planPaymentChange({ ...deliveredOrder, sourcingStatus: null }, { status: "reembolso", refundReason: "Producto dañado" }))
+      .toMatchObject({ inventory: "none", nextStatus: "entregado" });
+  });
+
+  it("no sobrescribe la referencia de un pago confirmado", () => {
+    const paid = { ...sourcingOrder, status: "confirmado" as const, paymentStatus: "confirmado" as const, paymentReference: "OP-1" };
+    expect(() => planPaymentChange(paid, { reference: "OP-2" })).toThrow("referencia de un pago confirmado");
+    expect(() => planPaymentChange(paid, { status: "confirmado", reference: "OP-2" })).toThrow("referencia de un pago confirmado");
+    expect(planPaymentChange(paid, { reference: "OP-1" })).toMatchObject({ changes: false });
+    expect(planPaymentChange(paid, { status: "pendiente", reference: "" })).toMatchObject({ nextStatus: "pendiente" });
   });
 });
 
 describe("planShipmentChange", () => {
   it("no registra el envío de una solicitud sin pagar", () => {
-    expect(() => planShipmentChange(sourcingOrder, "en-ruta")).toThrow("Confirma el pago");
+    expect(() => planShipmentChange(sourcingOrder, { status: "en-ruta" })).toThrow("Confirma el pago");
   });
 
   it("exige las compras al productor para enviar", () => {
-    expect(planShipmentChange({ ...sourcingOrder, paymentStatus: "confirmado", status: "preparando" }, "en-ruta"))
+    expect(planShipmentChange({ ...sourcingOrder, paymentStatus: "confirmado", status: "preparando" }, { status: "en-ruta" }))
       .toEqual({ requireSupplierPurchases: true });
-    expect(planShipmentChange(sourcingOrder, "preparando")).toEqual({ requireSupplierPurchases: false });
+    expect(planShipmentChange(sourcingOrder, { status: "preparando" })).toEqual({ requireSupplierPurchases: false });
   });
 
   it("no marca entregado el envío sin el saldo cobrado", () => {
     const paid = { ...sourcingOrder, paymentStatus: "confirmado" as const, status: "en-camino" as const };
-    expect(() => planShipmentChange(paid, "entregado")).toThrow("saldo contra entrega");
-    expect(planShipmentChange({ ...paid, balanceStatus: "confirmado" }, "entregado")).toEqual({ requireSupplierPurchases: true });
+    expect(() => planShipmentChange(paid, { status: "entregado" })).toThrow("saldo contra entrega");
+    expect(planShipmentChange({ ...paid, balanceStatus: "confirmado" }, { status: "entregado" })).toEqual({ requireSupplierPurchases: true });
+  });
+
+  it("un pedido entregado solo admite una incidencia de postventa", () => {
+    expect(() => planShipmentChange(deliveredOrder, { status: "pendiente" })).toThrow("incidencia de postventa");
+    expect(() => planShipmentChange(deliveredOrder, { status: "en-ruta" })).toThrow("incidencia de postventa");
+    expect(planShipmentChange(deliveredOrder, { status: "incidencia" })).toEqual({ requireSupplierPurchases: false });
+    expect(planShipmentChange(deliveredOrder, { status: "entregado" })).toEqual({ requireSupplierPurchases: false });
+  });
+
+  it("no edita transportista ni guía de un pedido entregado", () => {
+    const delivered = { ...deliveredOrder, shipmentCarrier: "Olva", shipmentTracking: "G-1" };
+    expect(() => planShipmentChange(delivered, { status: "incidencia", carrier: "Shalom", tracking: "G-1" })).toThrow("transportista y la guía");
+    expect(() => planShipmentChange(delivered, { status: "entregado", carrier: "Olva", tracking: "G-2" })).toThrow("transportista y la guía");
+    expect(planShipmentChange(delivered, { status: "incidencia", carrier: " Olva ", tracking: "G-1" })).toEqual({ requireSupplierPurchases: false });
+  });
+});
+
+describe("assertLogisticsEditable", () => {
+  it("bloquea el flete de un pedido entregado", () => {
+    expect(() => assertLogisticsEditable(deliveredOrder)).toThrow("flete");
+    expect(() => assertLogisticsEditable({ status: "en-camino" })).not.toThrow();
   });
 });
 

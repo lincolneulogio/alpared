@@ -2,14 +2,19 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { orders } from "@/lib/db/schema/orders";
-import { assertSupplierPurchasesRecorded, notifyOrderCustomer } from "@/lib/admin/orders/common";
+import {
+  assertSupplierPurchasesRecorded,
+  notifyOrderCustomer,
+  recordOrderAudit,
+  type OrderActor,
+} from "@/lib/admin/orders/common";
 import { STATUS_LABEL, type StatusInput } from "@/lib/admin/orders/schemas";
 import { commitOrderInventory, releaseOrderInventory, type LowStockChange } from "@/lib/orders/inventory";
 import { planStatusChange, shipmentStatusForOrderStatus } from "@/lib/orders/order-rules";
 import { minStockOf } from "@/lib/orders/stock-alerts";
 
 /** Cambia el estado del pedido; devuelve `order: null` si no existe. */
-export async function changeOrderStatus(input: StatusInput, actor: string) {
+export async function changeOrderStatus(input: StatusInput, actor: OrderActor) {
   return db.transaction(async (tx) => {
     const [current] = await tx
       .select({
@@ -36,9 +41,9 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
 
     let lowStock: LowStockChange[] = [];
     if (plan.inventory === "release") {
-      await releaseOrderInventory(tx, input.id, actor, plan.releaseReason);
+      await releaseOrderInventory(tx, input.id, actor.name, plan.releaseReason);
     } else if (plan.inventory === "commit") {
-      const committed = await commitOrderInventory(tx, input.id, actor, await minStockOf(tx));
+      const committed = await commitOrderInventory(tx, input.id, actor.name, await minStockOf(tx));
       lowStock = committed.lowStock;
     }
 
@@ -51,6 +56,10 @@ export async function changeOrderStatus(input: StatusInput, actor: string) {
       .where(eq(orders.id, input.id))
       .returning({ id: orders.id, status: orders.status, shipmentStatus: orders.shipmentStatus });
 
+    if (current.status !== nextStatus) {
+      await recordOrderAudit(tx, actor,
+        `Cambió el estado del pedido ${current.number} de «${STATUS_LABEL[current.status]}» a «${STATUS_LABEL[nextStatus]}»`);
+    }
     if (current.userId && current.status !== nextStatus) {
       await notifyOrderCustomer(tx, current.userId, input.id, {
         title: "Actualización de tu pedido",

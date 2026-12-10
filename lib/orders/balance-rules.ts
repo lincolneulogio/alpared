@@ -68,3 +68,23 @@ export function assertCanPaySupplierBalance(order: BalanceOrderState, line: Supp
     throw new OrderOperationError("Paga el saldo al proveedor después de cobrar el saldo al cliente.", 409);
   }
 }
+
+/**
+ * Corrige un saldo registrado por error. Solo mientras el pedido no esté
+ * entregado y no se haya pagado el saldo a ningún productor con ese dinero.
+ */
+export function assertCanRevertBalance(
+  order: BalanceOrderState,
+  lines: Pick<SupplierLineState, "supplierBalancePaidAt">[],
+): void {
+  if (!usesTwoPartPayment(order)) {
+    throw new OrderOperationError("Este pedido no tiene saldo contra entrega.", 409);
+  }
+  if (order.balanceStatus !== "confirmado") throw new OrderOperationError("El saldo no está registrado.", 409);
+  if (order.status === "entregado" || order.shipmentStatus === "entregado") {
+    throw new OrderOperationError("El pedido ya está entregado: el saldo cobrado no se puede revertir.", 409);
+  }
+  if (lines.some((line) => line.supplierBalancePaidAt)) {
+    throw new OrderOperationError("Ya pagaste el saldo a un productor con este cobro. No se puede revertir el saldo.", 409);
+  }
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatPEN } from "@/components/cart/CartContext";
 import { adminInput } from "@/components/admin";
 import { adminHref } from "@/lib/admin/navigation";
+import { isClosedOrder } from "@/lib/orders/order-rules";
 import type { AccountOrder } from "@/lib/store/account-store";
 import {
   CARRIER_PLACEHOLDER,
@@ -78,6 +79,7 @@ export function ShipmentRow({ order, draft, busy, onPatch, onSave }: ShipmentIte
           onChange={(event) => onPatch({ carrier: event.target.value })}
           placeholder={CARRIER_PLACEHOLDER}
           aria-label={carrierLabel(order)}
+          disabled={isClosedOrder(order)}
           className={`${adminInput} min-w-36 py-1.5`}
         />
       </td>
@@ -87,6 +89,7 @@ export function ShipmentRow({ order, draft, busy, onPatch, onSave }: ShipmentIte
           onChange={(event) => onPatch({ tracking: event.target.value })}
           placeholder={TRACKING_PLACEHOLDER}
           aria-label={trackingLabel(order)}
+          disabled={isClosedOrder(order)}
           className={`${adminInput} min-w-36 py-1.5`}
         />
       </td>

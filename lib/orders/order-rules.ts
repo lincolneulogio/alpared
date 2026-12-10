@@ -33,6 +33,29 @@ export interface OrderSnapshot {
   /** Pago en dos partes: null en pedidos antiguos pagados al 100 %. */
   depositCents?: number | null;
   balanceStatus?: "pendiente" | "confirmado";
+  shipmentCarrier?: string | null;
+  shipmentTracking?: string | null;
+}
+
+const CLOSED_ORDER = "El pedido ya fue entregado y está cerrado.";
+
+/**
+ * Un pedido entregado está cerrado: solo admite notas internas, una incidencia
+ * de postventa en el envío y el reembolso del pago con motivo.
+ */
+export function isClosedOrder(order: Pick<OrderSnapshot, "status">): boolean {
+  return order.status === "entregado";
+}
+
+/** El flete deja de ser editable cuando el pedido se cierra. */
+export function assertLogisticsEditable(order: Pick<OrderSnapshot, "status">): void {
+  if (isClosedOrder(order)) {
+    throw new OrderOperationError(`${CLOSED_ORDER} El costo de flete ya no se puede editar.`, 409);
+  }
+}
+
+function changesText(next: string | undefined, current: string | null | undefined): boolean {
+  return next !== undefined && (next.trim() || null) !== (current?.trim() || null);
 }
 
 /** Qué hacer con el inventario propio. */
@@ -79,6 +102,13 @@ export function orderStatusForShipmentStatus(order: OrderSnapshot, shipmentStatu
   }
 }
 
+/** Un pedido entregado es definitivo: no retrocede ni se cancela; los ajustes van por reembolso. */
+function assertNotDelivered(order: OrderSnapshot, nextStatus: OrderStatus): void {
+  if (order.status === "entregado" && nextStatus !== "entregado") {
+    throw new OrderOperationError("Un pedido entregado no se puede retroceder ni cancelar. Si corresponde, registra un reembolso.", 409);
+  }
+}
+
 function assertNoCardAttempt(order: OrderSnapshot): void {
   if (order.cardAttemptStatus) {
     throw new OrderOperationError("Hay un cobro con tarjeta pendiente de conciliación. No modifiques el pedido hasta revisarlo.", 409);
@@ -88,6 +118,7 @@ function assertNoCardAttempt(order: OrderSnapshot): void {
 /** Valida el cambio de estado del pedido y devuelve los efectos que debe aplicar la capa de datos. */
 export function planStatusChange(current: OrderSnapshot, nextStatus: OrderStatus): StatusChangePlan {
   assertNoCardAttempt(current);
+  assertNotDelivered(current, nextStatus);
   const sourcing = isSourcingOrder(current);
   const advancesFulfillment = FULFILLMENT_STATUSES.includes(nextStatus);
 
@@ -120,6 +151,7 @@ export interface PaymentUpdate {
   status?: PaymentStatus;
   reference?: string;
   rejectReason?: string;
+  refundReason?: string;
 }
 
 export interface PaymentChangePlan {
@@ -137,12 +169,28 @@ const PAYMENT_RELEASE_REASON: Record<Exclude<PaymentStatus, "confirmado">, strin
   reembolso: "Pago reembolsado",
 };
 
+/** Estados en los que el pedido ya avanzó más allá de la confirmación del pago. */
+const SHIPPED_OR_PREPARING: readonly OrderStatus[] = ["preparando", "en-camino", "entregado"];
+
+/** La referencia de un pago confirmado es la evidencia del cobro: no se sobrescribe. */
+function assertConfirmedReferenceUnchanged(current: OrderSnapshot, payment: PaymentUpdate): void {
+  if (current.paymentStatus !== "confirmado" || payment.reference === undefined) return;
+  if ((payment.status ?? "confirmado") !== "confirmado") return;
+  if (payment.reference.trim() === (current.paymentReference ?? "").trim()) return;
+  throw new OrderOperationError("La referencia de un pago confirmado no se puede modificar.", 409);
+}
+
 /** Valida la actualización del pago y calcula el nuevo estado del pedido y sus efectos. */
 export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate): PaymentChangePlan {
   assertNoCardAttempt(current);
   if (payment.status === "reembolso" && current.paymentStatus !== "confirmado") {
     throw new OrderOperationError("Solo se puede reembolsar un pago confirmado", 409);
   }
+  if (payment.status === "reembolso" && payment.status !== current.paymentStatus && !payment.refundReason?.trim()) {
+    throw new OrderOperationError("Indica el motivo del reembolso.", 409);
+  }
+
+  assertConfirmedReferenceUnchanged(current, payment);
 
   const sourcing = isSourcingOrder(current);
   const changes = Boolean(payment.status && payment.status !== current.paymentStatus);
@@ -174,7 +222,14 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
     return plan;
   }
 
-  plan.inventory = sourcing ? "none" : "release";
+  if (payment.status !== "reembolso" && current.paymentStatus === "confirmado" && SHIPPED_OR_PREPARING.includes(current.status)) {
+    throw new OrderOperationError(current.status === "entregado"
+      ? "El pago de un pedido entregado no se puede revertir. Si corresponde, registra un reembolso."
+      : "Regresa el pedido a «confirmado» antes de revertir el pago.", 409);
+  }
+
+  // Lo entregado no vuelve al inventario aunque se reembolse.
+  plan.inventory = sourcing || current.status === "entregado" ? "none" : "release";
   plan.releaseReason = PAYMENT_RELEASE_REASON[payment.status];
   if ((payment.status === "rechazado" || payment.status === "reembolso")
     && (current.status === "pendiente" || current.status === "confirmado")) {
@@ -186,9 +241,25 @@ export function planPaymentChange(current: OrderSnapshot, payment: PaymentUpdate
   return plan;
 }
 
+export interface ShipmentUpdate {
+  status: ShipmentStatus;
+  carrier?: string;
+  tracking?: string;
+}
+
 /** Valida la actualización del envío. Devuelve si hay que comprobar las compras al proveedor. */
-export function planShipmentChange(current: OrderSnapshot, shipmentStatus: ShipmentStatus): { requireSupplierPurchases: boolean } {
+export function planShipmentChange(current: OrderSnapshot, update: ShipmentUpdate): { requireSupplierPurchases: boolean } {
   assertNoCardAttempt(current);
+  const shipmentStatus = update.status;
+  if (isClosedOrder(current)) {
+    if (shipmentStatus !== "entregado" && shipmentStatus !== "incidencia") {
+      throw new OrderOperationError(`${CLOSED_ORDER} Solo puedes registrar una incidencia de postventa.`, 409);
+    }
+    if (changesText(update.carrier, current.shipmentCarrier) || changesText(update.tracking, current.shipmentTracking)) {
+      throw new OrderOperationError(`${CLOSED_ORDER} El transportista y la guía ya no se pueden editar.`, 409);
+    }
+    return { requireSupplierPurchases: false };
+  }
   const ships = shipmentStatus === "en-ruta" || shipmentStatus === "entregado";
   if (current.status === "cancelado" && shipmentStatus !== "pendiente" && shipmentStatus !== "incidencia") {
     throw new OrderOperationError("No se puede avanzar el envío de un pedido cancelado.", 409);

@@ -20,6 +20,7 @@ export function usePaymentActions() {
     status: AccountOrder["paymentStatus"],
     reason?: string,
     saveReference = false,
+    acknowledgeSupplierPayments = false,
   ): Promise<boolean> => {
     const reference = referenceDrafts[orderId]?.trim();
     setSavingOrderId(orderId);
@@ -27,7 +28,8 @@ export function usePaymentActions() {
       await updateOrderPayment(orderId, {
         ...(!saveReference ? { status } : {}),
         ...(saveReference ? { reference: reference ?? "" } : reference ? { reference } : {}),
-        ...(reason ? { rejectReason: reason } : {}),
+        ...(reason ? (status === "reembolso" ? { refundReason: reason } : { rejectReason: reason }) : {}),
+        ...(acknowledgeSupplierPayments ? { acknowledgeSupplierPayments } : {}),
       });
       toast.success(saveReference ? "Referencia de pago guardada" : `Pago del pedido ${orderId} actualizado: ${PAY_LABEL[status]}`);
       return true;

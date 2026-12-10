@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { GhostButton, PrimaryButton, adminInput } from "@/components/admin";
+import { isClosedOrder } from "@/lib/orders/order-rules";
 import type { AccountOrder, ShipmentStatus } from "@/lib/store/account-store";
 import { SHIPMENT_STATUSES, STATUS_META, isDirty, type ShipmentDraft } from "./shipmentMeta";
 
@@ -16,8 +17,13 @@ export function trackingLabel(order: AccountOrder): string {
   return `Número de seguimiento del pedido ${order.number}`;
 }
 
+/** En un pedido entregado el envío solo puede pasar a incidencia de postventa (o volver a entregado). */
+const CLOSED_SHIPMENT_STATES: ReadonlySet<ShipmentStatus> = new Set(["entregado", "incidencia"]);
+const CLOSED_HINT = "Pedido entregado: el transportista y la guía ya no se pueden editar.";
+
 /** Select de estado de entrega con el chevron decorativo (compartido por tarjeta y fila). */
 export function ShipmentStateSelect({ order, draft, onPatch }: { order: AccountOrder; draft: ShipmentDraft; onPatch: PatchDraft }) {
+  const closed = isClosedOrder(order);
   return (
     <>
       <select
@@ -27,7 +33,7 @@ export function ShipmentStateSelect({ order, draft, onPatch }: { order: AccountO
         className={`${adminInput} appearance-none py-1.5 pr-8`}
       >
         {SHIPMENT_STATUSES.map((item) => (
-          <option key={item} value={item}>{STATUS_META[item].label}</option>
+          <option key={item} value={item} disabled={closed && !CLOSED_SHIPMENT_STATES.has(item)}>{STATUS_META[item].label}</option>
         ))}
       </select>
       <ChevronDown size={14} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[#66736a] dark:text-gray-300" />
@@ -37,6 +43,7 @@ export function ShipmentStateSelect({ order, draft, onPatch }: { order: AccountO
 
 export function ShipmentFields({ order, draft, onPatch }: { order: AccountOrder; draft: ShipmentDraft; onPatch: PatchDraft }) {
   const labelClass = "mb-1 block text-[11px] font-bold text-[#475467] dark:text-gray-300";
+  const closed = isClosedOrder(order);
   return (
     <>
       <label className="block min-w-0">
@@ -46,6 +53,8 @@ export function ShipmentFields({ order, draft, onPatch }: { order: AccountOrder;
           onChange={(event) => onPatch({ carrier: event.target.value })}
           placeholder={CARRIER_PLACEHOLDER}
           aria-label={carrierLabel(order)}
+          disabled={closed}
+          title={closed ? CLOSED_HINT : undefined}
           className={`${adminInput} py-1.5`}
         />
       </label>
@@ -56,6 +65,8 @@ export function ShipmentFields({ order, draft, onPatch }: { order: AccountOrder;
           onChange={(event) => onPatch({ tracking: event.target.value })}
           placeholder={TRACKING_PLACEHOLDER}
           aria-label={trackingLabel(order)}
+          disabled={closed}
+          title={closed ? CLOSED_HINT : undefined}
           className={`${adminInput} py-1.5`}
         />
       </label>
