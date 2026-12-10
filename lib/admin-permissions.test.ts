@@ -57,8 +57,8 @@ describe("findAdminRoute", () => {
   });
 
   it("las subpáginas heredan la ruta (y el permiso) de su módulo", () => {
-    expect(findAdminRoute("/panel/catalogo/abc123")?.access).toEqual({ module: "products" });
-    expect(findAdminRoute("/panel/pedidos/AR-1")?.access).toEqual({ module: "orders" });
+    expect(findAdminRoute("/panel/catalogo/abc123")?.access).toEqual({ permission: ["catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.products.delete"] });
+    expect(findAdminRoute("/panel/pedidos/AR-1")?.access).toEqual({ permission: ["orders.view", "orders.update", "orders.sourcing"] });
   });
 
   it("no confunde rutas con prefijo parecido ni rutas fuera del panel", () => {

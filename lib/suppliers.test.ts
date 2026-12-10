@@ -29,7 +29,7 @@ describe("gestión interna de proveedores", () => {
     mocks.authorize.mockResolvedValue({ session: null, error: Response.json({ error: "No autorizado" }, { status: 403 }) });
     const response = await POST(request(valid));
     expect(response.status).toBe(403);
-    expect(mocks.authorize).toHaveBeenCalledWith({ module: "suppliers" });
+    expect(mocks.authorize).toHaveBeenCalledWith({ permission: "suppliers.create" });
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 

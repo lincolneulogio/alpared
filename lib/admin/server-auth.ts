@@ -7,7 +7,6 @@ import {
   withDefaultPermissionAccess,
   type AdminAccess,
   type AdminPermissionKey,
-  type AdminPermissionMap,
   type AdminRole,
 } from "@/lib/admin-permissions";
 import { auth } from "@/lib/auth";

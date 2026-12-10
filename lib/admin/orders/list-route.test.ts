@@ -36,7 +36,7 @@ describe("GET /api/admin/orders", () => {
     state.authorized = false;
     const { GET } = await import("@/app/api/admin/orders/route");
     expect((await GET(get())).status).toBe(403);
-    expect(state.requirements).toEqual([{ module: "orders" }]);
+    expect(state.requirements).toEqual([{ permission: ["orders.view", "orders.update", "orders.sourcing"] }]);
     expect(state.list).not.toHaveBeenCalled();
   });
 
@@ -75,6 +75,6 @@ describe("resumen y detalle", () => {
     const { GET } = await import("@/app/api/admin/orders/[id]/route");
     const response = await GET(new Request("http://localhost"), { params: Promise.resolve({ id: "x" }) });
     expect(response.status).toBe(404);
-    expect(state.requirements).toEqual([{ module: "orders" }]);
+    expect(state.requirements).toEqual([{ permission: "orders.view" }]);
   });
 });

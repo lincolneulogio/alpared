@@ -1,4 +1,4 @@
-import { getSiteStaffSession, readStaffPermissionAccess, requireSiteStaff } from "@/lib/admin/server-auth";
+import { getSiteStaffSession, readStaffPermissionAccess } from "@/lib/admin/server-auth";
 import { jsonNoStore } from "@/lib/admin/http";
 import { patchInput } from "@/lib/admin/site/schemas";
 import {

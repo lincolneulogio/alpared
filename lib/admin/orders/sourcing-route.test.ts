@@ -44,7 +44,7 @@ describe("GET abastecimiento", () => {
     state.authorized = false;
     const { GET } = await route();
     expect((await GET(new Request("http://localhost"), params)).status).toBe(403);
-    expect(state.requirement).toEqual({ module: "orders" });
+    expect(state.requirement).toEqual({ permission: "orders.sourcing" });
     expect(state.overview).not.toHaveBeenCalled();
   });
 
